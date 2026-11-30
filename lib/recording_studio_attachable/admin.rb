@@ -15,9 +15,19 @@ module RecordingStudioAttachable
 
     module_function
 
+    def install_chart_ticks!
+      return unless defined?(::FlatPack)
+
+      component = FlatPack::Chart::Component
+      return if component.ancestors.include?(ChartTicks)
+
+      component.prepend(ChartTicks)
+    end
+
     def register!
       return unless defined?(::RecordingStudioAdmin)
 
+      install_chart_ticks!
       require_relative "admin/section"
       require_relative "admin/usage_screen"
       require_relative "admin/widgets"
@@ -43,11 +53,11 @@ module RecordingStudioAttachable
     end
 
     def kind_series(context)
-      Series.breakdown(context, BY_KIND, "Uploads")
+      Series.breakdown(context, BY_KIND, "Uploads", Series::KIND_LABELS)
     end
 
     def content_type_series(context)
-      Series.breakdown(context, BY_CONTENT_TYPE, "Uploads")
+      Series.breakdown(context, BY_CONTENT_TYPE, "Uploads", Series::CONTENT_LABELS)
     end
 
     def usage_path(context)
@@ -77,3 +87,5 @@ module RecordingStudioAttachable
 end
 
 require_relative "admin/series"
+require_relative "admin/chart_options"
+require_relative "admin/chart_ticks"

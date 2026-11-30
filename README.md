@@ -295,7 +295,9 @@ end
 
 The section shows storage used now, the running total of storage, new files over time, and uploads by kind. Usage adds the content-type breakdown, a date range, and day, week, or month. The pages show totals and charts only. They do not list files, names, owners, roots, or links to a file.
 
-The dummy app mounts Admin at `/admin` and enables `section :attachments` on `Workspace`. It pins Admin `v2.23.0`. The date range and the day, week, or month control refresh the chart when the host importmap loads Admin's screen filters controller.
+Compact line charts are sparklines, so the shape uses the card height. Compact storage turns integer ticks off so a byte series stays on that scale, and the tooltip still uses the binary label. Column charts are sparklines with the category name above each bar, so the bar stays inside the card. The storage chart value axis and tooltip use binary units (`5.5 MB`). Flatpack `compact_ticks` would show SI (`5.8M`), so `recording_studio_attachable/byte_chart` replaces that formatter. The storage line ends one interval before the right edge.
+
+The dummy app mounts Admin at `/admin` and enables `section :attachments` on `Workspace`. It pins Admin `v2.23.0` and Flatpack `v0.2.4`. The date range and the day, week, or month control refresh the chart when the host importmap loads Admin's screen filters controller. Load `recording_studio_attachable/byte_chart` from that importmap before charts connect.
 
 ### Attachment API
 
@@ -976,7 +978,7 @@ Save starts as the default button and is only as wide as its label. Change a cap
 
 `preview:` chooses the picture in the list and on Slides. The default `:square` uses the `square_med` crop. `preview: :natural` uses the `med` variant and keeps the file's proportions. On the list the picture stays about 208px wide beside the fields. On Slides the picture bleeds to the card edges. It stays tall enough for the previous and next controls, and it is capped in height. The fields span the width under it. Clicking those previews still opens the original file. Grid ignores `preview:` and always uses the natural `med` preview. `preview:` is not in the signed save token. An unknown value raises.
 
-FlatPack is the default UI system for the engine and the dummy app (Gemfile tag `v0.2.0`, `FlatPack::VERSION` 0.2.0; gem requires `>= 0.1.376`).
+FlatPack is the default UI system for the engine and the dummy app (gem Gemfile tag `v0.2.0`, dummy tag `v0.2.4`, gem requires `>= 0.1.376`). The dummy pin is `v0.2.4` so admin charts can use `compact_ticks`.
 
 ## Development
 
@@ -990,7 +992,7 @@ Dummy credentials (`test/dummy/config/credentials.yml.enc`) are encrypted with t
 - CI installs the dummy app bundle and runs dummy-app migrations before the root checks
 - the dummy app pins RecordingStudio `v7.8.0`, Recording Studio Accessible `v0.58.0`, Recording Studio Orderable `v0.12.0`, Recording Studio API `v1.21.2`, Oauth `v0.25.1`, Google Drive `v0.7.0`, Dropbox `v0.6.3`, Site Settings `v0.6.0`, Trashable `v1.3.0`, Moveable `v6.1.0`, Logs `v0.9.0`, Admin `v2.23.0`, Cache `v0.8.0`, Icons `v0.5.0`, and Metrics `v0.10.0`
 - make sure engine, Active Storage, and Recording Studio tables are migrated in the dummy app before validating upload flows locally
-- `bin/rails db:seed` attaches a twenty-shot Kiln canister press kit to the workspace. The shots mix portrait, square, and landscape frames. Edit images uses those files. Seeds also remove the colour-block stand-ins `window.jpg`, `dock.jpg`, and `pier.jpg` when they are still on the workspace.
+- `bin/rails db:seed` attaches a twenty-shot Kiln canister press kit to the workspace, plus two text files. The shots mix portrait, square, and landscape frames. Edit images uses those files. Seeds date the files across the last four weeks so the admin charts have a slope. Seeds also remove the colour-block stand-ins `window.jpg`, `dock.jpg`, and `pier.jpg` when they are still on the workspace.
 - set `DUMMY_ACTIVE_STORAGE_SERVICE=amazon` plus `DUMMY_AWS_ACCESS_KEY_ID`, `DUMMY_AWS_SECRET_ACCESS_KEY`, `DUMMY_AWS_REGION`, and `DUMMY_AWS_BUCKET` to exercise S3-backed uploads in the dummy app; `DUMMY_AWS_BUCKET` may be either the plain bucket name or a bucket ARN
 - optional `DUMMY_AWS_ENDPOINT` for Cloudflare R2 (or another S3-compatible API URL). When it is unset, the dummy `amazon` service keeps talking to AWS S3. When it is set, the dummy also uses `force_path_style: true` and checksum calculation/validation `when_required` (R2-safe).
 - **Object storage (host Active Storage, not Attachable config):** this gem does not hard-code AWS S3 or Cloudflare R2. File blobs, direct uploads, and previews use whatever service the **host app** selects via `config.active_storage.service` and `config/storage.yml`. Attachable has no separate storage backend setting.

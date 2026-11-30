@@ -3,24 +3,6 @@
 module RecordingStudioAttachable
   module Admin
     module Widgets
-      COMPACT_LINE = {
-        chart: {
-          sparkline: { enabled: false },
-          toolbar: { show: false },
-          animations: { enabled: false }
-        },
-        xaxis: { labels: { show: false } },
-        yaxis: { show: false, min: 0 },
-        tooltip: { enabled: true }
-      }.freeze
-
-      LABELED_BAR = {
-        chart: { sparkline: { enabled: false }, toolbar: { show: false } },
-        legend: { show: false },
-        dataLabels: { enabled: false },
-        tooltip: { enabled: true }
-      }.freeze
-
       module_function
 
       def definitions
@@ -50,7 +32,7 @@ module RecordingStudioAttachable
         chart_type :line
         hide_change
         series { |context| Admin.storage_series(context) }
-        chart_options { COMPACT_LINE }
+        chart_options { ChartOptions.compact_storage }
         link_to { |context| Admin.usage_path(context) }
       end
 
@@ -64,7 +46,7 @@ module RecordingStudioAttachable
         chart_type :line
         hide_change
         series { |context| Admin.uploads_series(context) }
-        chart_options { COMPACT_LINE }
+        chart_options { ChartOptions.compact_line }
         link_to { |context| Admin.usage_path(context) }
       end
 
@@ -75,10 +57,10 @@ module RecordingStudioAttachable
         type :chart
         title "Uploads by kind"
         info "Live files by image or file."
-        chart_type :bar
+        chart_type :column
         hide_change
         series { |context| Admin.kind_series(context) }
-        chart_options { LABELED_BAR }
+        chart_options { |context| ChartOptions.bars(Admin.kind_series(context)) }
         link_to { |context| Admin.usage_path(context) }
       end
 
@@ -89,10 +71,10 @@ module RecordingStudioAttachable
         type :chart
         title "Uploads by content type"
         info "Live files by content type."
-        chart_type :bar
+        chart_type :column
         hide_change
         series { |context| Admin.content_type_series(context) }
-        chart_options { LABELED_BAR }
+        chart_options { |context| ChartOptions.bars(Admin.content_type_series(context)) }
         link_to { |context| Admin.usage_path(context) }
       end
     end

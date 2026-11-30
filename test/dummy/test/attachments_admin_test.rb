@@ -36,6 +36,8 @@ class AttachmentsAdminTest < ActionDispatch::IntegrationTest
     assert_includes pages, "Uploads by kind"
     assert_includes pages, "Uploads by content type"
     assert_match(/\d+(?:\.\d+)? (?:Bytes|KB|MB|GB|TB)/, pages)
+    assert_includes pages, "flat-pack--chart-compact-ticks-value"
+    assert_includes pages, "&quot;PDF&quot;"
     refute_includes pages, "secret-ledger"
     refute_includes pages, "Secret Ledger"
     refute_includes pages, @attachment.id.to_s
@@ -88,6 +90,8 @@ class AttachmentsAdminTest < ActionDispatch::IntegrationTest
     assert_includes tags, "controllers/recording_studio_admin/screen_filters_controller"
     index = Rails.root.join("app/javascript/controllers/index.js").read
     assert_includes index, 'eagerLoadControllersFrom("controllers/recording_studio_admin", application)'
+    assert_includes index, 'import "recording_studio_attachable/byte_chart"'
+    assert_includes tags, "recording_studio_attachable/byte_chart"
 
     get "/admin/screens/attachments_usage/chart", params: { group_by: "day" }
     assert_response :success
@@ -99,6 +103,12 @@ class AttachmentsAdminTest < ActionDispatch::IntegrationTest
 
     assert_operator day_points.size, :>, week_points.size
     assert_operator week_points.size, :>, 1
+    options = chart_options(response.body)
+    last_x = week_points.last.fetch("x")
+    assert_includes response.body, "flat-pack--chart-compact-ticks-value"
+    assert_equal true, options["byte_ticks"]
+    assert_operator options.dig("xaxis", "max"), :>, Time.iso8601("#{last_x}T00:00:00Z").to_f * 1000
+    assert_operator options.dig("grid", "padding", "right"), :>, 0
     refute_includes response.body, "secret-ledger"
     refute_includes response.body, "Secret Ledger"
   end
@@ -113,13 +123,50 @@ class AttachmentsAdminTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "chart options keep the series shape inside the card" do
+    line = RecordingStudioAttachable::Admin::ChartOptions.compact_line
+    bars = RecordingStudioAttachable::Admin::ChartOptions.bars(
+      [ { name: "Uploads", data: [ { x: "Image", y: 4 }, { x: "File", y: 1 } ] } ]
+    )
+    storage = RecordingStudioAttachable::Admin::ChartOptions.storage(
+      [ { name: "Storage", data: [ { x: "2026-11-30", y: 5_816_150 } ] } ],
+      :week
+    )
+
+    compact = RecordingStudioAttachable::Admin::ChartOptions.compact_storage
+
+    assert_equal true, line.dig(:chart, :sparkline, :enabled)
+    assert_equal false, line.dig(:chart, :animations, :enabled)
+    assert_equal true, compact[:byte_tooltip]
+    assert_nil compact[:byte_ticks]
+    assert_equal false, compact[:integer_ticks]
+    assert_equal true, bars.dig(:chart, :sparkline, :enabled)
+    assert_equal false, bars.dig(:xaxis, :labels, :show)
+    assert_equal "category", bars.dig(:xaxis, :type)
+    assert_equal false, bars.dig(:plotOptions, :bar, :horizontal)
+    assert_equal "top", bars.dig(:plotOptions, :bar, :dataLabels, :position)
+    assert_equal true, bars[:category_labels]
+    assert_equal false, bars[:integer_ticks]
+    assert_operator bars.dig(:yaxis, :max), :>, 4
+    assert_equal true, storage[:byte_ticks]
+    assert_operator storage.dig(:xaxis, :max), :>, Time.iso8601("2026-11-30T00:00:00Z").to_f * 1000
+  end
+
   private
 
   def chart_points(body)
-    match = body.match(/flat-pack--chart-series-value="([^"]+)"/)
-    refute_nil match, body[0, 500]
-    series = JSON.parse(CGI.unescapeHTML(match[1]))
+    series = JSON.parse(CGI.unescapeHTML(chart_attribute(body, "series")))
     series.first.fetch("data")
+  end
+
+  def chart_options(body)
+    JSON.parse(CGI.unescapeHTML(chart_attribute(body, "options")))
+  end
+
+  def chart_attribute(body, name)
+    match = body.match(/flat-pack--chart-#{name}-value="([^"]+)"/)
+    refute_nil match, body[0, 500]
+    match[1]
   end
 
   def rendered_admin

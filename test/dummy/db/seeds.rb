@@ -159,6 +159,40 @@ press_kit.each do |shot|
   )
 end
 
+# Spread live files across the last four weeks so the admin charts have a shape.
+# Offsets are days before today. Later days hold more files, so the running total rises.
+press_kit_offsets = [ 26, 24, 20, 20, 18, 12, 12, 12, 10, 5, 5, 5, 5, 2, 2, 1, 0, 0, 0, 0 ]
+extra_files = [
+  { filename: "studio-notes.txt", content_type: "text/plain", body: "Notes for the kiln set.", offset: 18 },
+  { filename: "packing-list.txt", content_type: "text/plain", body: "Packing list for the kiln set.", offset: 3 }
+]
+
+stamp_seed_attachment = lambda do |recording, days_ago|
+  next unless recording
+
+  time = Time.current.utc.beginning_of_day - days_ago.days + 15.hours
+  RecordingStudio::Recording.unscoped.where(id: recording.id).update_all(created_at: time, updated_at: time)
+end
+
+seeded_recordings = root_recording.attachments(per_page: 200).to_a
+press_kit.each_with_index do |shot, index|
+  recording = seeded_recordings.find { |item| item.recordable.original_filename == shot[:file] }
+  stamp_seed_attachment.call(recording, press_kit_offsets.fetch(index))
+end
+
+extra_files.each do |shot|
+  recording = seeded_recordings.find { |item| item.recordable.original_filename == shot[:filename] }
+  recording ||= root_recording.import_attachment(
+    io: StringIO.new(shot[:body]),
+    filename: shot[:filename],
+    content_type: shot[:content_type],
+    name: "Studio note",
+    actor: user,
+    source: "press_kit"
+  )
+  stamp_seed_attachment.call(recording, shot[:offset])
+end
+
 puts "Seeded: #{admin_email} / #{admin_password}"
 puts "Seeded: Workspace '#{workspace.name}' with root recording ##{root_recording.id}"
 puts "Seeded: Page '#{page.title}' beneath the workspace root recording"

@@ -160,6 +160,7 @@ module RecordingStudioAttachable
 
     Engine.config.to_prepare do
       require "recording_studio_attachable/admin"
+      Admin.install_chart_ticks!
       Admin.register!
     end
   end

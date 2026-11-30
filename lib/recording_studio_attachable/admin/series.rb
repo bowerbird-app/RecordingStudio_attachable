@@ -16,13 +16,23 @@ module RecordingStudioAttachable
         ).map { |entry| integer_points(entry, name) }
       end
 
-      def breakdown(context, identifier, name)
+      KIND_LABELS = { "image" => "Image", "file" => "File" }.freeze
+      CONTENT_LABELS = {
+        "image/jpeg" => "JPEG",
+        "image/png" => "PNG",
+        "image/gif" => "GIF",
+        "image/webp" => "WebP",
+        "text/plain" => "Text",
+        "application/pdf" => "PDF"
+      }.freeze
+
+      def breakdown(context, identifier, name, labels = nil)
         return empty(name) unless Admin.site_open?(context)
 
-        [{ name: name, data: points(context, identifier) }]
+        [{ name: name, data: points(context, identifier, labels) }]
       end
 
-      def points(context, identifier)
+      def points(context, identifier, labels = nil)
         result = RecordingStudioMetrics::Admin.execute(
           identifier,
           admin_context: context,
@@ -30,14 +40,14 @@ module RecordingStudioAttachable
           scope: :site,
           cache: false
         )
-        Array(result.data).filter_map { |row| point(row) }
+        Array(result.data).filter_map { |row| point(row, labels) }
       end
 
-      def point(row)
-        key = row[:key]
+      def point(row, labels = nil)
+        key = row[:key].to_s
         return if key.blank?
 
-        { x: key.to_s, y: row[:value].to_i }
+        { x: labels&.fetch(key, key) || key, y: row[:value].to_i }
       end
 
       def integer_points(entry, name)

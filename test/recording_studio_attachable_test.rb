@@ -4,13 +4,20 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.40.0", RecordingStudioAttachable::VERSION
+    assert_equal "0.40.1", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_ruby = File.read(File.expand_path("../.ruby-version", __dir__))
     dummy_ruby = File.read(File.expand_path("dummy/.ruby-version", __dir__))
 
+    assert_includes changelog, "## [0.40.1]"
+    assert changelog.index("## [0.40.1]") < changelog.index("## [0.40.0]")
+    assert_includes changelog, "compare/v0.40.0...v0.40.1"
+    notes_0401 = changelog[changelog.index("## [0.40.1]")...changelog.index("## [0.40.0]")]
+    assert_includes notes_0401, "file_ids[]"
+    assert_includes notes_0401, "open_url"
+    assert_includes notes_0401, "Bump to 0.40.1. Previous is 0.40.0. No migration."
     assert_includes changelog, "## [0.40.0]"
     assert changelog.index("## [0.40.0]") < changelog.index("## [0.39.1]")
     assert_includes changelog, "compare/v0.39.1...v0.40.0"
@@ -777,6 +784,14 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes launcher_source, "export function csrfToken"
     assert_includes connect_form, 't("recording_studio.attachable.providers.connect_help"'
     assert_includes browser, 'render "recording_studio_attachable/providers/connect_form"'
+    assert_includes browser, "FlatPack::List::Component.new(style: :plain, divider: true)"
+    assert_includes browser, "FlatPack::List::Item.new(href: open_url, style: :plain, title: folder_name)"
+    assert_includes browser, 'name: "file_ids[]"'
+    assert_includes browser, "help_text: file_type&.to_s"
+    assert_includes browser, "id: checkbox_id"
+    assert_not_includes browser, "check_box_tag"
+    assert_not_includes browser, "leading:"
+    assert_not_includes browser, "rounded-lg border border-(--surface-border-color)"
     assert_includes provider_controller, "class_attribute :upload_provider_key"
     assert_includes upload_view, "upload_provider_launcher_modules"
     assert_includes upload_view, 'javascript_tag(%(import #{module_path.to_json}), type: "module", nonce: true)'

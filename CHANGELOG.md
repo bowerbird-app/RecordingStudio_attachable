@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-11-30
+
+### Changed
+
+- Remote file browser rows are a plain list. File rows are Flatpack checkboxes named `file_ids[]`, each with its own id. Folder rows stay links to `open_url`. The bordered card around each row is gone.
+
+### Upgrade Notes
+
+- Bump to 0.40.1. Previous is 0.40.0. No migration. Import still posts `file_ids[]`.
+
 ## [0.40.0] - 2026-11-26
 
 ### Changed
@@ -1060,7 +1070,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.1...HEAD
+[0.40.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.39.1...v0.40.0
 [0.39.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.39.0...v0.39.1
 [0.39.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.38.0...v0.39.0

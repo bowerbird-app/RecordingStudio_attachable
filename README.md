@@ -706,6 +706,8 @@ The `providers/_remote_file_browser` partial takes:
 - `query`, `search_url`, `import_url`, `disconnect_url`, `next_page_url`
 - `flow_params`
 
+File and folder rows are one plain list. A file row is a checkbox named `file_ids[]` (the id is unique per row because the name repeats). A folder row is a link to `open_url`.
+
 Files are always **copied** into Active Storage. There are no linked attachments.
 
 #### Adding another provider

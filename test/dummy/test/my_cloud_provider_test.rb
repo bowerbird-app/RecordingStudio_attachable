@@ -71,10 +71,24 @@ class MyCloudProviderTest < ActionDispatch::IntegrationTest
 
   test "browse page uses the generic remote file browser" do
     MyCloud.connect!(@user)
-    get "/recording_studio_attachable/my_cloud/recordings/#{@root.id}/imports"
+    imports_path = "/recording_studio_attachable/my_cloud/recordings/#{@root.id}/imports"
+    get imports_path
     assert_response :success
     assert_includes response.body, "Cloud brief.png"
     assert_includes response.body, "Import selected"
+    assert_select "form[action=?]", imports_path
+    assert_select "ul.flat-pack-list.flat-pack-list-divided"
+    assert_select "input[type=checkbox][name=?][value=?][id=?]", "file_ids[]", "file-1", "remote_file_0_file-1"
+    assert_select "label[for=?]", "remote_file_0_file-1", text: "Cloud brief.png"
+    assert_select "#remote_file_0_file-1_help_text", text: "image/png"
+    assert_select "ul.flat-pack-list a[href*=?]", "path=folder-1" do |links|
+      assert_includes links.first.text, "Briefs"
+    end
+    checkbox_ids = css_select("input[type=checkbox][name='file_ids[]']").map { |node| node["id"] }
+    assert_equal checkbox_ids.uniq, checkbox_ids
+    assert checkbox_ids.all?(&:present?)
+    refute_includes response.body, "rounded-lg border border-(--surface-border-color)"
+    refute_includes response.body, 'name="file_ids[]" id="file_ids_"'
   end
 
   test "browse page renders folder rows and breadcrumbs" do
@@ -93,7 +107,11 @@ class MyCloudProviderTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Nested brief.png"
     assert_select "nav[aria-label=?] a[href=?]", "Folder", imports_path
     assert_select "nav[aria-label=?] span", "Folder", text: "folder-1"
+    assert_select "input[type=checkbox][name=?][value=?][id=?]", "file_ids[]", "file-2", "remote_file_0_file-2"
+    assert_select "label[for=?]", "remote_file_0_file-2", text: "Nested brief.png"
+    assert_select "input[type=hidden][name=?][value=?]", "path", "folder-1"
     refute_includes response.body, "Cloud brief.png"
+    refute_includes response.body, "rounded-lg border border-(--surface-border-color)"
   end
 
   test "connect then import copies a remote file" do

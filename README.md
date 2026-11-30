@@ -293,11 +293,9 @@ recording_studio_admin_sections do
 end
 ```
 
-The section shows storage used now, the running total of storage, new files over time, and uploads by kind. Usage adds the content-type breakdown, a date range, and day, week, or month. The pages show totals and charts only. They do not list files, names, owners, roots, or links to a file.
+The section shows storage used now, the running total of storage, new files over time, and uploads by kind. Usage adds the content-type breakdown, a date range, and day, week, or month. The pages show totals and charts only. They do not list files, names, owners, roots, or links to a file. Charts are Admin's stock line and bar widgets. The storage-used number is a binary size such as `4.4 MB`.
 
-Compact line charts are sparklines, so the shape uses the card height. Compact storage turns integer ticks off so a byte series stays on that scale, and the tooltip still uses the binary label. Column charts are sparklines with the category name above each bar, so the bar stays inside the card. The storage chart value axis and tooltip use binary units (`5.5 MB`). Flatpack `compact_ticks` would show SI (`5.8M`), so `recording_studio_attachable/byte_chart` replaces that formatter. The storage line ends one interval before the right edge.
-
-The dummy app mounts Admin at `/admin` and enables `section :attachments` on `Workspace`. It pins Admin `v2.23.0` and Flatpack `v0.2.4`. The date range and the day, week, or month control refresh the chart when the host importmap loads Admin's screen filters controller. Load `recording_studio_attachable/byte_chart` from that importmap before charts connect.
+The dummy app mounts Admin at `/admin` and enables `section :attachments` on `Workspace`. It pins Admin `v2.23.0`. The date range and the day, week, or month control refresh the chart when the host importmap loads Admin's screen filters controller.
 
 ### Attachment API
 
@@ -978,7 +976,7 @@ Save starts as the default button and is only as wide as its label. Change a cap
 
 `preview:` chooses the picture in the list and on Slides. The default `:square` uses the `square_med` crop. `preview: :natural` uses the `med` variant and keeps the file's proportions. On the list the picture stays about 208px wide beside the fields. On Slides the picture bleeds to the card edges. It stays tall enough for the previous and next controls, and it is capped in height. The fields span the width under it. Clicking those previews still opens the original file. Grid ignores `preview:` and always uses the natural `med` preview. `preview:` is not in the signed save token. An unknown value raises.
 
-FlatPack is the default UI system for the engine and the dummy app (gem Gemfile tag `v0.2.0`, dummy tag `v0.2.4`, gem requires `>= 0.1.376`). The dummy pin is `v0.2.4` so admin charts can use `compact_ticks`.
+FlatPack is the default UI system for the engine and the dummy app (gem and dummy Gemfile tag `v0.2.0`, gem requires `>= 0.1.376`).
 
 ## Development
 

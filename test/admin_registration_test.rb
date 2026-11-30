@@ -10,6 +10,14 @@ class AdminRegistrationTest < Minitest::Test
 
     assert_includes initializer, "next unless defined?(RecordingStudioAdmin)"
     assert_includes initializer, "Admin.register!"
+    refute_includes initializer, "install_chart_ticks"
     refute_includes gemspec, "recording_studio_admin"
+
+    admin = File.read(File.expand_path("../lib/recording_studio_attachable/admin.rb", __dir__))
+    refute_includes admin, "prepend"
+    refute_includes admin, "FlatPack::Chart"
+    refute File.exist?(File.expand_path("../lib/recording_studio_attachable/admin/chart_ticks.rb", __dir__))
+    refute File.exist?(File.expand_path("../lib/recording_studio_attachable/admin/chart_options.rb", __dir__))
+    refute File.exist?(File.expand_path("../app/javascript/recording_studio_attachable/byte_chart.js", __dir__))
   end
 end

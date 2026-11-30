@@ -32,7 +32,6 @@ module RecordingStudioAttachable
         chart_type :line
         hide_change
         series { |context| Admin.storage_series(context) }
-        chart_options { ChartOptions.compact_storage }
         link_to { |context| Admin.usage_path(context) }
       end
 
@@ -46,7 +45,6 @@ module RecordingStudioAttachable
         chart_type :line
         hide_change
         series { |context| Admin.uploads_series(context) }
-        chart_options { ChartOptions.compact_line }
         link_to { |context| Admin.usage_path(context) }
       end
 
@@ -57,10 +55,9 @@ module RecordingStudioAttachable
         type :chart
         title "Uploads by kind"
         info "Live files by image or file."
-        chart_type :column
+        chart_type :bar
         hide_change
         series { |context| Admin.kind_series(context) }
-        chart_options { |context| ChartOptions.bars(Admin.kind_series(context)) }
         link_to { |context| Admin.usage_path(context) }
       end
 
@@ -71,10 +68,9 @@ module RecordingStudioAttachable
         type :chart
         title "Uploads by content type"
         info "Live files by content type."
-        chart_type :column
+        chart_type :bar
         hide_change
         series { |context| Admin.content_type_series(context) }
-        chart_options { |context| ChartOptions.bars(Admin.content_type_series(context)) }
         link_to { |context| Admin.usage_path(context) }
       end
     end

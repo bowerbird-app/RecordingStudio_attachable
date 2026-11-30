@@ -26,7 +26,6 @@ module RecordingStudioAttachable
         title "Total storage over time"
         type :line
         series { |context| Admin.storage_series(context) }
-        options { |context| ChartOptions.storage(Admin.storage_series(context), Series.interval(context)) }
       end
 
       widget "widgets.attachments.uploads_over_time"

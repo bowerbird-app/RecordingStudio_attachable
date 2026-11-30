@@ -141,7 +141,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     root_lock = File.read(File.expand_path("../Gemfile.lock", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
     root_pin = 'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.0"'
-    dummy_pin = 'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.4"'
+    dummy_pin = 'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.0"'
 
     assert spec.version >= Gem::Version.new("0.1.376"),
            "expected flat_pack >= 0.1.376, got #{spec.version}"
@@ -149,7 +149,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes root_gemfile, root_pin
     assert_includes dummy_gemfile, dummy_pin
     assert_includes root_lock, "flat_pack (0.2.0)"
-    assert_includes dummy_lock, "flat_pack (0.2.4)"
+    assert_includes dummy_lock, "flat_pack (0.2.0)"
   end
 
   def test_api_dependency_is_1_1

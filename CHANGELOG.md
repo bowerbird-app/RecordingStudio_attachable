@@ -12,13 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `attachments.storage_used_over_time` on the operations API. Each bucket is the running total of `byte_size` for live, untrashed current snapshots whose recording `created_at` is before the end of that bucket. Same scope as `attachments.storage_used`. It takes `from`, `to`, and `interval`.
-- A read-only site Admin section, `attachments`, when Recording Studio Admin is loaded. Compact widgets show storage used, the running total, new files over time, and uploads by kind. The Usage screen adds charts, a content-type breakdown, a date range, and day, week, or month. Totals and charts only. No file list, names, owners, roots, or links to a file.
-- Storage charts label the value axis and the tooltip in binary units (`5.5 MB`). Flatpack `compact_ticks` is the SI scale (`5.8M`), so the byte formatter replaces it. The last point sits one interval inside the right edge. Compact line charts are sparklines. Compact storage turns integer ticks off so byte values keep that scale. Column charts are sparklines with the category name above each bar, so the bar stays inside the card.
+- A read-only site Admin section, `attachments`, when Recording Studio Admin is loaded. Compact widgets show storage used, the running total, new files over time, and uploads by kind. The Usage screen adds charts, a content-type breakdown, a date range, and day, week, or month. Totals and charts only. No file list, names, owners, roots, or links to a file. Charts use Admin's stock chart widgets. The storage-used number is a binary size such as `4.4 MB`.
 
 ### Upgrade Notes
 
 - Bump to 0.41.0. Previous is 0.40.0. No migration.
-- Hosts that show the section need Recording Studio Admin 2.23.0, Flatpack 0.2.4, and `section :attachments` on the admin root. This gem does not depend on Admin. Hosts that do not load Admin are unchanged. The date range and day, week, or month control refresh the chart when the host importmap loads Admin's screen filters controller. Byte labels need the same importmap to load `recording_studio_attachable/byte_chart` before the Flatpack chart controller connects.
+- Hosts that show the section need Recording Studio Admin 2.23.0 and `section :attachments` on the admin root. This gem does not depend on Admin. Hosts that do not load Admin are unchanged. The date range and day, week, or month control refresh the chart when the host importmap loads Admin's screen filters controller.
 
 ## [0.40.0] - 2026-11-26
 

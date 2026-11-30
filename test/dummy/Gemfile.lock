@@ -70,10 +70,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/RecordingStudio_admin.git
-  revision: 060c1f40714d76e78aef0251cae3e5056cf0a663
-  tag: v2.20.0
+  revision: e1d35765cb76ce88d63432f221953f34838fc903
+  tag: v2.23.0
   specs:
-    recording_studio_admin (2.20.0)
+    recording_studio_admin (2.23.0)
       flat_pack (>= 0.1.341)
       rails (~> 8.1.0)
       recording_studio (>= 7.0.0, < 8.0)
@@ -198,7 +198,7 @@ GIT
 PATH
   remote: ../..
   specs:
-    recording_studio_attachable (0.40.0)
+    recording_studio_attachable (0.41.0)
       flat_pack (>= 0.1.376)
       rails (~> 8.1.0)
       recording_studio (>= 7.0, < 8.0)
@@ -677,7 +677,7 @@ DEPENDENCIES
   rails (~> 8.1.1)
   recording_studio (~> 7.8)!
   recording_studio_accessible (~> 0.58)!
-  recording_studio_admin (~> 2.20)!
+  recording_studio_admin (~> 2.23)!
   recording_studio_api (~> 1.22)!
   recording_studio_attachable!
   recording_studio_cache (~> 0.8)!
@@ -831,9 +831,9 @@ CHECKSUMS
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
   recording_studio (7.8.0)
   recording_studio_accessible (0.58.0)
-  recording_studio_admin (2.20.0)
+  recording_studio_admin (2.23.0)
   recording_studio_api (1.22.0)
-  recording_studio_attachable (0.40.0)
+  recording_studio_attachable (0.41.0)
   recording_studio_cache (0.8.0)
   recording_studio_dropbox (0.6.3)
   recording_studio_google_drive (0.7.0)

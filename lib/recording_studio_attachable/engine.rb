@@ -155,6 +155,15 @@ module RecordingStudioAttachable
     end
   end
 
+  Engine.initializer "recording_studio_attachable.admin" do
+    next unless defined?(RecordingStudioAdmin)
+
+    Engine.config.to_prepare do
+      require "recording_studio_attachable/admin"
+      Admin.register!
+    end
+  end
+
   # A finisher before/after edge reshuffles boot. Subscribe to the route load
   # instead, which runs after Active Storage has copied draw_routes.
   ActiveSupport.on_load(:after_routes_loaded) do

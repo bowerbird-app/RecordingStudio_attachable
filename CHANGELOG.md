@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-11-30
+
+### Added
+
+- `attachments.storage_used_over_time` on the operations API. Each bucket is the running total of `byte_size` for live, untrashed current snapshots whose recording `created_at` is before the end of that bucket. Same scope as `attachments.storage_used`. It takes `from`, `to`, and `interval`.
+- A read-only site Admin section, `attachments`, when Recording Studio Admin is loaded. Compact widgets show storage used, the running total, new files over time, and uploads by kind. The Usage screen adds charts, a content-type breakdown, a date range, and day, week, or month. Totals and charts only. No file list, names, owners, roots, or links to a file. Charts use Admin's stock chart widgets. The storage-used number is a binary size such as `4.4 MB`.
+
+### Upgrade Notes
+
+- Bump to 0.41.0. Previous is 0.40.0. No migration.
+- Hosts that show the section need Recording Studio Admin 2.23.0 and `section :attachments` on the admin root. This gem does not depend on Admin. Hosts that do not load Admin are unchanged. The date range and day, week, or month control refresh the chart when the host importmap loads Admin's screen filters controller.
+
 ## [0.40.0] - 2026-11-26
 
 ### Changed
@@ -1060,7 +1072,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.39.1...v0.40.0
 [0.39.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.39.0...v0.39.1
 [0.39.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.38.0...v0.39.0

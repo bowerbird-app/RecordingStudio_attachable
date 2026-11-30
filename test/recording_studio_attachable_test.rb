@@ -4,13 +4,20 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.40.0", RecordingStudioAttachable::VERSION
+    assert_equal "0.41.0", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_ruby = File.read(File.expand_path("../.ruby-version", __dir__))
     dummy_ruby = File.read(File.expand_path("dummy/.ruby-version", __dir__))
 
+    assert_includes changelog, "## [0.41.0]"
+    assert changelog.index("## [0.41.0]") < changelog.index("## [0.40.0]")
+    assert_includes changelog, "compare/v0.40.0...v0.41.0"
+    notes_0410 = changelog[changelog.index("## [0.41.0]")...changelog.index("## [0.40.0]")]
+    assert_includes notes_0410, "storage_used_over_time"
+    assert_includes notes_0410, "section :attachments"
+    assert_includes notes_0410, "Bump to 0.41.0. Previous is 0.40.0."
     assert_includes changelog, "## [0.40.0]"
     assert changelog.index("## [0.40.0]") < changelog.index("## [0.39.1]")
     assert_includes changelog, "compare/v0.39.1...v0.40.0"
@@ -212,7 +219,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes dummy_gemfile, 'gem "recording_studio_site_settings", github: "bowerbird-app/RecordingStudio_site_settings", tag: "v0.6.0"'
     assert_includes dummy_gemfile, 'gem "recording_studio_accessible", "~> 0.58", github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.58.0"'
     assert_includes dummy_gemfile, 'gem "recording_studio_trashable", "~> 1.3", github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.3.0"'
-    assert_includes dummy_gemfile, 'gem "recording_studio_admin", "~> 2.20", github: "bowerbird-app/RecordingStudio_admin", tag: "v2.20.0"'
+    assert_includes dummy_gemfile, 'gem "recording_studio_admin", "~> 2.23", github: "bowerbird-app/RecordingStudio_admin", tag: "v2.23.0"'
     assert_includes dummy_gemfile, 'gem "recording_studio_moveable", "~> 6.1", github: "bowerbird-app/RecordingStudio_moveable", tag: "v6.1.0"'
     assert_includes dummy_gemfile, 'gem "recording_studio_logs", "~> 0.9", github: "bowerbird-app/RecordingStudio_logs", tag: "v0.9.0"'
     assert_includes root_gemfile, 'gem "view_component", "~> 4.19"'

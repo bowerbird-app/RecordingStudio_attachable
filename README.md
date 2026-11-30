@@ -270,13 +270,32 @@ The gem registers site-wide `:attachments` metrics with RecordingStudio Metrics 
 | Identifier | MCP tool | Meaning |
 | --- | --- | --- |
 | `attachments.storage_used` | `attachments-storage_used` | Sum of `byte_size` on live current snapshots |
+| `attachments.storage_used_over_time` | `attachments-storage_used_over_time` | Running total of `byte_size` on those same snapshots, by `created_at` |
 | `attachments.uploads_over_time` | `attachments-uploads_over_time` | Uploads over time |
 | `attachments.by_kind` | `attachments-by_kind` | Breakdown by `attachment_kind` |
 | `attachments.by_content_type` | `attachments-by_content_type` | Breakdown by `content_type` |
 
-`attachments.uploads_over_time` takes `from`, `to`, and `interval` (`day`, `week`, `month`, `year`). The scalar and breakdown metrics do not take a window.
+`attachments.uploads_over_time` and `attachments.storage_used_over_time` take `from`, `to`, and `interval` (`day`, `week`, `month`, `year`). The scalar and breakdown metrics do not take a window.
+
+`attachments.storage_used_over_time` is a running total. Each bucket is the sum of `byte_size` for live current snapshots whose recording `created_at` is before the end of that bucket. A trashed recording is left out of every bucket. A metadata revision does not add a second file. The last bucket in a window that covers every live file matches `attachments.storage_used`.
 
 `api_authorize` is `RecordingStudioAttachable::Api::Access.can_view?`: `:view` on `RecordingStudioAccessible.admin_root`. Set `RecordingStudioAccessible.configuration.admin_root_resolver` to that kept root. The host calls `RecordingStudioMetrics::Api.register!(api: :operations)`. This gem does not register those metric endpoints. RecordingStudio MCP `0.17.0` builds one read-only tool per exposed metric from that registry.
+
+### Admin
+
+When Recording Studio Admin is loaded, the engine registers a read-only site section, `attachments`. This gem does not depend on Admin. Hosts that do not load it skip the section.
+
+Enable it on the admin root:
+
+```ruby
+recording_studio_admin_sections do
+  section :attachments
+end
+```
+
+The section shows storage used now, the running total of storage, new files over time, and uploads by kind. Usage adds the content-type breakdown, a date range, and day, week, or month. The pages show totals and charts only. They do not list files, names, owners, roots, or links to a file.
+
+The dummy app mounts Admin at `/admin` and enables `section :attachments` on `Workspace`. It pins Admin `v2.23.0`. The date range and the day, week, or month control refresh the chart when the host importmap loads Admin's screen filters controller.
 
 ### Attachment API
 
@@ -969,7 +988,7 @@ Dummy credentials (`test/dummy/config/credentials.yml.enc`) are encrypted with t
 
 - the dummy app is a validation shell, not a production template
 - CI installs the dummy app bundle and runs dummy-app migrations before the root checks
-- the dummy app pins RecordingStudio `v7.8.0`, Recording Studio Accessible `v0.58.0`, Recording Studio Orderable `v0.12.0`, Recording Studio API `v1.21.2`, Oauth `v0.25.1`, Google Drive `v0.7.0`, Dropbox `v0.6.3`, Site Settings `v0.6.0`, Trashable `v1.3.0`, Moveable `v6.1.0`, Logs `v0.9.0`, Admin `v2.20.0`, Cache `v0.8.0`, Icons `v0.5.0`, and Metrics `v0.10.0`
+- the dummy app pins RecordingStudio `v7.8.0`, Recording Studio Accessible `v0.58.0`, Recording Studio Orderable `v0.12.0`, Recording Studio API `v1.21.2`, Oauth `v0.25.1`, Google Drive `v0.7.0`, Dropbox `v0.6.3`, Site Settings `v0.6.0`, Trashable `v1.3.0`, Moveable `v6.1.0`, Logs `v0.9.0`, Admin `v2.23.0`, Cache `v0.8.0`, Icons `v0.5.0`, and Metrics `v0.10.0`
 - make sure engine, Active Storage, and Recording Studio tables are migrated in the dummy app before validating upload flows locally
 - `bin/rails db:seed` attaches a twenty-shot Kiln canister press kit to the workspace. The shots mix portrait, square, and landscape frames. Edit images uses those files. Seeds also remove the colour-block stand-ins `window.jpg`, `dock.jpg`, and `pier.jpg` when they are still on the workspace.
 - set `DUMMY_ACTIVE_STORAGE_SERVICE=amazon` plus `DUMMY_AWS_ACCESS_KEY_ID`, `DUMMY_AWS_SECRET_ACCESS_KEY`, `DUMMY_AWS_REGION`, and `DUMMY_AWS_BUCKET` to exercise S3-backed uploads in the dummy app; `DUMMY_AWS_BUCKET` may be either the plain bucket name or a bucket ARN

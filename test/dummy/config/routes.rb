@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   mount RecordingStudioApi::Engine, at: "/recording_studio_api"
   mount RecordingStudioMcp::Engine, at: "/recording_studio_mcp" if defined?(RecordingStudioMcp::Engine)
   mount RecordingStudioSiteSettings::Engine, at: "/recording_studio_site_settings"
+  recording_studio_admin_for :admin, at: "/admin", root_section: :attachments
 
   RecordingStudioOauth::ProtectedResourceRegistry.draw_origin_well_known(self)
   get "APIdocs/:version/openapi.json",

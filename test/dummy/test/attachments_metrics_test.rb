@@ -30,11 +30,13 @@ class AttachmentsMetricsTest < ActiveSupport::TestCase
     identifiers = RecordingStudioMetrics.for_resource(:attachments).map(&:identifier)
 
     assert_includes identifiers, "attachments.storage_used"
+    assert_includes identifiers, "attachments.storage_used_over_time"
     assert_includes identifiers, "attachments.uploads_over_time"
     assert_includes identifiers, "attachments.by_kind"
     assert_includes identifiers, "attachments.by_content_type"
 
     assert_equal "Storage used", RecordingStudioMetrics.find("attachments.storage_used").title
+    assert_equal "Storage used over time", RecordingStudioMetrics.find("attachments.storage_used_over_time").title
     assert_equal "Uploads over time", RecordingStudioMetrics.find("attachments.uploads_over_time").title
     assert_equal "Uploads by kind", RecordingStudioMetrics.find("attachments.by_kind").title
     assert_equal "Uploads by content type", RecordingStudioMetrics.find("attachments.by_content_type").title
@@ -48,10 +50,12 @@ class AttachmentsMetricsTest < ActiveSupport::TestCase
     end
 
     assert_equal :timeseries, RecordingStudioMetrics.find("attachments.uploads_over_time").result_type
+    assert_equal :timeseries, RecordingStudioMetrics.find("attachments.storage_used_over_time").result_type
     assert_equal :scalar, RecordingStudioMetrics.find("attachments.storage_used").result_type
     assert_equal :breakdown, RecordingStudioMetrics.find("attachments.by_kind").result_type
     assert_equal :breakdown, RecordingStudioMetrics.find("attachments.by_content_type").result_type
     assert_equal %i[day week month year], RecordingStudioMetrics.find("attachments.uploads_over_time").intervals
+    assert_equal %i[day week month year], RecordingStudioMetrics.find("attachments.storage_used_over_time").intervals
     assert_empty RecordingStudioMetrics.find("attachments.storage_used").intervals
     assert_empty RecordingStudioMetrics.find("attachments.by_kind").intervals
     assert_empty RecordingStudioMetrics.find("attachments.by_content_type").intervals
@@ -77,6 +81,58 @@ class AttachmentsMetricsTest < ActiveSupport::TestCase
     assert_operator raw_total, :>, result.value
     assert_operator RecordingStudioAttachable::Attachment.where(id: jpeg.reload.recordable_id).count, :==, 1
     assert_operator RecordingStudioAttachable::Attachment.where(name: jpeg.recordable.name).count, :>=, 2
+  end
+
+  test "storage_used_over_time is the running total of live bytes" do
+    early = travel_to(Time.utc(2026, 2, 10, 12)) do
+      import_file(@root, "early.txt", "text/plain", "early-bytes")
+    end
+    march = travel_to(Time.utc(2026, 3, 10, 12)) do
+      recording = import_file(@root, "march-total.txt", "text/plain", "march-bytes")
+      recording.revise_attachment_metadata(actor: @actor, caption: "Revised caption")
+      recording
+    end
+    april = travel_to(Time.utc(2026, 4, 2, 12)) do
+      import_file(@root, "april-total.txt", "text/plain", "april-bytes")
+    end
+    trashed = travel_to(Time.utc(2026, 4, 2, 12)) do
+      recording = import_file(@root, "gone-total.txt", "text/plain", "trashed-bytes")
+      recording.remove_attachment(actor: @actor)
+      recording
+    end
+
+    result = execute(
+      "attachments.storage_used_over_time",
+      interval: :month,
+      start_at: Time.utc(2026, 3, 1),
+      end_at: Time.utc(2026, 5, 1)
+    )
+    values = result.data.to_h { |row| [ row[:date], row[:value].to_i ] }
+    baseline = bytes_created_before(Time.utc(2026, 3, 1))
+    march_bytes = march.reload.recordable.byte_size
+    april_bytes = april.recordable.byte_size
+
+    assert_equal "running_total", result.metadata[:semantics]
+    assert_operator baseline, :>=, early.recordable.byte_size
+    assert_equal baseline + march_bytes, values["2026-03-01"]
+    assert_equal april_bytes, values["2026-04-01"] - values["2026-03-01"]
+    assert_operator trashed.reload.recordable.byte_size, :>, 0
+    assert_equal bytes_created_before(Time.utc(2026, 5, 1)), values["2026-04-01"]
+    assert_operator RecordingStudioAttachable::Attachment.where(original_filename: "march-total.txt").count, :>=, 2
+
+    payload = RecordingStudioMetrics::Api::ExecuteHandler.call(
+      build_api_context(
+        @actor,
+        name: "storage_used_over_time",
+        interval: "month",
+        from: "2026-03-01T00:00:00Z",
+        to: "2026-05-01T00:00:00Z"
+      )
+    )
+
+    assert_equal "attachments.storage_used_over_time", payload[:metric]
+    api_values = payload[:data].to_h { |row| [ row[:date], row[:value].to_i ] }
+    assert_equal values["2026-04-01"], api_values["2026-04-01"]
   end
 
   test "uploads_over_time counts created_at in the window" do
@@ -323,6 +379,15 @@ class AttachmentsMetricsTest < ActiveSupport::TestCase
       actor: @actor,
       source: "metrics_test"
     )
+  end
+
+  def bytes_created_before(time)
+    ids = RecordingStudio::Recording.where(
+      recordable_type: "RecordingStudioAttachable::Attachment",
+      trashed_at: nil,
+      created_at: ...time
+    ).select(:recordable_id)
+    RecordingStudioAttachable::Attachment.where(id: ids).sum(:byte_size).to_i
   end
 
   def bytes_for(content_type, body)

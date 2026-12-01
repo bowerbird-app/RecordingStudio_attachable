@@ -30,7 +30,7 @@
         rich_text: true,
         rich_text_options: {
           preset: :content,
-          addons: [{ name: :attachment_image }, { name: :html_preview }],
+          addons: [{ name: :attachment_image, options: { i18n: attachable_tiptap_js_i18n } }, { name: :html_preview }],
           toolbar: [
             "bold",
             "italic",

@@ -35,7 +35,8 @@
     max_image_pixels: max_image_pixels,
     max_image_longest_side: max_image_longest_side
   ),
-  recording_studio_attachable__attachment_revision_upload_auto_submit_value: form_controller_values[:auto_submit]
+  recording_studio_attachable__attachment_revision_upload_auto_submit_value: form_controller_values[:auto_submit],
+  recording_studio_attachable__attachment_revision_upload_i18n_value: attachable_revision_js_i18n
 } %>
 <% form_data = revision_upload_data.merge(
   attachment_recording.blank? ? {

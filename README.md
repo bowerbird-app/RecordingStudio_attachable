@@ -443,7 +443,15 @@ That endpoint always returns images for the parent recording, in Flatpack's remo
 
 The bundled `recording-studio-attachable--attachment-image-picker` Stimulus controller keeps direct upload, progress, preprocessing, storage errors, and registered provider buttons. Provider buttons render in the picker toolbar. A failed remote load shows the picker `error` slot. The next search or scroll tries again. Choosing images still dispatches `recording-studio-attachable--attachment-image-picker:selected`. `event.detail.attachment` is that item's `payload`. `recording-studio-inline-picker` still opens the modal and inserts the image into the editor.
 
-Pass `attachable_picker_js_i18n` on the controller element. Status text, a blocked sign-in popup, and a failed upload then follow `recording_studio.attachable` keys. Without that attribute the controller uses its English fallbacks.
+Pass `attachable_picker_js_i18n` on the controller element. Status text, a blocked sign-in popup, and a failed upload then follow `recording_studio.attachable` keys. Without that attribute the controller uses its English fallbacks. Count and filename status lines are whole templates (`picker.added.one`, `picker.added.other`, `picker.uploading_name`, `picker.uploading_of_name`, `picker.uploaded_name`) so a locale can change word order.
+
+The file button partial passes `attachable_revision_js_i18n` on the replacement-upload controller. A ready file uses `revision.name_is_ready` (`%{name} is ready.`).
+
+The TipTap image addon reads the same kind of hash from its addon options. Pass `attachable_tiptap_js_i18n` so the toolbar and the image controls follow `recording_studio.attachable.tiptap`. Image size tooltips use `tiptap.image_size` (`%{size} image size`) with `tiptap.sizes.small`, `tiptap.sizes.medium`, and `tiptap.sizes.large`. Without that hash the addon stays English. A custom `options.label` still replaces Insert image.
+
+```erb
+addons: [{ name: :attachment_image, options: { i18n: attachable_tiptap_js_i18n } }]
+```
 
 ```erb
 <div

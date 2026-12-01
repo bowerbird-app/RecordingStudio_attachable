@@ -92,6 +92,13 @@ en:
         unable_to_add_image: "Unable to add image"
         uploading: "Uploading"
         uploading_of: "Uploading %{index} of %{total}"
+        uploading_name: "Uploading: %{name}…"
+        uploading_of_name: "Uploading %{index} of %{total}: %{name}…"
+        uploaded_name: "%{name} uploaded"
+        image_name: "Image"
+        added:
+          one: "Added %{count} image"
+          other: "Added %{count} images"
         upload_completed_without_attachment: "Upload completed without an attachment payload"
       providers:
         connect_help: "Connect %{provider} to pick files. We'll copy them into this library."
@@ -187,3 +194,22 @@ en:
         ready_to_import: "Ready to import"
         optimizing_complete_uploading: "Optimizing complete. Uploading %{name}…"
         upload_failed: "Upload failed"
+      revision:
+        uploading_name: "Uploading %{name}…"
+        name_is_ready: "%{name} is ready."
+        waiting: "Waiting for the replacement upload to finish…"
+      tiptap:
+        describe_image: "Describe image"
+        save_alt_text: "Save alt text"
+        align_left: "Align left"
+        align_center: "Align center"
+        align_right: "Align right"
+        alt: "Alt"
+        remove_image: "Remove image"
+        edit_alt_text: "Edit alt text"
+        insert_image: "Insert image"
+        image_size: "%{size} image size"
+        sizes:
+          small: "Small"
+          medium: "Medium"
+          large: "Large"

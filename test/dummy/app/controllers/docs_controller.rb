@@ -527,7 +527,8 @@ class DocsController < ApplicationController
       "Use the event contract when your app owns what happens after selection, such as attaching images to a draft message, form field, or custom chip list.",
       "Use the toolbar hook when you want the bundled controller to insert the chosen image into the FlatPack rich-text editor automatically.",
       "Pass scope: :subtree when a screen should browse images owned anywhere below a root recording, such as a workspace-level chat demo.",
-      "Keep the picker and your host-app action separate: the picker chooses or uploads an attachment, while your app decides whether to insert, persist, preview, or send it."
+      "Keep the picker and your host-app action separate: the picker chooses or uploads an attachment, while your app decides whether to insert, persist, preview, or send it.",
+      "Pass options: { i18n: attachable_tiptap_js_i18n } on the attachment_image addon so the editor chrome follows the locale."
     ]
 
     @resizing_config_example = <<~RUBY

@@ -79,6 +79,28 @@ class LocalesTest < Minitest::Test
     "picker.select_one_or_more" => "Select one or more",
     "picker.clear" => "Clear",
     "picker.add_selected" => "Add selected",
+    "picker.uploading_name" => "Uploading: %{name}…",
+    "picker.uploading_of_name" => "Uploading %{index} of %{total}: %{name}…",
+    "picker.uploaded_name" => "%{name} uploaded",
+    "picker.image_name" => "Image",
+    "picker.added.one" => "Added %{count} image",
+    "picker.added.other" => "Added %{count} images",
+    "revision.uploading_name" => "Uploading %{name}…",
+    "revision.name_is_ready" => "%{name} is ready.",
+    "revision.waiting" => "Waiting for the replacement upload to finish…",
+    "tiptap.describe_image" => "Describe image",
+    "tiptap.save_alt_text" => "Save alt text",
+    "tiptap.align_left" => "Align left",
+    "tiptap.align_center" => "Align center",
+    "tiptap.align_right" => "Align right",
+    "tiptap.alt" => "Alt",
+    "tiptap.remove_image" => "Remove image",
+    "tiptap.edit_alt_text" => "Edit alt text",
+    "tiptap.insert_image" => "Insert image",
+    "tiptap.image_size" => "%{size} image size",
+    "tiptap.sizes.small" => "Small",
+    "tiptap.sizes.medium" => "Medium",
+    "tiptap.sizes.large" => "Large",
     "flashes.attachment_removed" => "Attachment removed.",
     "flashes.attachment_restored" => "Attachment restored.",
     "flashes.saved" => "Saved.",
@@ -168,6 +190,20 @@ class LocalesTest < Minitest::Test
         "Connect My Cloud",
         I18n.t("recording_studio.attachable.providers.connect", provider: "My Cloud")
       )
+      assert_equal(
+        "Small image size",
+        I18n.t("recording_studio.attachable.tiptap.image_size", size: "Small")
+      )
+      assert_equal "Added 1 image", I18n.t("recording_studio.attachable.picker.added.one", count: 1)
+      assert_equal "Added 2 images", I18n.t("recording_studio.attachable.picker.added.other", count: 2)
+      assert_equal(
+        "photo.png is ready.",
+        I18n.t("recording_studio.attachable.revision.name_is_ready", name: "photo.png")
+      )
+      assert_equal(
+        "Uploading: photo.png…",
+        I18n.t("recording_studio.attachable.picker.uploading_name", name: "photo.png")
+      )
     end
   end
 
@@ -193,6 +229,8 @@ class LocalesTest < Minitest::Test
     assert tree.key?("errors")
     assert tree.key?("file_facts")
     assert tree.key?("js")
+    assert tree.key?("revision")
+    assert tree.key?("tiptap")
   end
 
   def test_legacy_top_level_locale_file_is_unchanged_for_existing_callers

@@ -262,7 +262,7 @@ class DummyHomeDemoTest < Minitest::Test
     assert_includes view, "FlatPack::TextArea::Component.new("
     assert_includes view, 'name: "page[body]"'
     assert_includes view, "rich_text: true"
-    assert_includes view, "addons: [{ name: :attachment_image }, { name: :html_preview }]"
+    assert_includes view, "name: :attachment_image, options: { i18n: attachable_tiptap_js_i18n }"
     assert_includes view, '"attachmentImage"'
     assert_includes view, '"htmlPreview"'
     assert_includes view, 'data-controller="page-html-preview"'
@@ -342,8 +342,10 @@ class DummyHomeDemoTest < Minitest::Test
     assert_includes addon, "data-attachment-id"
     assert_includes addon, "updateAttachmentImageAttrs"
     assert_includes addon, "removeSelectedAttachmentImage"
-    assert_includes addon, 'label: "Remove image"'
-    assert_includes addon, 'label: "Alt"'
+    assert_includes addon, 'i18nText(copy, "tiptap.remove_image", "Remove image")'
+    assert_includes addon, 'i18nText(copy, "tiptap.alt", "Alt")'
+    assert_includes addon, 'i18nText(addonOptions.i18n, "tiptap.insert_image", "Insert image")'
+    assert_includes addon, '"tiptap.image_size"'
     assert_includes addon, 'container.dataset.controller = "flat-pack--tooltip"'
     assert_includes addon, "Edit alt text"
     assert_includes addon, 'name: "attachmentImage"'

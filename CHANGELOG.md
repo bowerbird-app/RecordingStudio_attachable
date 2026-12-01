@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.3] - 2026-12-01
+
+### Changed
+
+- The TipTap image addon reads `attachable_tiptap_js_i18n` from addon options. Toolbar and image controls follow `recording_studio.attachable.tiptap`.
+- Replacement uploads read `attachable_revision_js_i18n`. The file button partial passes that payload.
+- Image picker status lines that named a count or a file use whole templates: `picker.added.one`, `picker.added.other`, `picker.uploading_name`, `picker.uploading_of_name`, and `picker.uploaded_name`.
+
+### Upgrade Notes
+
+- Bump to 0.40.3. Previous is 0.40.2. No migration. English copy is unchanged.
+- Pass `options: { i18n: attachable_tiptap_js_i18n }` on the `attachment_image` addon. Without it the editor chrome stays English.
+- Image size tooltips use `tiptap.image_size` (`%{size} image size`) and `tiptap.sizes.*`. Added-image status uses `picker.added.one` and `picker.added.other`. A ready replacement uses `revision.name_is_ready` (`%{name} is ready.`).
+
 ## [0.40.2] - 2026-12-01
 
 ### Changed
@@ -1089,7 +1103,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.3...HEAD
+[0.40.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.2...v0.40.3
 [0.40.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.1...v0.40.2
 [0.40.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.39.1...v0.40.0

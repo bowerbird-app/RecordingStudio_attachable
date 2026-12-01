@@ -86,16 +86,31 @@
           </nav>
         <% end %>
 
-        <% if folders.any? %>
-          <div class="space-y-3">
-            <% folders.each do |folder| %>
-              <% folder_name = remote_file_entry_value(folder, :name) %>
-              <% open_url = remote_file_entry_value(folder, :open_url) %>
-              <%= link_to open_url, class: "flex items-start gap-3 rounded-lg border border-(--surface-border-color) px-4 py-3 text-sm font-semibold text-(--surface-content-color)" do %>
-                <%= folder_name %>
+        <% if folders.any? || files.any? %>
+          <% entry_list = capture do %>
+            <%= render FlatPack::List::Component.new(style: :plain, divider: true) do %>
+              <% folders.each do |folder| %>
+                <% folder_name = remote_file_entry_value(folder, :name).to_s %>
+                <% open_url = remote_file_entry_value(folder, :open_url) %>
+                <%= render FlatPack::List::Item.new(href: open_url, style: :plain, title: folder_name) %>
+              <% end %>
+              <% files.each_with_index do |file, index| %>
+                <% file_id = remote_file_entry_value(file, :id) %>
+                <% file_name = remote_file_entry_value(file, :name).to_s %>
+                <% file_type = remote_file_entry_value(file, :content_type) %>
+                <% checkbox_id = "remote_file_#{index}_#{file_id.to_s.gsub(/[^A-Za-z0-9_-]/, "_")}" %>
+                <%= render FlatPack::List::Item.new(style: :plain) do %>
+                  <%= render FlatPack::Checkbox::Component.new(
+                    name: "file_ids[]",
+                    value: file_id,
+                    label: file_name,
+                    help_text: file_type&.to_s,
+                    id: checkbox_id
+                  ) %>
+                <% end %>
               <% end %>
             <% end %>
-          </div>
+          <% end %>
         <% end %>
 
         <% if files.any? %>
@@ -106,20 +121,7 @@
             <%= hidden_field_tag :redirect_mode, redirect_params[:redirect_mode] if redirect_params[:redirect_mode].present? %>
             <%= hidden_field_tag :return_to, redirect_params[:return_to] if redirect_params[:return_to].present? %>
             <%= hidden_field_tag :path, path if path.present? %>
-            <div class="space-y-3">
-              <% files.each do |file| %>
-                <% file_id = remote_file_entry_value(file, :id) %>
-                <% file_name = remote_file_entry_value(file, :name) %>
-                <% file_type = remote_file_entry_value(file, :content_type) %>
-                <label class="flex items-start gap-3 rounded-lg border border-(--surface-border-color) px-4 py-3">
-                  <%= check_box_tag "file_ids[]", file_id, false, class: "mt-1" %>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-semibold text-(--surface-content-color)"><%= file_name %></span>
-                    <span class="block text-xs text-(--surface-muted-content-color)"><%= file_type %></span>
-                  </span>
-                </label>
-              <% end %>
-            </div>
+            <%= entry_list %>
 
             <div class="flex flex-wrap items-center gap-3">
               <%= render FlatPack::Button::Component.new(text: t("recording_studio.attachable.providers.import_selected"), style: :primary, size: :md, type: "submit", icon: "cloud") %>
@@ -130,7 +132,9 @@
               <% end %>
             </div>
           <% end %>
-        <% elsif folders.empty? %>
+        <% elsif folders.any? %>
+          <%= entry_list %>
+        <% else %>
           <p class="text-sm text-(--surface-muted-content-color)"><%= t("recording_studio.attachable.providers.empty") %></p>
         <% end %>
 

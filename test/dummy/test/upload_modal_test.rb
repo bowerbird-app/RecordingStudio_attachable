@@ -123,6 +123,8 @@ class UploadModalTest < ActionDispatch::IntegrationTest
   test "file buttons follow the global upload presentation unless they override it" do
     page_button = render_add_button
     assert_includes page_button, "recording-studio-attachable--attachment-revision-upload"
+    assert_includes page_button, "Waiting for the replacement upload to finish…"
+    assert_includes page_button, "%{name} is ready."
     assert_includes page_button, "flat-pack:file-input:change-&gt;recording-studio-attachable--attachment-revision-upload#fileSelected"
     assert_includes page_button, 'data-flat-pack--file-input-max-files-value="1"'
     assert_includes page_button, "sr-only"

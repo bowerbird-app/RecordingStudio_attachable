@@ -7,6 +7,7 @@ export default class extends Controller {
   static targets = ["signedBlobInput", "submitButton", "status"]
 
   static values = {
+    i18n: Object,
     directUploadUrl: String,
     maxFileSize: Number,
     imageProcessingEnabled: Boolean,
@@ -18,6 +19,20 @@ export default class extends Controller {
     imageTooLargeMessage: String,
     autoSubmit: { type: Boolean, default: false },
     signedBlobFieldName: { type: String, default: "attachment[signed_blob_id]" }
+  }
+
+  i18nText(key, fallback) {
+    const bag = this.hasI18nValue ? this.i18nValue : null
+    const value = bag && typeof bag === "object" ? bag[key] : null
+    return (typeof value === "string" && value.length) ? value : fallback
+  }
+
+  i18nFormat(key, fallback, replacements = {}) {
+    let text = this.i18nText(key, fallback)
+    Object.entries(replacements).forEach(([name, value]) => {
+      text = text.replaceAll(`%{${name}}`, String(value))
+    })
+    return text
   }
 
   connect() {
@@ -48,19 +63,21 @@ export default class extends Controller {
 
       const processed = await preprocessImageFile(file, this.imageProcessingOptions())
       const uploadFile = processed.file
-      this.showStatus(processed.transformed ? `Optimizing complete. Uploading ${uploadFile.name}…` : `Uploading ${uploadFile.name}…`)
+      this.showStatus(processed.transformed
+        ? this.i18nFormat("js.optimizing_complete_uploading", "Optimizing complete. Uploading %{name}…", { name: uploadFile.name })
+        : this.i18nFormat("revision.uploading_name", "Uploading %{name}…", { name: uploadFile.name }))
 
       const blob = await this.directUpload(uploadFile)
       this.signedBlobInputTarget.name = this.signedBlobFieldNameValue
       this.signedBlobInputTarget.value = blob.signed_id
-      this.showStatus(`${uploadFile.name} is ready.`)
+      this.showStatus(this.i18nFormat("revision.name_is_ready", "%{name} is ready.", { name: uploadFile.name }))
 
       if (this.autoSubmitValue) {
         this.element.requestSubmit()
       }
     } catch (error) {
       this.signedBlobInputTarget.value = ""
-      this.showStatus(error?.message || "Upload failed")
+      this.showStatus(error?.message || this.i18nText("js.upload_failed", "Upload failed"))
     } finally {
       this.uploadInFlight = false
       this.toggleSubmitButton(false)
@@ -76,7 +93,7 @@ export default class extends Controller {
 
     event.preventDefault()
     this.pendingSubmit = true
-    this.showStatus("Waiting for the replacement upload to finish…")
+    this.showStatus(this.i18nText("revision.waiting", "Waiting for the replacement upload to finish…"))
   }
 
   releaseSourceFile(event) {

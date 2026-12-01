@@ -324,11 +324,12 @@ export default class extends Controller {
           entry.processingComplete = processed.transformed
           this.renderUploadEntry(entry)
         }
-        const statusPrefix = files.length > 1 ? this.i18nFormat("picker.uploading_of", "Uploading %{index} of %{total}", { index: index + 1, total: files.length }) : this.i18nText("picker.uploading", "Uploading")
         this.showStatus(
           processed.transformed
             ? this.i18nFormat("js.optimizing_complete_uploading", "Optimizing complete. Uploading %{name}…", { name: uploadFile.name })
-            : `${statusPrefix}: ${uploadFile.name}…`
+            : files.length > 1
+              ? this.i18nFormat("picker.uploading_of_name", "Uploading %{index} of %{total}: %{name}…", { index: index + 1, total: files.length, name: uploadFile.name })
+              : this.i18nFormat("picker.uploading_name", "Uploading: %{name}…", { name: uploadFile.name })
         )
 
         const blob = await this.directUploadBlob(uploadFile, entry)
@@ -353,8 +354,7 @@ export default class extends Controller {
 
       createdAttachments.forEach((attachment) => this.dispatchSelection(attachment))
 
-      const noun = createdAttachments.length === 1 ? "image" : "images"
-      this.showStatus(`Added ${createdAttachments.length} ${noun}`)
+      this.showStatus(this.addedImagesStatus(createdAttachments.length))
       this.clearUploadQueue()
       this.refreshPickerResults()
       this.modalController()?.close?.()
@@ -396,8 +396,7 @@ export default class extends Controller {
 
       createdAttachments.forEach((attachment) => this.dispatchSelection(attachment))
 
-      const noun = createdAttachments.length === 1 ? "image" : "images"
-      this.showStatus(`Added ${createdAttachments.length} ${noun}`)
+      this.showStatus(this.addedImagesStatus(createdAttachments.length))
       this.clearUploadQueue()
       this.refreshPickerResults()
       this.modalController()?.close?.()
@@ -705,7 +704,7 @@ export default class extends Controller {
         : entry.status === "uploaded"
           ? this.progressTemplateHtml({
               value: 100,
-              label: `${this.entryName(entry)} uploaded`,
+              label: this.i18nFormat("picker.uploaded_name", "%{name} uploaded", { name: this.entryName(entry) }),
               hideLabel: true
             })
           : ""
@@ -721,8 +720,14 @@ export default class extends Controller {
     `
   }
 
+  addedImagesStatus(count) {
+    const key = count === 1 ? "picker.added.one" : "picker.added.other"
+    const fallback = count === 1 ? "Added %{count} image" : "Added %{count} images"
+    return this.i18nFormat(key, fallback, { count })
+  }
+
   entryName(entry) {
-    return entry.file?.name || entry.name || "Image"
+    return entry.file?.name || entry.name || this.i18nText("picker.image_name", "Image")
   }
 
   progressTemplateHtml({ value = 0, max = 100, label = this.i18nText("js.progress", "Progress"), hideLabel = false } = {}) {

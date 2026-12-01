@@ -2,6 +2,19 @@ import { mergeAttributes } from "@tiptap/core"
 import { Image } from "@tiptap/extension-image"
 import { registerTiptapAddon } from "flat_pack/tiptap/addon_registry"
 
+function i18nText(bag, key, fallback) {
+  const value = bag && typeof bag === "object" ? bag[key] : null
+  return (typeof value === "string" && value.length) ? value : fallback
+}
+
+function i18nFormat(bag, key, fallback, replacements = {}) {
+  let text = i18nText(bag, key, fallback)
+  Object.entries(replacements).forEach(([name, value]) => {
+    text = text.replaceAll(`%{${name}}`, String(value))
+  })
+  return text
+}
+
 const IMAGE_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`
 const ALIGN_LEFT_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="10" x2="14" y2="10"/><line x1="4" y1="14" x2="20" y2="14"/><line x1="4" y1="18" x2="12" y2="18"/></svg>`
 const ALIGN_CENTER_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="10" x2="17" y2="10"/><line x1="4" y1="14" x2="20" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>`
@@ -164,6 +177,13 @@ function withTooltip(element, text, placement = "top") {
 }
 
 const ManagedAttachmentImage = Image.extend({
+  addOptions() {
+    return {
+      ...this.parent?.(),
+      i18n: {},
+    }
+  },
+
   addAttributes() {
     return {
       ...this.parent?.(),
@@ -252,6 +272,8 @@ const ManagedAttachmentImage = Image.extend({
   },
 
   addNodeView() {
+    const copy = this.options.i18n || {}
+
     return ({ node, editor, getPos }) => {
       const wrapper = document.createElement("div")
       const image = document.createElement("img")
@@ -352,7 +374,7 @@ const ManagedAttachmentImage = Image.extend({
       ].join(";")
       altPopover.draggable = false
       altInput.type = "text"
-      altInput.placeholder = "Describe image"
+      altInput.placeholder = i18nText(copy, "tiptap.describe_image", "Describe image")
       altInput.draggable = false
       altInput.style.cssText = [
         "width:100%",
@@ -365,7 +387,7 @@ const ManagedAttachmentImage = Image.extend({
         "font-size:0.75rem",
       ].join(";")
       altSave.type = "button"
-      altSave.textContent = "Save alt text"
+      altSave.textContent = i18nText(copy, "tiptap.save_alt_text", "Save alt text")
       altSave.draggable = false
       altSave.style.cssText = [
         "border:none",
@@ -456,14 +478,23 @@ const ManagedAttachmentImage = Image.extend({
           },
         })
         sizeButtons.set(value, button)
-        sizeRow.appendChild(withTooltip(button, `${value.charAt(0).toUpperCase() + value.slice(1)} image size`))
+        const sizeWord = i18nText(
+          copy,
+          `tiptap.sizes.${value}`,
+          value.charAt(0).toUpperCase() + value.slice(1)
+        )
+        sizeRow.appendChild(withTooltip(
+          button,
+          i18nFormat(copy, "tiptap.image_size", "%{size} image size", { size: sizeWord })
+        ))
       })
 
       ;[
-        ["Align left", "left", ALIGN_LEFT_ICON],
-        ["Align center", "center", ALIGN_CENTER_ICON],
-        ["Align right", "right", ALIGN_RIGHT_ICON],
-      ].forEach(([label, value, icon]) => {
+        ["tiptap.align_left", "Align left", "left", ALIGN_LEFT_ICON],
+        ["tiptap.align_center", "Align center", "center", ALIGN_CENTER_ICON],
+        ["tiptap.align_right", "Align right", "right", ALIGN_RIGHT_ICON],
+      ].forEach(([key, fallback, value, icon]) => {
+        const label = i18nText(copy, key, fallback)
         const button = controlButton({
           label,
           icon,
@@ -475,7 +506,7 @@ const ManagedAttachmentImage = Image.extend({
       })
 
       sizeRow.appendChild(withTooltip(controlButton({
-        label: "Alt",
+        label: i18nText(copy, "tiptap.alt", "Alt"),
         onMouseDown: () => {
           altPopover.style.display = altPopover.style.display === "none" ? "flex" : "none"
           if (altPopover.style.display === "flex") {
@@ -483,13 +514,13 @@ const ManagedAttachmentImage = Image.extend({
             altInput.select()
           }
         },
-      }), "Edit alt text"))
+      }), i18nText(copy, "tiptap.edit_alt_text", "Edit alt text")))
 
       sizeRow.appendChild(withTooltip(controlButton({
-        label: "Remove image",
+        label: i18nText(copy, "tiptap.remove_image", "Remove image"),
         icon: REMOVE_ICON,
         onMouseDown: removeImage,
-      }), "Remove image"))
+      }), i18nText(copy, "tiptap.remove_image", "Remove image")))
 
       toolbar.addEventListener("dragstart", preventControlDrag)
       altPopover.addEventListener("dragstart", preventControlDrag)
@@ -565,11 +596,13 @@ const ManagedAttachmentImage = Image.extend({
 })
 
 registerTiptapAddon("attachment_image", {
-  extensions: () => [ManagedAttachmentImage],
+  extensions: ({ addonOptions }) => [
+    ManagedAttachmentImage.configure({ i18n: addonOptions.i18n || {} }),
+  ],
   toolbarTools: ({ addonOptions }) => [
     {
       name: "attachmentImage",
-      label: addonOptions.label || "Insert image",
+      label: addonOptions.label || i18nText(addonOptions.i18n, "tiptap.insert_image", "Insert image"),
       icon: IMAGE_ICON,
       action: (editor) => {
         editor.view.dom.dispatchEvent(new CustomEvent(addonOptions.eventName || "recording-studio-inline-picker", {

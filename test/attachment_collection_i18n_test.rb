@@ -210,6 +210,75 @@ class AttachmentCollectionI18nTest < Minitest::Test
     end
   end
 
+  # rubocop:disable Style/FormatStringToken -- I18n interpolation tokens match en.yml
+  def test_script_payloads_use_whole_templates_and_a_locale_override
+    helper = Object.new.extend(RecordingStudioAttachable::ApplicationHelper)
+    I18n.backend.store_translations(
+      :fr,
+      {
+        recording_studio: {
+          attachable: {
+            tiptap: {
+              insert_image: "Insérer une image",
+              image_size: "Taille %{size}",
+              sizes: { small: "Petite" }
+            },
+            revision: {
+              name_is_ready: "%{name} est prêt.",
+              waiting: "En attente du remplacement…"
+            },
+            picker: {
+              added: { one: "%{count} image ajoutée", other: "%{count} images ajoutées" },
+              uploading_name: "Envoi : %{name}…"
+            }
+          }
+        }
+      }
+    )
+
+    tiptap = helper.attachable_tiptap_js_i18n
+    assert_equal "Describe image", tiptap.fetch("tiptap.describe_image")
+    assert_equal "Save alt text", tiptap.fetch("tiptap.save_alt_text")
+    assert_equal "Align left", tiptap.fetch("tiptap.align_left")
+    assert_equal "Align center", tiptap.fetch("tiptap.align_center")
+    assert_equal "Align right", tiptap.fetch("tiptap.align_right")
+    assert_equal "Alt", tiptap.fetch("tiptap.alt")
+    assert_equal "Remove image", tiptap.fetch("tiptap.remove_image")
+    assert_equal "Edit alt text", tiptap.fetch("tiptap.edit_alt_text")
+    assert_equal "Insert image", tiptap.fetch("tiptap.insert_image")
+    assert_equal "%{size} image size", tiptap.fetch("tiptap.image_size") # rubocop:disable Style/FormatStringToken
+    assert_equal "Small", tiptap.fetch("tiptap.sizes.small")
+    assert_equal "Medium", tiptap.fetch("tiptap.sizes.medium")
+    assert_equal "Large", tiptap.fetch("tiptap.sizes.large")
+
+    revision = helper.attachable_revision_js_i18n
+    assert_equal "Uploading %{name}…", revision.fetch("revision.uploading_name") # rubocop:disable Style/FormatStringToken
+    assert_equal "%{name} is ready.", revision.fetch("revision.name_is_ready") # rubocop:disable Style/FormatStringToken
+    assert_equal "Upload failed", revision.fetch("js.upload_failed")
+    assert_equal "Waiting for the replacement upload to finish…", revision.fetch("revision.waiting")
+    assert_equal "Optimizing complete. Uploading %{name}…", revision.fetch("js.optimizing_complete_uploading") # rubocop:disable Style/FormatStringToken
+
+    picker = helper.attachable_picker_js_i18n
+    assert_equal "Added %{count} image", picker.fetch("picker.added.one") # rubocop:disable Style/FormatStringToken
+    assert_equal "Added %{count} images", picker.fetch("picker.added.other") # rubocop:disable Style/FormatStringToken
+    assert_equal "Uploading: %{name}…", picker.fetch("picker.uploading_name") # rubocop:disable Style/FormatStringToken
+    assert_equal "Uploading %{index} of %{total}: %{name}…", picker.fetch("picker.uploading_of_name") # rubocop:disable Style/FormatStringToken
+    assert_equal "%{name} uploaded", picker.fetch("picker.uploaded_name") # rubocop:disable Style/FormatStringToken
+    assert_equal "Image", picker.fetch("picker.image_name")
+
+    I18n.with_locale(:fr) do
+      assert_equal "Insérer une image", helper.attachable_tiptap_js_i18n.fetch("tiptap.insert_image")
+      assert_equal "Taille %{size}", helper.attachable_tiptap_js_i18n.fetch("tiptap.image_size") # rubocop:disable Style/FormatStringToken
+      assert_equal "Petite", helper.attachable_tiptap_js_i18n.fetch("tiptap.sizes.small")
+      assert_equal "%{name} est prêt.", helper.attachable_revision_js_i18n.fetch("revision.name_is_ready") # rubocop:disable Style/FormatStringToken
+      assert_equal "En attente du remplacement…", helper.attachable_revision_js_i18n.fetch("revision.waiting")
+      assert_equal "%{count} image ajoutée", helper.attachable_picker_js_i18n.fetch("picker.added.one") # rubocop:disable Style/FormatStringToken
+      assert_equal "%{count} images ajoutées", helper.attachable_picker_js_i18n.fetch("picker.added.other") # rubocop:disable Style/FormatStringToken
+      assert_equal "Envoi : %{name}…", helper.attachable_picker_js_i18n.fetch("picker.uploading_name") # rubocop:disable Style/FormatStringToken
+    end
+  end
+  # rubocop:enable Style/FormatStringToken
+
   private
 
   def file_facts(content_type)

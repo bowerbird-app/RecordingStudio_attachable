@@ -111,7 +111,41 @@ module RecordingStudioAttachable
         "js.progress" => "Progress",
         "js.uploading_name" => "Uploading %{name}",
         "js.upload_failed" => "Upload failed",
-        "providers.popup_blocked" => "The sign-in popup was blocked. Allow popups and try again."
+        "providers.popup_blocked" => "The sign-in popup was blocked. Allow popups and try again.",
+        "picker.uploading_name" => "Uploading: %{name}…",
+        "picker.uploading_of_name" => "Uploading %{index} of %{total}: %{name}…",
+        "picker.uploaded_name" => "%{name} uploaded",
+        "picker.image_name" => "Image",
+        "picker.added.one" => "Added %{count} image",
+        "picker.added.other" => "Added %{count} images"
+      )
+    end
+
+    def attachable_revision_js_i18n
+      attachable_js_i18n(
+        "js.optimizing_complete_uploading" => "Optimizing complete. Uploading %{name}…",
+        "revision.uploading_name" => "Uploading %{name}…",
+        "revision.name_is_ready" => "%{name} is ready.",
+        "js.upload_failed" => "Upload failed",
+        "revision.waiting" => "Waiting for the replacement upload to finish…"
+      )
+    end
+
+    def attachable_tiptap_js_i18n
+      attachable_js_i18n(
+        "tiptap.describe_image" => "Describe image",
+        "tiptap.save_alt_text" => "Save alt text",
+        "tiptap.align_left" => "Align left",
+        "tiptap.align_center" => "Align center",
+        "tiptap.align_right" => "Align right",
+        "tiptap.alt" => "Alt",
+        "tiptap.remove_image" => "Remove image",
+        "tiptap.edit_alt_text" => "Edit alt text",
+        "tiptap.insert_image" => "Insert image",
+        "tiptap.image_size" => "%{size} image size",
+        "tiptap.sizes.small" => "Small",
+        "tiptap.sizes.medium" => "Medium",
+        "tiptap.sizes.large" => "Large"
       )
     end
     # rubocop:enable Metrics/MethodLength, Style/FormatStringToken

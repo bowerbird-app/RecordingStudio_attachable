@@ -151,7 +151,7 @@ export default class extends Controller {
     const launcherName = button.dataset.providerLauncher
     const launcher = getUploadProviderLauncher(launcherName)
     if (!launcher) {
-      this.showStatus("This upload provider is not available on this page.")
+      this.showStatus(this.i18nText("js.provider_unavailable", "This upload provider is not available on this page."))
       return
     }
 
@@ -167,7 +167,7 @@ export default class extends Controller {
         gesture
       })
     } catch (error) {
-      this.showStatus(error?.message || "Could not open the provider picker.")
+      this.showStatus(error?.message || this.i18nText("js.could_not_open_picker", "Could not open the provider picker."))
     }
   }
 
@@ -326,7 +326,9 @@ export default class extends Controller {
         }
         const statusPrefix = files.length > 1 ? this.i18nFormat("picker.uploading_of", "Uploading %{index} of %{total}", { index: index + 1, total: files.length }) : this.i18nText("picker.uploading", "Uploading")
         this.showStatus(
-          processed.transformed ? `Optimizing complete. ${statusPrefix}: ${uploadFile.name}…` : `${statusPrefix}: ${uploadFile.name}…`
+          processed.transformed
+            ? this.i18nFormat("js.optimizing_complete_uploading", "Optimizing complete. Uploading %{name}…", { name: uploadFile.name })
+            : `${statusPrefix}: ${uploadFile.name}…`
         )
 
         const blob = await this.directUploadBlob(uploadFile, entry)
@@ -357,13 +359,14 @@ export default class extends Controller {
       this.refreshPickerResults()
       this.modalController()?.close?.()
     } catch (uploadError) {
+      const failure = uploadError.message || this.i18nText("js.upload_failed", "Upload failed")
       const failedEntry = this.uploadEntries.find((entry) => ["processing", "uploading"].includes(entry.status))
       if (failedEntry) {
         failedEntry.status = "failed"
-        failedEntry.error = uploadError.message || this.i18nText("picker.unable_to_add_image", "Unable to add image")
+        failedEntry.error = failure
         this.renderUploadEntry(failedEntry)
       }
-      this.showStatus(uploadError.message || this.i18nText("picker.unable_to_add_image", "Unable to add image"))
+      this.showStatus(failure)
     } finally {
       this.fileInputTarget.value = ""
     }
@@ -373,7 +376,7 @@ export default class extends Controller {
     const attachments = Array.from(selections || []).map((selection) => ({
       provider_key: providerKey,
       provider_payload: this.normalizedProviderPayload(selection),
-      name: selection.name || selection.id || "Remote file",
+      name: selection.name || selection.id || this.i18nText("js.remote_file", "Remote file"),
       description: selection.description || ""
     }))
 
@@ -500,7 +503,7 @@ export default class extends Controller {
     }
 
     if (payload.type === "provider-auth-error") {
-      this.showStatus(payload.error || "Authentication failed.")
+      this.showStatus(payload.error || this.i18nText("js.authentication_failed", "Authentication failed."))
     }
   }
 
@@ -600,7 +603,7 @@ export default class extends Controller {
   buildProviderUploadEntry(selection) {
     return {
       id: crypto.randomUUID(),
-      name: selection.name || selection.id || "Remote file",
+      name: selection.name || selection.id || this.i18nText("js.remote_file", "Remote file"),
       progress: 12,
       status: "uploading",
       error: null,
@@ -722,7 +725,7 @@ export default class extends Controller {
     return entry.file?.name || entry.name || "Image"
   }
 
-  progressTemplateHtml({ value = 0, max = 100, label = "Progress", hideLabel = false } = {}) {
+  progressTemplateHtml({ value = 0, max = 100, label = this.i18nText("js.progress", "Progress"), hideLabel = false } = {}) {
     if (!this.hasProgressTemplateTarget) return ""
 
     const template = this.progressTemplateTarget.content.firstElementChild

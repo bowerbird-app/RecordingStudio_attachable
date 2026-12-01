@@ -239,7 +239,7 @@ module RecordingStudioAttachable
       known = display_items.map { |item| item.member.id.to_s }
       return if @submitted_rows.all? { |row| row[:recording_id].blank? || known.include?(row[:recording_id].to_s) }
 
-      raise ArgumentError, AttachmentCollection::GONE
+      raise ArgumentError, Copy.t("collection.gone", default: AttachmentCollection::GONE)
     end
   end
 
@@ -475,11 +475,13 @@ module RecordingStudioAttachable
 
       def read(token, recording)
         data = payload_hash(verifier.verify(token))
-        raise ArgumentError, AttachmentCollection::STALE_FORM unless data[:parent_id].to_s == recording.id.to_s
+        unless data[:parent_id].to_s == recording.id.to_s
+          raise ArgumentError, Copy.t("collection.stale_form", default: AttachmentCollection::STALE_FORM)
+        end
 
         choices(data)
       rescue ActiveSupport::MessageVerifier::InvalidSignature
-        raise ArgumentError, AttachmentCollection::STALE_FORM
+        raise ArgumentError, Copy.t("collection.stale_form", default: AttachmentCollection::STALE_FORM)
       end
 
       def apply_sheet(choices, recording, passed)
@@ -514,7 +516,7 @@ module RecordingStudioAttachable
       end
 
       def payload_hash(payload)
-        raise ArgumentError, AttachmentCollection::STALE_FORM unless payload.is_a?(Hash)
+        raise ArgumentError, Copy.t("collection.stale_form", default: AttachmentCollection::STALE_FORM) unless payload.is_a?(Hash)
 
         payload.with_indifferent_access
       end
@@ -702,7 +704,7 @@ module RecordingStudioAttachable
       def find_signed(ref, id_key, gid_key)
         recording = signed_recording(ref, id_key, gid_key)
         same = recording && recording.id.to_s == ref[id_key].to_s
-        raise ArgumentError, AttachmentCollection::GONE unless same
+        raise ArgumentError, Copy.t("collection.gone", default: AttachmentCollection::GONE) unless same
 
         recording
       end
@@ -728,14 +730,16 @@ module RecordingStudioAttachable
       end
 
       def assert_member!(member, parent)
-        raise ArgumentError, AttachmentCollection::GONE unless member_parent_id(member).to_s == parent.id.to_s
+        return if member_parent_id(member).to_s == parent.id.to_s
+
+        raise ArgumentError, Copy.t("collection.gone", default: AttachmentCollection::GONE)
       end
 
       def assert_attachment!(attachment)
         return unless attachment.respond_to?(:recordable_type)
         return if attachment.recordable_type.to_s == "RecordingStudioAttachable::Attachment"
 
-        raise ArgumentError, AttachmentCollection::GONE
+        raise ArgumentError, Copy.t("collection.gone", default: AttachmentCollection::GONE)
       end
 
       def member_parent_id(member)
@@ -862,7 +866,7 @@ module RecordingStudioAttachable
     end
 
     def find!(recording_id)
-      @by_id.fetch(recording_id.to_s) { raise ArgumentError, AttachmentCollection::GONE }
+      @by_id.fetch(recording_id.to_s) { raise ArgumentError, Copy.t("collection.gone", default: AttachmentCollection::GONE) }
     end
 
     def changes_for(attachment, row)
@@ -933,7 +937,7 @@ module RecordingStudioAttachable
     def assert_permutation!(submitted)
       left = submitted.map { |row| row[:recording_id].to_s }.tally
       right = @recordings.map { |item| item.id.to_s }.tally
-      raise ArgumentError, AttachmentCollection::GONE unless left == right
+      raise ArgumentError, Copy.t("collection.gone", default: AttachmentCollection::GONE) unless left == right
     end
 
     def canonical_ids(submitted)

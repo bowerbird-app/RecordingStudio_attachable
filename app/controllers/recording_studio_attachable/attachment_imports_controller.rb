@@ -122,11 +122,7 @@ module RecordingStudioAttachable
       parent_return_to = AttachmentFileButton.return_to_from(attachment_redirect_params)
       notice =
         if parent_return_to.present?
-          Copy.legacy_t(
-            "attachment_file_buttons.updated",
-            "flashes.file_updated",
-            default: "File updated"
-          )
+          attachment_file_updated_notice
         else
           Copy.t(
             "flashes.imported_count",

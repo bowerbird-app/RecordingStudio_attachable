@@ -277,7 +277,7 @@ module RecordingStudioAttachable
         <html>
           <head>
             <meta charset="utf-8">
-            <title>Recording Studio Attachable</title>
+            <title>#{ERB::Util.html_escape(Copy.t('layout.title', default: 'Recording Studio Attachable'))}</title>
           </head>
           <body>
             <script>

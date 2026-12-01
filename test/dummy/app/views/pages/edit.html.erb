@@ -78,6 +78,7 @@
           data-recording-studio-attachable--attachment-image-picker-max-image-pixels-value="<%= RecordingStudioAttachable.configuration.max_image_pixels %>"
           data-recording-studio-attachable--attachment-image-picker-max-image-longest-side-value="<%= RecordingStudioAttachable.configuration.max_image_longest_side %>"
           data-recording-studio-attachable--attachment-image-picker-image-too-large-message-value="<%= RecordingStudioAttachable::ImageLimits.refusal_message %>"
+          data-recording-studio-attachable--attachment-image-picker-i18n-value="<%= ERB::Util.html_escape(attachable_picker_js_i18n.to_json) %>"
           data-recording-studio-attachable--attachment-image-picker-modal-id-value="<%= editor_modal_id %>">
           <div data-recording-studio-attachable--attachment-image-picker-target="editorHost">
             <%= body_field %>

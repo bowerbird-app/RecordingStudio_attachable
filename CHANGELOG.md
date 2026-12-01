@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.2] - 2026-12-01
+
+### Changed
+
+- Collection editor empty states use `recording_studio.attachable.collection.empty_messages.*`. A custom `empty_message:` still shows as given.
+- Stale-form and gone flashes use `collection.stale_form` and `collection.gone`.
+- File-type labels in file facts use `file_facts.types.*`.
+- The provider popup document title uses `layout.title`.
+- The image picker reads status text from `attachable_picker_js_i18n`, including a blocked sign-in popup and a failed upload.
+- The file-updated notice uses `flashes.file_updated`. The upload script payload no longer includes `js.importing`.
+
+### Upgrade Notes
+
+- Bump to 0.40.2. Previous is 0.40.1. No migration. English copy is unchanged.
+- Hosts that mount the image picker pass `attachable_picker_js_i18n` on the controller element so those strings can be translated. See the README example.
+- `AttachmentFileFacts#type_label` follows the locale. `AttachmentCollection#empty_message` stays the English default or the caller's message. The editor translates the default at render.
+
 ## [0.40.1] - 2026-11-30
 
 ### Changed
@@ -1072,7 +1089,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.2...HEAD
+[0.40.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.1...v0.40.2
 [0.40.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.39.1...v0.40.0
 [0.39.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.39.0...v0.39.1

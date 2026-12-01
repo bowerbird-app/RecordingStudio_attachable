@@ -136,6 +136,24 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     refute_includes inner, 'data-fp-style="primary"'
   end
 
+  def test_empty_editor_uses_the_locale_empty_message
+    previous = I18n.available_locales
+    I18n.available_locales = Array(previous) | %i[en fr]
+    I18n.backend.store_translations(
+      :fr,
+      { recording_studio: { attachable: { collection: { empty_messages: { images: "Aucune image." } } } } }
+    )
+
+    html = I18n.with_locale(:fr) do
+      render_editor([], fields: [:caption], sortable: false, return_to: "/attachment_editor")
+    end
+
+    assert_includes html, "Aucune image."
+    refute_includes html, "No images yet."
+  ensure
+    I18n.available_locales = previous if previous
+  end
+
   def test_empty_editor_has_no_save_button
     @displays = %i[list carousel]
     html = render_editor([], fields: [:caption], sortable: false, return_to: "/attachment_editor")

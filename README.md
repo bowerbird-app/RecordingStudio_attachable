@@ -443,12 +443,15 @@ That endpoint always returns images for the parent recording, in Flatpack's remo
 
 The bundled `recording-studio-attachable--attachment-image-picker` Stimulus controller keeps direct upload, progress, preprocessing, storage errors, and registered provider buttons. Provider buttons render in the picker toolbar. A failed remote load shows the picker `error` slot. The next search or scroll tries again. Choosing images still dispatches `recording-studio-attachable--attachment-image-picker:selected`. `event.detail.attachment` is that item's `payload`. `recording-studio-inline-picker` still opens the modal and inserts the image into the editor.
 
+Pass `attachable_picker_js_i18n` on the controller element. Status text, a blocked sign-in popup, and a failed upload then follow `recording_studio.attachable` keys. Without that attribute the controller uses its English fallbacks.
+
 ```erb
 <div
   data-controller="chat-demo recording-studio-attachable--attachment-image-picker"
   data-action="recording-studio-attachable--attachment-image-picker:selected->chat-demo#attachmentSelected"
   data-recording-studio-attachable--attachment-image-picker-upload-url-value="<%= recording_studio_attachable.recording_attachments_path(@recording) %>"
-  data-recording-studio-attachable--attachment-image-picker-direct-upload-url-value="<%= recording_studio_attachable.recording_direct_uploads_path(@recording) %>">
+  data-recording-studio-attachable--attachment-image-picker-direct-upload-url-value="<%= recording_studio_attachable.recording_direct_uploads_path(@recording) %>"
+  data-recording-studio-attachable--attachment-image-picker-i18n-value="<%= ERB::Util.html_escape(attachable_picker_js_i18n.to_json) %>">
   <%= render "recording_studio_attachable/attachment_image_pickers/modal",
     modal_id: "chat-images",
     modal_title: "Add images",

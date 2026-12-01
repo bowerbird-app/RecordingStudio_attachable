@@ -36,6 +36,28 @@ class UploadProviderModalEventPageTest < Minitest::Test
     assert_equal "modal-1", parsed.fetch("modalId")
 
     check_rendered_script_with_node(script) if node_available?
+    assert_includes html, "<title>Recording Studio Attachable</title>"
+  end
+
+  def test_popup_document_title_uses_the_layout_key
+    previous = I18n.available_locales
+    I18n.available_locales = Array(previous) | %i[en fr]
+    I18n.backend.store_translations(
+      :fr,
+      { recording_studio: { attachable: { layout: { title: "Studio des pieces jointes" } } } }
+    )
+
+    html = I18n.with_locale(:fr) do
+      RecordingStudioAttachable::ApplicationController.new.send(
+        :upload_provider_modal_event_page,
+        payload_json: "{}",
+        close_window: false
+      )
+    end
+
+    assert_includes html, "<title>Studio des pieces jointes</title>"
+  ensure
+    I18n.available_locales = previous if previous
   end
 
   private

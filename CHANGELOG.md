@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.5] - 2026-12-01
+
+### Removed
+
+- English locale leaves that no screen reads: `layout.error`, `picker.select_images`, `picker.select_one_or_more`, `picker.selected`, `picker.untitled_image`, `picker.uploading`, `picker.uploading_of`, `providers.disconnect_failed`, `type_labels`, and the nested `attachment_lifecycle` copies.
+- The image picker script payload drops those picker keys, and it no longer repeats `picker.unable_to_load_library`. That line stays on the picker error slot. Upload status still uses `picker.uploading_name`, `picker.uploading_of_name`, `picker.uploaded_name`, and `picker.added`.
+- Remove and restore still read `recording_studio_attachable.attachment_lifecycle`, then `flashes.attachment_removed` and `flashes.attachment_restored`.
+
+### Upgrade Notes
+
+- Bump to 0.40.5. Previous is 0.40.4. No migration.
+- Delete a host override for any key in the list above. The screen never asked for it. Attachment labels still come from `recording_studio_recordable`.
+
 ## [0.40.4] - 2026-12-01
 
 ### Fixed
@@ -1118,7 +1131,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.4...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.5...HEAD
+[0.40.5]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.4...v0.40.5
 [0.40.4]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.3...v0.40.4
 [0.40.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.2...v0.40.3
 [0.40.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.1...v0.40.2

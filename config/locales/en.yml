@@ -6,7 +6,6 @@ en:
         return_to_source: "Return to source page"
       layout:
         title: "Recording Studio Attachable"
-        error: "Error"
       library:
         title: "Library"
         upload: "Upload"
@@ -80,18 +79,10 @@ en:
         upload_from_device: "Upload from device"
         search_placeholder: "Search"
         progress: "Progress"
-        select_images: "Select one or more images"
-        select_one_or_more: "Select one or more"
-        selected:
-          one: "%{count} selected"
-          other: "%{count} selected"
         clear: "Clear"
         add_selected: "Add selected"
-        untitled_image: "Untitled image"
         unable_to_load_library: "Unable to load images"
         unable_to_add_image: "Unable to add image"
-        uploading: "Uploading"
-        uploading_of: "Uploading %{index} of %{total}"
         uploading_name: "Uploading: %{name}…"
         uploading_of_name: "Uploading %{index} of %{total}: %{name}…"
         uploaded_name: "%{name} uploaded"
@@ -112,7 +103,6 @@ en:
         disconnected: "Disconnected from %{provider}."
         parent_folder: "Up"
         folder_nav: "Folder"
-        disconnect_failed: "%{provider} isn't connected."
         not_available: "%{provider} isn't available right now"
         reconnect_to_continue: "Reconnect %{provider} to continue"
         import_selected: "Import selected"
@@ -161,13 +151,6 @@ en:
           "image/heic": "HEIC"
           "image/heif": "HEIC"
           "application/pdf": "PDF"
-      type_labels:
-        attachment:
-          label: "Attachment"
-          plural_label: "Attachments"
-      attachment_lifecycle:
-        removed: "Attachment removed."
-        restored: "Attachment restored."
       js:
         provider_unavailable: "This upload provider is not available on this page."
         could_not_open_picker: "Could not open the provider picker."

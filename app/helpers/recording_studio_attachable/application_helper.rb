@@ -94,14 +94,7 @@ module RecordingStudioAttachable
 
     def attachable_picker_js_i18n
       attachable_js_i18n(
-        "picker.select_one_or_more" => "Select one or more",
-        "picker.selected.one" => "%{count} selected",
-        "picker.selected.other" => "%{count} selected",
-        "picker.untitled_image" => "Untitled image",
-        "picker.unable_to_load_library" => "Unable to load images",
         "picker.unable_to_add_image" => "Unable to add image",
-        "picker.uploading" => "Uploading",
-        "picker.uploading_of" => "Uploading %{index} of %{total}",
         "picker.upload_completed_without_attachment" => "Upload completed without an attachment payload",
         "js.provider_unavailable" => "This upload provider is not available on this page.",
         "js.could_not_open_picker" => "Could not open the provider picker.",

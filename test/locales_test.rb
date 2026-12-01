@@ -10,7 +10,6 @@ class LocalesTest < Minitest::Test
     "navigation.back" => "Back",
     "navigation.return_to_source" => "Return to source page",
     "layout.title" => "Recording Studio Attachable",
-    "layout.error" => "Error",
     "library.title" => "Library",
     "library.upload" => "Upload",
     "library.grid" => "Grid",
@@ -75,8 +74,6 @@ class LocalesTest < Minitest::Test
     "picker.upload_from_device" => "Upload from device",
     "picker.search_placeholder" => "Search",
     "picker.progress" => "Progress",
-    "picker.select_images" => "Select one or more images",
-    "picker.select_one_or_more" => "Select one or more",
     "picker.clear" => "Clear",
     "picker.add_selected" => "Add selected",
     "picker.uploading_name" => "Uploading: %{name}…",
@@ -122,7 +119,6 @@ class LocalesTest < Minitest::Test
     "providers.empty" => "Nothing matched that search.",
     "providers.next_page" => "Next page",
     "providers.title" => "%{provider}",
-    "providers.disconnect_failed" => "%{provider} isn't connected.",
     "providers.not_available" => "%{provider} isn't available right now",
     "providers.reconnect" => "Reconnect %{provider}"
   }.freeze
@@ -293,6 +289,12 @@ class LocalesTest < Minitest::Test
     refute_includes gemspec, "recording_studio_internationalization"
   end
 
+  def test_english_locale_leaves_have_a_caller
+    unused = english_locale_leaves.reject { |key| locale_leaf_called?(key) }
+
+    assert_empty unused, "English locale leaves with no caller: #{unused.join(', ')}"
+  end
+
   private
 
   def engine_locales_dir
@@ -301,6 +303,112 @@ class LocalesTest < Minitest::Test
 
   def locale_tree(path, locale)
     YAML.safe_load_file(path, aliases: true).fetch(locale)
+  end
+
+  def english_locale_leaves
+    en = locale_tree(File.join(engine_locales_dir, "en.yml"), "en")
+         .fetch("recording_studio").fetch("attachable")
+    legacy = locale_tree(File.join(engine_locales_dir, "recording_studio_attachable.en.yml"), "en")
+             .fetch("recording_studio_attachable")
+
+    flatten_locale_leaves(en) + flatten_locale_leaves(legacy).map { |key| "legacy:#{key}" }
+  end
+
+  def flatten_locale_leaves(node, prefix = nil)
+    case node
+    when Hash
+      node.flat_map do |key, value|
+        child = prefix ? "#{prefix}.#{key}" : key.to_s
+        flatten_locale_leaves(value, child)
+      end
+    else
+      [prefix]
+    end
+  end
+
+  def locale_leaf_called?(key)
+    legacy = key.start_with?("legacy:")
+    relative = key.delete_prefix("legacy:")
+    called = legacy ? legacy_locale_keys : nested_locale_keys
+    prefixes = legacy ? legacy_locale_prefixes : nested_locale_prefixes
+    return true if called.include?(relative)
+    return true if plural_locale_leaf?(relative, called)
+    return true if prefixes.any? { |prefix| relative.start_with?("#{prefix}.") }
+
+    false
+  end
+
+  def plural_locale_leaf?(key, called)
+    return false unless key.end_with?(".one", ".other")
+
+    called.include?(key.sub(/\.(one|other)\z/, ""))
+  end
+
+  def nested_locale_keys
+    locale_key_index.fetch(:nested)
+  end
+
+  def legacy_locale_keys
+    locale_key_index.fetch(:legacy)
+  end
+
+  def nested_locale_prefixes
+    locale_key_index.fetch(:nested_prefixes)
+  end
+
+  def legacy_locale_prefixes
+    locale_key_index.fetch(:legacy_prefixes)
+  end
+
+  def locale_key_index
+    @locale_key_index ||= build_locale_key_index
+  end
+
+  def build_locale_key_index
+    nested = []
+    legacy = []
+    nested_prefixes = []
+    legacy_prefixes = []
+
+    locale_caller_files.each do |path|
+      source = File.read(path)
+      javascript = path.end_with?(".js")
+      nested.concat(source.scan(%r{recording_studio\.attachable\.([a-z0-9_./+-]+)}).flatten)
+      legacy.concat(source.scan(/recording_studio_attachable\.([a-z0-9_.]+)/).flatten)
+      nested.concat(source.scan(/Copy\.t\(\s*["']([^"']+)["']/).flatten)
+      nested.concat(source.scan(/(?<![\w.])t\(\s*["']([^"']+)["']/).flatten)
+      nested.concat(source.scan(/i18n(?:Text|Format)\(\s*(?:[\w.]+\s*,\s*)?["']([^"']+)["']/).flatten)
+      nested.concat(source.scan(/["']([a-z0-9_.]+)["']\s*=>/).flatten)
+      source.scan(/legacy_t\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']/m).each do |legacy_key, nested_key|
+        legacy << legacy_key
+        nested << nested_key
+      end
+      nested.concat(source.scan(/["']([a-z0-9_.]+)["']/).flatten) if javascript
+      source.scan(/["']((?:recording_studio\.attachable\.|recording_studio_attachable\.)?[a-z0-9_.]+)\.\#\{/).flatten.each do |prefix|
+        if prefix.start_with?("recording_studio_attachable.")
+          legacy_prefixes << prefix.delete_prefix("recording_studio_attachable.")
+        else
+          nested_prefixes << prefix.delete_prefix("recording_studio.attachable.")
+        end
+      end
+    end
+
+    {
+      nested: nested.uniq,
+      legacy: legacy.uniq,
+      nested_prefixes: nested_prefixes.uniq,
+      legacy_prefixes: legacy_prefixes.uniq
+    }
+  end
+
+  def locale_caller_files
+    roots = [
+      File.expand_path("../app", __dir__),
+      File.expand_path("../lib", __dir__),
+      File.expand_path("dummy/app", __dir__),
+      File.expand_path("dummy/lib", __dir__)
+    ]
+    roots.flat_map { |root| Dir[File.join(root, "**", "*.{rb,erb,js}")] }
   end
 
   def with_isolated_backend

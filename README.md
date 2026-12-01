@@ -445,6 +445,8 @@ The bundled `recording-studio-attachable--attachment-image-picker` Stimulus cont
 
 Pass `attachable_picker_js_i18n` on the controller element. Status text, a blocked sign-in popup, and a failed upload then follow `recording_studio.attachable` keys. Without that attribute the controller uses its English fallbacks. Count and filename status lines are whole templates (`picker.added.one`, `picker.added.other`, `picker.uploading_name`, `picker.uploading_of_name`, `picker.uploaded_name`) so a locale can change word order.
 
+English copy ships in `config/locales`. A host adds other locales in its own app. The gem does not depend on `recording_studio_internationalization`. `LocalesTest` fails when an English leaf has no caller in `app/`, `lib/`, or the dummy host. A plural parent and an interpolated prefix such as `file_facts.types` count as callers. Script strings are the keys in `attachable_picker_js_i18n`, `attachable_upload_js_i18n`, `attachable_revision_js_i18n`, and `attachable_tiptap_js_i18n`, read with `i18nText` or `i18nFormat`.
+
 The file button partial passes `attachable_revision_js_i18n` on the replacement-upload controller. A ready file uses `revision.name_is_ready` (`%{name} is ready.`).
 
 The TipTap image addon reads the same kind of hash from its addon options. Pass `attachable_tiptap_js_i18n` so the toolbar and the image controls follow `recording_studio.attachable.tiptap`. Image size tooltips use `tiptap.image_size` (`%{size} image size`) with `tiptap.sizes.small`, `tiptap.sizes.medium`, and `tiptap.sizes.large`. Without that hash the addon stays English. A custom `options.label` still replaces Insert image.

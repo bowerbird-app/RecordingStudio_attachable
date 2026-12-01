@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Remote file browser rows are a plain list. File rows are Flatpack checkboxes named `file_ids[]`, each with its own id. Folder rows stay links to `open_url`. The bordered card around each row is gone.
+- Development and dummy pins move to Flatpack `v0.2.10`. The gem requires `flat_pack >= 0.2.10`.
 
 ### Upgrade Notes
 
 - Bump to 0.40.1. Previous is 0.40.0. No migration. Import still posts `file_ids[]`.
+- Require Flatpack `0.2.10` or newer. File rows use that checkbox: the focus ring is outset and shows on focus-visible, and the content type sits under the filename.
 
 ## [0.40.0] - 2026-11-26
 

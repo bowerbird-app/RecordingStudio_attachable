@@ -18,6 +18,8 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes notes_0401, "file_ids[]"
     assert_includes notes_0401, "open_url"
     assert_includes notes_0401, "Bump to 0.40.1. Previous is 0.40.0. No migration."
+    assert_includes notes_0401, "flat_pack >= 0.2.10"
+    assert_includes notes_0401, "Require Flatpack `0.2.10` or newer."
     assert_includes changelog, "## [0.40.0]"
     assert changelog.index("## [0.40.0]") < changelog.index("## [0.39.1]")
     assert_includes changelog, "compare/v0.39.1...v0.40.0"
@@ -133,22 +135,22 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes dummy_lock, "recording_studio (7.8.0)"
   end
 
-  def test_flat_pack_dependency_is_0_1_376_or_newer
+  def test_flat_pack_dependency_is_0_2_10_or_newer
     spec = Gem.loaded_specs.fetch("flat_pack")
     gemspec = File.read(File.expand_path("../recording_studio_attachable.gemspec", __dir__))
     root_gemfile = File.read(File.expand_path("../Gemfile", __dir__))
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_lock = File.read(File.expand_path("../Gemfile.lock", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
-    pin = 'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.0"'
+    pin = 'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.10"'
 
-    assert spec.version >= Gem::Version.new("0.1.376"),
-           "expected flat_pack >= 0.1.376, got #{spec.version}"
-    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.1.376"'
+    assert spec.version >= Gem::Version.new("0.2.10"),
+           "expected flat_pack >= 0.2.10, got #{spec.version}"
+    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.10"'
     assert_includes root_gemfile, pin
     assert_includes dummy_gemfile, pin
-    assert_includes root_lock, "flat_pack (0.2.0)"
-    assert_includes dummy_lock, "flat_pack (0.2.0)"
+    assert_includes root_lock, "flat_pack (0.2.10)"
+    assert_includes dummy_lock, "flat_pack (0.2.10)"
   end
 
   def test_api_dependency_is_1_1

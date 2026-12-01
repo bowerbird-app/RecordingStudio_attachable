@@ -81,6 +81,7 @@ module RecordingStudioAttachable
         "js.retry" => "Retry",
         "js.progress" => "Progress",
         "js.cloud_import" => "Cloud import",
+        "js.file_size" => "%{size} KB",
         "js.file_badge" => "FILE",
         "js.cloud" => "Cloud",
         "js.import_queued" => "Import queued",

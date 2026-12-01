@@ -19,7 +19,7 @@ module RecordingStudioAttachable
                     notice: Copy.t(
                       "flashes.removed_count",
                       count: result.value.size,
-                      default: "Removed #{result.value.size} attachment(s)."
+                      default: "Removed #{result.value.size} #{'attachment'.pluralize(result.value.size)}."
                     )
                   } : { alert: result.error }
     end

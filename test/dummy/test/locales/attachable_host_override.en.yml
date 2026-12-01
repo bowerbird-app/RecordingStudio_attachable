@@ -6,7 +6,7 @@ en:
       flashes:
         attachment_resource_not_found: "HOST Attachment resource not found"
       library:
-        empty_title: "HOST Nothing uplaoded yet"
+        empty_title: "HOST Nothing uploaded yet"
       errors:
         content_type_not_allowed: "HOST is not allowed"
         attachment_kind_not_enabled: "HOST is not enabled"

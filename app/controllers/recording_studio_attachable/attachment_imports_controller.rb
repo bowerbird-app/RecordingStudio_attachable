@@ -127,7 +127,7 @@ module RecordingStudioAttachable
           Copy.t(
             "flashes.imported_count",
             count: result.value.size,
-            default: "Imported #{result.value.size} attachment(s)."
+            default: "Imported #{result.value.size} #{'attachment'.pluralize(result.value.size)}."
           )
         end
 

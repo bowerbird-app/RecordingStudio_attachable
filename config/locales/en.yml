@@ -15,7 +15,7 @@ en:
         view_mode: "View mode"
         search_placeholder: "Search"
         search_aria: "Search attachments"
-        empty_title: "Nothing uplaoded yet"
+        empty_title: "Nothing uploaded yet"
         empty_search_title: "Nothing found"
         empty_subtitle: "Upload files to start building this library."
         loading_more_attachments: "Loading more attachments..."
@@ -129,9 +129,15 @@ en:
       flashes:
         attachment_removed: "Attachment removed."
         attachment_restored: "Attachment restored."
-        removed_count: "Removed %{count} attachment(s)."
-        uploaded_count: "Uploaded %{count} attachment(s)."
-        imported_count: "Imported %{count} attachment(s)."
+        removed_count:
+          one: "Removed %{count} attachment."
+          other: "Removed %{count} attachments."
+        uploaded_count:
+          one: "Uploaded %{count} attachment."
+          other: "Uploaded %{count} attachments."
+        imported_count:
+          one: "Imported %{count} attachment."
+          other: "Imported %{count} attachments."
         saved: "Saved."
         saved_short: "Saved"
         file_updated: "File updated"
@@ -185,6 +191,7 @@ en:
         retry: "Retry"
         progress: "Progress"
         cloud_import: "Cloud import"
+        file_size: "%{size} KB"
         file_badge: "FILE"
         cloud: "Cloud"
         import_queued: "Import queued"

@@ -470,7 +470,8 @@ class DocsController < ApplicationController
             data-controller="chat-demo recording-studio-attachable--attachment-image-picker"
             data-action="recording-studio-attachable--attachment-image-picker:selected->chat-demo#attachmentSelected"
             data-recording-studio-attachable--attachment-image-picker-upload-url-value="<%= @chat_attachment_create_path %>"
-            data-recording-studio-attachable--attachment-image-picker-direct-upload-url-value="<%= recording_studio_attachable.recording_direct_uploads_path(@recording) %>">
+            data-recording-studio-attachable--attachment-image-picker-direct-upload-url-value="<%= recording_studio_attachable.recording_direct_uploads_path(@recording) %>"
+            data-recording-studio-attachable--attachment-image-picker-i18n-value="<%= ERB::Util.html_escape(attachable_picker_js_i18n.to_json) %>">
             <%= render "recording_studio_attachable/attachment_image_pickers/modal",
               picker_url: @chat_attachment_picker_path,
               modal_id: "chat-images",
@@ -509,6 +510,7 @@ class DocsController < ApplicationController
             data-controller="recording-studio-attachable--attachment-image-picker"
             data-action="recording-studio-inline-picker->recording-studio-attachable--attachment-image-picker#openPickerFromToolbar"
             data-recording-studio-attachable--attachment-image-picker-upload-url-value="<%= @page_attachment_create_path %>"
+            data-recording-studio-attachable--attachment-image-picker-i18n-value="<%= ERB::Util.html_escape(attachable_picker_js_i18n.to_json) %>"
             data-recording-studio-attachable--attachment-image-picker-modal-id-value="page-image-picker-modal">
             <%= render "recording_studio_attachable/attachment_image_pickers/modal",
               picker_url: @page_attachment_picker_path,

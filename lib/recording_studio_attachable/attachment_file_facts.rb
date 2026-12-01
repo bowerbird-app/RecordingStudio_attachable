@@ -29,7 +29,10 @@ module RecordingStudioAttachable
       type = mime_type
       return if type.blank?
 
-      TYPE_LABELS[type] || subtype_label(type)
+      english = TYPE_LABELS[type] || subtype_label(type)
+      return if english.blank?
+
+      Copy.type_label(type, english: english)
     end
 
     def dimensions_label

@@ -84,7 +84,6 @@ module RecordingStudioAttachable
         "js.file_badge" => "FILE",
         "js.cloud" => "Cloud",
         "js.import_queued" => "Import queued",
-        "js.importing" => "Importing",
         "js.creating_attachment" => "Creating attachment",
         "js.import_complete" => "Import complete",
         "js.import_failed" => "Import failed",
@@ -103,9 +102,16 @@ module RecordingStudioAttachable
         "picker.uploading" => "Uploading",
         "picker.uploading_of" => "Uploading %{index} of %{total}",
         "picker.upload_completed_without_attachment" => "Upload completed without an attachment payload",
+        "js.provider_unavailable" => "This upload provider is not available on this page.",
+        "js.could_not_open_picker" => "Could not open the provider picker.",
+        "js.remote_file" => "Remote file",
+        "js.authentication_failed" => "Authentication failed.",
         "js.could_not_load_bootstrap" => "Could not load provider bootstrap data.",
+        "js.optimizing_complete_uploading" => "Optimizing complete. Uploading %{name}…",
         "js.progress" => "Progress",
-        "js.uploading_name" => "Uploading %{name}"
+        "js.uploading_name" => "Uploading %{name}",
+        "js.upload_failed" => "Upload failed",
+        "providers.popup_blocked" => "The sign-in popup was blocked. Allow popups and try again."
       )
     end
     # rubocop:enable Metrics/MethodLength, Style/FormatStringToken

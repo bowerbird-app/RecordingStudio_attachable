@@ -153,7 +153,10 @@ export function openProviderAuth(controller, bootstrap, providerKey) {
       return true
     }
 
-    throw new Error("The sign-in popup was blocked. Allow popups and try again.")
+    throw new Error(controller.i18nText(
+      "providers.popup_blocked",
+      "The sign-in popup was blocked. Allow popups and try again."
+    ))
   }
 
   postConnectIntoPopup(connect, popupName, csrfToken(controller, bootstrap))

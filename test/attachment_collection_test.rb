@@ -418,6 +418,57 @@ class AttachmentCollectionTest < Minitest::Test
     assert_equal "This form is out of date. Reload the page and try again.", other_error.message
   end
 
+  def test_stale_form_and_gone_messages_follow_the_locale
+    previous = I18n.available_locales
+    I18n.available_locales = Array(previous) | %i[en fr]
+    I18n.backend.store_translations(
+      :fr,
+      {
+        recording_studio: {
+          attachable: {
+            collection: {
+              stale_form: "Formulaire périmé.",
+              gone: "Un élément a disparu."
+            }
+          }
+        }
+      }
+    )
+    image = child("image-1", caption: "Hello")
+    parent = Parent.new("parent-1")
+    collection = with_membership([image]) do
+      RecordingStudioAttachable::AttachmentCollection.for(
+        recording: parent, association: :images, fields: [:caption], sortable: false
+      )
+    end
+    tampered = collection.signed_editor.sub(/.\z/, collection.signed_editor.end_with?("a") ? "b" : "a")
+
+    I18n.with_locale(:fr) do
+      gone = assert_raises(ArgumentError) do
+        with_membership([image]) do
+          RecordingStudioAttachable::AttachmentCollection.from_params(
+            recording: parent,
+            params: {
+              signed_editor: collection.signed_editor,
+              rows: [{ recording_id: "gone", caption: "Nope" }]
+            }
+          )
+        end
+      end
+      stale = assert_raises(ArgumentError) do
+        RecordingStudioAttachable::AttachmentCollection.from_params(
+          recording: parent,
+          params: { signed_editor: tampered, rows: [] }
+        )
+      end
+
+      assert_equal "Un élément a disparu.", gone.message
+      assert_equal "Formulaire périmé.", stale.message
+    end
+  ensure
+    I18n.available_locales = previous if previous
+  end
+
   def test_splice_replaces_association_slots_and_leaves_other_children
     file_a = child("file-a")
     image_1 = child("image-1", caption: "One")

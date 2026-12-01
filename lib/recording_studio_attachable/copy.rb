@@ -31,7 +31,11 @@ module RecordingStudioAttachable
       t("collection.fields.#{field.key}", default: field.label)
     end
 
+    # Stock English empty lines use the locale key. Any other message is the caller's copy.
     def empty_message_for(association, english:)
+      known = AttachmentCollection::EMPTY_MESSAGES[association.to_sym]
+      return english unless known && english == known
+
       t("collection.empty_messages.#{association}", default: english)
     end
 

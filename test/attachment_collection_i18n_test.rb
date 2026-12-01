@@ -3,6 +3,7 @@
 require "test_helper"
 require "i18n"
 require "recording_studio_attachable/attachment_file_facts"
+require_relative "../app/helpers/recording_studio_attachable/application_helper"
 
 class AttachmentCollectionI18nTest < Minitest::Test
   def setup
@@ -36,7 +37,19 @@ class AttachmentCollectionI18nTest < Minitest::Test
 
     I18n.backend.store_translations(
       :fr,
-      { recording_studio: { attachable: { collection: { empty_messages: { images: "Pas encore d'images." } } } } }
+      {
+        recording_studio: {
+          attachable: {
+            collection: {
+              empty_messages: {
+                images: "Pas encore d'images.",
+                files: "Pas encore de fichiers.",
+                attachments: "Rien pour l'instant."
+              }
+            }
+          }
+        }
+      }
     )
     I18n.with_locale(:fr) do
       assert_equal "No images yet.", collection.empty_message
@@ -44,6 +57,15 @@ class AttachmentCollectionI18nTest < Minitest::Test
         "Pas encore d'images.",
         RecordingStudioAttachable::Copy.empty_message_for(:images, english: collection.empty_message)
       )
+      assert_equal(
+        "Pas encore de fichiers.",
+        RecordingStudioAttachable::Copy.empty_message_for(:files, english: "No files yet.")
+      )
+      assert_equal(
+        "Rien pour l'instant.",
+        RecordingStudioAttachable::Copy.empty_message_for(:attachments, english: "Nothing here yet.")
+      )
+      assert_equal "Bring your own.", RecordingStudioAttachable::Copy.empty_message_for(:images, english: "Bring your own.")
     end
   end
 
@@ -76,25 +98,22 @@ class AttachmentCollectionI18nTest < Minitest::Test
     assert_equal "Slides", RecordingStudioAttachable::AttachmentCollectionDisplay.label(:carousel)
   end
 
-  def test_type_label_method_returns_main_literal_english
+  def test_type_label_shown_in_file_facts_uses_the_mime_key
     assert_equal "JPEG", RecordingStudioAttachable::AttachmentFileFacts::TYPE_LABELS.fetch("image/jpeg")
 
-    attachment = Object.new
-    attachment.define_singleton_method(:content_type) { "image/jpeg" }
-    attachment.define_singleton_method(:respond_to?) { |name, *| name == :content_type || super(name) }
-    facts = RecordingStudioAttachable::AttachmentFileFacts.new(attachment)
+    facts = file_facts("image/jpeg")
+    tiff = file_facts("image/tiff")
     assert_equal "JPEG", facts.type_label
+    assert_equal "TIFF", tiff.type_label
 
     I18n.backend.store_translations(
       :fr,
       { recording_studio: { attachable: { file_facts: { types: { "image/jpeg" => "JPEG-FR" } } } } }
     )
     I18n.with_locale(:fr) do
-      assert_equal "JPEG", facts.type_label
-      assert_equal(
-        "JPEG-FR",
-        RecordingStudioAttachable::Copy.type_label("image/jpeg", english: facts.type_label)
-      )
+      assert_equal "JPEG-FR", facts.type_label
+      assert_equal ["JPEG-FR"], facts.labels
+      assert_equal "TIFF", tiff.type_label
     end
   end
 
@@ -126,7 +145,7 @@ class AttachmentCollectionI18nTest < Minitest::Test
       )
     )
 
-    assert_includes editor, "<%= collection.empty_message %>"
+    assert_includes editor, "Copy.empty_message_for(collection.association, english: collection.empty_message)"
     refute_includes editor, "empty_message_overridden?"
     assert_includes editor, "Copy.translate_remove_label(collection.remove_label)"
     assert_includes grid, "Copy.translate_remove_label(collection.remove_label)"
@@ -137,5 +156,66 @@ class AttachmentCollectionI18nTest < Minitest::Test
     assert_includes facts, "facts.labels.each"
     refute_includes facts, "display_labels"
     refute_includes facts, "content_type_key"
+  end
+
+  def test_file_updated_notice_uses_the_nested_flash_key
+    I18n.backend.store_translations(
+      :en,
+      { recording_studio_attachable: { attachment_file_buttons: { updated: "LEGACY updated" } } }
+    )
+    I18n.backend.store_translations(
+      :fr,
+      { recording_studio: { attachable: { flashes: { file_updated: "Fichier mis à jour" } } } }
+    )
+    host = Class.new do
+      include RecordingStudioAttachable::AttachmentFileButtonResponses
+    end.new
+
+    assert_equal "File updated", host.send(:attachment_file_updated_notice)
+    I18n.with_locale(:fr) do
+      assert_equal "Fichier mis à jour", host.send(:attachment_file_updated_notice)
+    end
+  end
+
+  def test_picker_payload_carries_status_popup_and_upload_failure_copy
+    helper = Object.new.extend(RecordingStudioAttachable::ApplicationHelper)
+    I18n.backend.store_translations(
+      :fr,
+      {
+        recording_studio: {
+          attachable: {
+            js: { upload_failed: "Échec de l'envoi" },
+            providers: { popup_blocked: "Popup bloquée." }
+          }
+        }
+      }
+    )
+
+    english = helper.attachable_picker_js_i18n
+    assert_equal "Upload failed", english.fetch("js.upload_failed")
+    assert_equal "The sign-in popup was blocked. Allow popups and try again.", english.fetch("providers.popup_blocked")
+    assert_equal "This upload provider is not available on this page.", english.fetch("js.provider_unavailable")
+    assert_equal "Authentication failed.", english.fetch("js.authentication_failed")
+    assert_equal "Remote file", english.fetch("js.remote_file")
+    assert_equal "Optimizing complete. Uploading %{name}…", english.fetch("js.optimizing_complete_uploading") # rubocop:disable Style/FormatStringToken
+
+    upload = helper.attachable_upload_js_i18n
+    refute upload.key?("js.importing")
+    assert_equal "Importing from %{provider}", upload.fetch("js.importing_from") # rubocop:disable Style/FormatStringToken
+
+    I18n.with_locale(:fr) do
+      translated = helper.attachable_picker_js_i18n
+      assert_equal "Échec de l'envoi", translated.fetch("js.upload_failed")
+      assert_equal "Popup bloquée.", translated.fetch("providers.popup_blocked")
+    end
+  end
+
+  private
+
+  def file_facts(content_type)
+    attachment = Object.new
+    attachment.define_singleton_method(:content_type) { content_type }
+    attachment.define_singleton_method(:respond_to?) { |name, *| name.to_sym == :content_type || super(name) }
+    RecordingStudioAttachable::AttachmentFileFacts.new(attachment)
   end
 end

@@ -40,6 +40,9 @@ class AttachmentImagePickerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'data-flat-pack-picker-variant="flush"'
     assert_includes response.body, "data-flat-pack-picker-toolbar"
     assert_includes response.body, "Upload"
+    assert_includes response.body, "data-recording-studio-attachable--attachment-image-picker-i18n-value="
+    assert_includes response.body, "The sign-in popup was blocked. Allow popups and try again."
+    assert_includes response.body, "Upload failed"
     assert_includes response.body, recording_studio_attachable.recording_attachment_picker_path(@page_recording)
   end
 

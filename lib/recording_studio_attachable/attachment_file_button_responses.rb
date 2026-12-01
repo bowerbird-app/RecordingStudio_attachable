@@ -7,11 +7,7 @@ module RecordingStudioAttachable
     private
 
     def attachment_file_updated_notice
-      Copy.legacy_t(
-        "attachment_file_buttons.updated",
-        "flashes.file_updated",
-        default: "File updated"
-      )
+      Copy.t("flashes.file_updated", default: "File updated")
     end
 
     def success_notice_for(file_replacement, parent_return_to)

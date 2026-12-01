@@ -18,7 +18,7 @@ class LocalesTest < Minitest::Test
     "library.view_mode" => "View mode",
     "library.search_placeholder" => "Search",
     "library.search_aria" => "Search attachments",
-    "library.empty_title" => "Nothing uplaoded yet",
+    "library.empty_title" => "Nothing uploaded yet",
     "library.empty_search_title" => "Nothing found",
     "library.empty_subtitle" => "Upload files to start building this library.",
     "library.loading_more_attachments" => "Loading more attachments...",
@@ -196,6 +196,13 @@ class LocalesTest < Minitest::Test
       )
       assert_equal "Added 1 image", I18n.t("recording_studio.attachable.picker.added.one", count: 1)
       assert_equal "Added 2 images", I18n.t("recording_studio.attachable.picker.added.other", count: 2)
+      assert_equal "Removed 1 attachment.", I18n.t("recording_studio.attachable.flashes.removed_count", count: 1)
+      assert_equal "Removed 2 attachments.", I18n.t("recording_studio.attachable.flashes.removed_count", count: 2)
+      assert_equal "Uploaded 1 attachment.", I18n.t("recording_studio.attachable.flashes.uploaded_count", count: 1)
+      assert_equal "Uploaded 4 attachments.", I18n.t("recording_studio.attachable.flashes.uploaded_count", count: 4)
+      assert_equal "Imported 1 attachment.", I18n.t("recording_studio.attachable.flashes.imported_count", count: 1)
+      assert_equal "Imported 0 attachments.", I18n.t("recording_studio.attachable.flashes.imported_count", count: 0)
+      assert_equal "200 KB", I18n.t("recording_studio.attachable.js.file_size", size: 200)
       assert_equal(
         "photo.png is ready.",
         I18n.t("recording_studio.attachable.revision.name_is_ready", name: "photo.png")

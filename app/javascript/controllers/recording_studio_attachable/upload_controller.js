@@ -836,12 +836,16 @@ export default class extends Controller {
 
     const status = entry.status
     if (entry.file) {
-      return `${Math.round(entry.file.size / 1024)} KB · ${status}`
+      return `${this.fileSizeLabel(entry.file.size)} · ${status}`
     }
 
     const size = Number(entry.byteSize)
-    const sizeLabel = Number.isFinite(size) && size > 0 ? `${Math.round(size / 1024)} KB` : this.i18nText("js.cloud_import", "Cloud import")
+    const sizeLabel = Number.isFinite(size) && size > 0 ? this.fileSizeLabel(size) : this.i18nText("js.cloud_import", "Cloud import")
     return `${sizeLabel} · ${status}`
+  }
+
+  fileSizeLabel(bytes) {
+    return this.i18nFormat("js.file_size", "%{size} KB", { size: Math.round(Number(bytes) / 1024) })
   }
 
   entryBadge(entry) {

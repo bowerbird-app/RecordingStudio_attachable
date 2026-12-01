@@ -4,7 +4,7 @@ require "test_helper"
 
 class AttachableHostLocaleOverrideTest < ActionDispatch::IntegrationTest
   HOST_NOT_FOUND = "HOST Attachment resource not found"
-  HOST_EMPTY_TITLE = "HOST Nothing uplaoded yet"
+  HOST_EMPTY_TITLE = "HOST Nothing uploaded yet"
   OVERRIDE_KEY = "recording_studio.attachable.flashes.attachment_resource_not_found"
   EMPTY_TITLE_KEY = "recording_studio.attachable.library.empty_title"
   BOOT_HOST_LOCALE = Rails.root.join("config/locales/recording_studio_attachable_host.en.yml")

@@ -279,6 +279,50 @@ class AttachmentCollectionI18nTest < Minitest::Test
   end
   # rubocop:enable Style/FormatStringToken
 
+  # rubocop:disable Style/FormatStringToken -- I18n interpolation tokens match en.yml
+  def test_count_flashes_and_queue_size_follow_the_locale
+    helper = Object.new.extend(RecordingStudioAttachable::ApplicationHelper)
+    I18n.backend.store_translations(
+      :fr,
+      {
+        recording_studio: {
+          attachable: {
+            flashes: {
+              removed_count: { one: "%{count} pièce retirée.", other: "%{count} pièces retirées." },
+              uploaded_count: { one: "%{count} pièce envoyée.", other: "%{count} pièces envoyées." },
+              imported_count: { one: "%{count} pièce importée.", other: "%{count} pièces importées." }
+            },
+            js: { file_size: "%{size} Ko" }
+          }
+        }
+      }
+    )
+
+    assert_equal "Removed 1 attachment.", RecordingStudioAttachable::Copy.t("flashes.removed_count", count: 1, default: "missing")
+    assert_equal "Removed 3 attachments.", RecordingStudioAttachable::Copy.t("flashes.removed_count", count: 3, default: "missing")
+    assert_equal "Uploaded 1 attachment.", RecordingStudioAttachable::Copy.t("flashes.uploaded_count", count: 1, default: "missing")
+    assert_equal "Imported 2 attachments.", RecordingStudioAttachable::Copy.t("flashes.imported_count", count: 2, default: "missing")
+    assert_equal "%{size} KB", helper.attachable_upload_js_i18n.fetch("js.file_size")
+
+    I18n.with_locale(:fr) do
+      assert_equal "1 pièce retirée.", RecordingStudioAttachable::Copy.t("flashes.removed_count", count: 1, default: "missing")
+      assert_equal "2 pièces retirées.", RecordingStudioAttachable::Copy.t("flashes.removed_count", count: 2, default: "missing")
+      assert_equal "1 pièce envoyée.", RecordingStudioAttachable::Copy.t("flashes.uploaded_count", count: 1, default: "missing")
+      assert_equal "4 pièces importées.", RecordingStudioAttachable::Copy.t("flashes.imported_count", count: 4, default: "missing")
+      assert_equal "%{size} Ko", helper.attachable_upload_js_i18n.fetch("js.file_size")
+    end
+
+    script = File.read(
+      File.expand_path(
+        "../app/javascript/controllers/recording_studio_attachable/upload_controller.js",
+        __dir__
+      )
+    )
+    assert_includes script, 'this.i18nFormat("js.file_size", "%{size} KB"'
+    refute_includes script, "/ 1024)} KB"
+  end
+  # rubocop:enable Style/FormatStringToken
+
   private
 
   def file_facts(content_type)

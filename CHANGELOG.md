@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.4] - 2026-12-01
+
+### Fixed
+
+- Bulk remove, upload, and import flashes use one/other keys: `flashes.removed_count`, `flashes.uploaded_count`, and `flashes.imported_count`. One file says "attachment". Any other count says "attachments".
+- The empty library title is "Nothing uploaded yet".
+- The upload queue file size uses `js.file_size` (`%{size} KB`) from `attachable_upload_js_i18n`.
+
+### Upgrade Notes
+
+- Bump to 0.40.4. Previous is 0.40.3. No migration.
+- A host that overrode one of those three flash keys as a single string should switch to `one` and `other`. The controllers already pass `count:`.
+- A host that copied `library.empty_title` should use the corrected spelling.
+- Queue sizes follow `js.file_size`. English stays `%{size} KB`.
+
 ## [0.40.3] - 2026-12-01
 
 ### Changed
@@ -1103,7 +1118,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.3...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.4...HEAD
+[0.40.4]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.3...v0.40.4
 [0.40.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.2...v0.40.3
 [0.40.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.1...v0.40.2
 [0.40.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.0...v0.40.1

@@ -887,6 +887,8 @@ Replace never navigates to the attachment details screen. Keep `attachments#show
 
 The upload page renders `FlatPack::FileInput` as the dropzone with `show_file_list: false`, so only Attachable's queue lists files. `max_files` caps one selection. Registered provider buttons render in the `actions` slot. `flat-pack:file-input:change` hands `{ files }` to Attachable, which direct-uploads them and keeps progress, retry, and image preprocessing. The single-file button is the same component with `variant: :button`.
 
+Each queued file's size uses `js.file_size` (`%{size} KB`) from `attachable_upload_js_i18n`.
+
 The standard upload page can open in a FlatPack modal instead of navigating away. The full page stays the default.
 
 ```ruby

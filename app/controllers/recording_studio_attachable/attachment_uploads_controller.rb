@@ -44,7 +44,7 @@ module RecordingStudioAttachable
                         notice: Copy.t(
                           "flashes.uploaded_count",
                           count: result.value.size,
-                          default: "Uploaded #{result.value.size} attachment(s)."
+                          default: "Uploaded #{result.value.size} #{'attachment'.pluralize(result.value.size)}."
                         )
           else
             redirect_to recording_attachment_upload_path(@recording, attachment_redirect_params), alert: result.error

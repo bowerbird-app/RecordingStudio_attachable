@@ -11,7 +11,9 @@ class DocsController < ApplicationController
 
   def picker; end
 
-  def resizing; end
+  def resizing
+    @square_preview = square_preview_example
+  end
 
   def url_modes
     configuration = RecordingStudioAttachable.configuration
@@ -39,6 +41,21 @@ class DocsController < ApplicationController
   end
 
   private
+
+  def square_preview_example
+    recording = RecordingStudio::Recording.unscoped
+      .where(recordable_type: "RecordingStudioAttachable::Attachment")
+      .includes(:recordable)
+      .order(created_at: :desc)
+      .limit(20)
+      .find { |item| item.recordable.respond_to?(:image?) && item.recordable.image? && item.recordable.variants_allowed? }
+    return if recording.blank?
+
+    {
+      path: recording_studio_attachable.attachment_preview_file_path(recording, variant_name: :square_large),
+      name: recording.recordable.name
+    }
+  end
 
   def first_press_kit_attachment_recording
     RecordingStudio::Recording.unscoped

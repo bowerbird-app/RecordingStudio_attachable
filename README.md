@@ -407,7 +407,9 @@ When browser-side image preprocessing is enabled, the gem's built-in direct-uplo
 
 For delivery, the engine uses a stable set of named image variants: `square_small`, `square_med`, `square_large`, `small`, `med`, `large`, and `xlarge`. Host apps can override the transformation sizes through `config.image_variants` while keeping those public names stable across engine views and integrations.
 
-After an image attachment is committed, `PreprocessVariantsJob` processes `config.preprocessed_variants` so those sizes exist before a browser asks for them. The default is `small`, `med`, and `large`, plus every host-added custom name in `config.image_variants` (for example `:poster`). Other gem defaults such as `square_med` or `xlarge` are not auto-included. Assigning `preprocessed_variants` replaces that default with an exact list. The job is idempotent and skips non-image or unvariable files.
+After an image attachment is committed, `PreprocessVariantsJob` processes `config.preprocessed_variants` so those sizes exist before a browser asks for them. The default is `small`, `med`, and `large`, plus every host-added custom name in `config.image_variants` (for example `:poster`). Other gem defaults such as `square_med` or `xlarge` are not auto-included. Assigning `preprocessed_variants` replaces that default with an exact list. The job skips non-image and unvariable files.
+
+A preview request in `:rails` mode builds a named size that is not stored yet. The size is ready when its record and its file are both in storage. If the record is there and the file is not, that request removes the record and builds the size from `config.image_variants`. A failed build removes the record, logs the error, and raises. The original file stays where it is. Blob rows and stored files are not deleted or moved.
 
 ### URL modes
 

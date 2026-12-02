@@ -1,0 +1,272 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "base64"
+require "stringio"
+
+class VariantPreviewTest < ActionDispatch::IntegrationTest
+  PNG = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+
+  uses_transaction :test_two_concurrent_previews_both_return_one_square
+
+  setup do
+    skip "libvips is not available" unless vips_available?
+
+    @previous_variants = RecordingStudioAttachable.configuration.image_variants
+    password = "Password123!"
+    @owner = User.create!(
+      email: "preview-#{SecureRandom.hex(4)}@example.com",
+      password: password,
+      password_confirmation: password,
+      name: "Preview"
+    )
+    sign_in @owner
+    Current.actor = @owner
+    workspace = Workspace.create!(name: "Preview #{SecureRandom.hex(4)}")
+    @root = RecordingStudio.create_root_recording!(workspace, actor: @owner)
+    bootstrap!(@root, @owner)
+  end
+
+  teardown do
+    Current.actor = nil
+    RecordingStudioAttachable.configuration.image_variants = @previous_variants if @previous_variants
+  end
+
+  test "a square that was never built is built and served" do
+    recording = attach_png("photo.png")
+
+    get preview_path(recording)
+    assert_response :success
+    assert_square response.body
+    assert_equal "image/png", response.media_type
+    assert_equal "sandbox", response.headers["Content-Security-Policy"]
+    assert_equal "nosniff", response.headers["X-Content-Type-Options"]
+    assert_predicate variant_file(recording), :present?
+    assert variant_file(recording).service.exist?(variant_file(recording).key)
+    assert_equal 1, variant_count(recording)
+
+    first_id = variant_file(recording).id
+    get preview_path(recording)
+    assert_response :success
+    assert_equal first_id, variant_file(recording).id
+    assert_square response.body
+  end
+
+  test "a square whose file is already stored is served without building another" do
+    recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
+    existing_id = variant_file(recording).id
+
+    get preview_path(recording)
+
+    assert_response :success
+    assert_equal existing_id, variant_file(recording).id
+    assert_equal 1, variant_count(recording)
+    assert_square response.body
+  end
+
+  test "a square row whose file is missing is rebuilt and served" do
+    recording = attach_png("photo.png")
+    original = recording.recordable.file.blob
+    variant = recording.recordable.preview_target_named(:square_large)
+    variant.processed
+    stale = variant.image.blob
+    stale.service.delete(stale.key)
+    assert_not stale.service.exist?(stale.key)
+
+    get preview_path(recording)
+
+    assert_response :success
+    assert_square response.body
+    assert_equal 1, variant_count(recording)
+    rebuilt = variant_file(recording)
+    assert rebuilt.service.exist?(rebuilt.key)
+    assert_not_equal stale.id, rebuilt.id
+    assert original.service.exist?(original.key)
+  end
+
+  test "preprocessing rebuilds a size whose file is missing" do
+    recording = attach_png("photo.png")
+    attachment = recording.recordable
+    transformations = RecordingStudioAttachable.configuration.image_variant(:small)
+    variant = attachment.file.variant(transformations).processed
+    stale = variant.image.blob
+    stale.service.delete(stale.key)
+
+    RecordingStudioAttachable::PreprocessVariantsJob.perform_now(attachment.id)
+
+    rebuilt = attachment.reload.file.variant(transformations).image.blob
+    assert rebuilt.service.exist?(rebuilt.key)
+    assert_not_equal stale.id, rebuilt.id
+    assert attachment.file.blob.service.exist?(attachment.file.blob.key)
+  end
+
+  test "a jpeg square saved as png is served as png" do
+    RecordingStudioAttachable.configuration.image_variants = {
+      square_large: { format: :png }
+    }
+    jpeg = Vips::Image.new_from_buffer(PNG, "").write_to_buffer(".jpg")
+    recording = attach_bytes("photo.jpg", jpeg, "image/jpeg")
+
+    get preview_path(recording)
+
+    assert_response :success
+    assert_equal "image/png", response.media_type
+    assert_equal "image/png", variant_file(recording).content_type
+    assert_square response.body
+  end
+
+  test "two concurrent previews both return one square" do
+    recording = attach_png("photo.png")
+    service = recording.recordable.file.blob.service
+    original_upload = service.method(:upload)
+    service.define_singleton_method(:upload) do |key, io, **kwargs|
+      sleep 0.4
+      original_upload.call(key, io, **kwargs)
+    end
+
+    path = preview_path(recording)
+    sessions = Array.new(2) { signed_session }
+    threads = sessions.map do |session|
+      Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          session.get(path)
+          [ session.response.status, session.response.body ]
+        end
+      end
+    end
+    results = threads.map(&:value)
+
+    assert_equal [ 200, 200 ], results.map(&:first)
+    results.each { |(_, body)| assert_square body }
+    assert_equal 1, variant_count(recording)
+    assert variant_file(recording).service.exist?(variant_file(recording).key)
+  ensure
+    service&.singleton_class&.remove_method(:upload) if service&.singleton_class&.method_defined?(:upload, false)
+  end
+
+  test "a failed build is logged, leaves no square row, and does not serve the original" do
+    recording = attach_png("photo.png")
+    original = recording.recordable.file.blob
+    original_bytes = original.download
+    service = original.service
+    service.define_singleton_method(:upload) do |*_args, **_kwargs|
+      raise IOError, "variant upload failed"
+    end
+    logged = []
+    logger = Rails.logger
+    original_error = logger.method(:error)
+    logger.define_singleton_method(:error) do |message = nil, &block|
+      logged << (message || block&.call).to_s
+      block ? original_error.call(message, &block) : original_error.call(message)
+    end
+
+    error = assert_raises(IOError) { get preview_path(recording) }
+
+    assert_equal "variant upload failed", error.message
+    assert_equal 0, variant_count(recording)
+    assert_equal original_bytes, original.download
+    assert logged.any? { |line| line.include?("variant upload failed") }
+  ensure
+    service&.singleton_class&.remove_method(:upload) if service&.singleton_class&.method_defined?(:upload, false)
+    logger&.singleton_class&.remove_method(:error) if logger&.singleton_class&.method_defined?(:error, false)
+  end
+
+  test "a signed out preview is refused and an unknown name is not found" do
+    recording = attach_png("photo.png")
+    sign_out @owner
+
+    get preview_path(recording)
+
+    assert_not_equal 200, response.status
+    assert_not_square response.body
+
+    sign_in @owner
+    get recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "no-such-size")
+    assert_response :not_found
+  end
+
+  private
+
+  def vips_available?
+    require "vips"
+    Vips::Image.new_from_buffer(PNG, "")
+    true
+  rescue LoadError, Vips::Error
+    false
+  end
+
+  def preview_path(recording)
+    recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "square_large")
+  end
+
+  def attach_png(filename)
+    attach_bytes(filename, PNG, "image/png")
+  end
+
+  def attach_bytes(filename, bytes, content_type)
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new(bytes),
+      filename: filename,
+      content_type: content_type
+    )
+    attachment = RecordingStudioAttachable::Attachment.build_from_blob(
+      blob: blob,
+      name: filename,
+      root_recording: @root
+    )
+    RecordingStudio.record!(
+      action: "attachment_uploaded",
+      recordable: attachment,
+      root_recording: @root,
+      parent_recording: @root,
+      actor: @owner
+    ).recording
+  end
+
+  def variant_file(recording)
+    recording.recordable.reload.preview_target_named(:square_large).image&.blob
+  end
+
+  def variant_count(recording)
+    blob = recording.recordable.reload.file.blob
+    digest = recording.recordable.preview_target_named(:square_large).variation.digest
+    blob.variant_records.where(variation_digest: digest).count
+  end
+
+  def assert_square(bytes)
+    image = decoded_image(bytes)
+    width, height = RecordingStudioAttachable.configuration.image_variant(:square_large).fetch(:resize_to_fill)
+    assert_equal width, image.width
+    assert_equal height, image.height
+  end
+
+  def assert_not_square(bytes)
+    image = decoded_image(bytes)
+    width, height = RecordingStudioAttachable.configuration.image_variant(:square_large).fetch(:resize_to_fill)
+    assert_not_equal [ width, height ], [ image.width, image.height ]
+  rescue Vips::Error
+    nil
+  end
+
+  def decoded_image(bytes)
+    Vips::Image.new_from_buffer(bytes, "")
+  end
+
+  def signed_session
+    session = ActionDispatch::Integration::Session.new(Rails.application)
+    session.post("/users/sign_in", params: {
+      user: { email: @owner.email, password: "Password123!" }
+    })
+    session
+  end
+
+  def bootstrap!(recording, actor)
+    authorizer = RecordingStudioAccessible.configuration.access_management_authorizer
+    RecordingStudioAccessible.configuration.access_management_authorizer = ->(**) { true }
+    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: recording, actor: actor)
+    raise result.error if result.failure?
+  ensure
+    RecordingStudioAccessible.configuration.access_management_authorizer = authorizer
+  end
+end

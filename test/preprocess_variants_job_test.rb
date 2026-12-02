@@ -2,6 +2,19 @@
 
 require "test_helper"
 require "active_job"
+
+unless defined?(ApplicationRecord)
+  class ApplicationRecord < ActiveRecord::Base
+    self.abstract_class = true
+  end
+end
+
+ApplicationRecord.define_singleton_method(:has_one_attached) { |*_args| } unless ApplicationRecord.respond_to?(:has_one_attached)
+
+require_relative "../lib/recording_studio_attachable/services/base_service"
+require_relative "../app/services/recording_studio_attachable/services/application_service"
+require_relative "../app/services/recording_studio_attachable/services/ensure_image_variant"
+require_relative "../app/models/recording_studio_attachable/attachment"
 require_relative "../app/jobs/recording_studio_attachable/preprocess_variants_job"
 
 module RecordingStudioAttachable
@@ -43,19 +56,17 @@ module RecordingStudioAttachable
       file.define_singleton_method(:attached?) { true }
       file.define_singleton_method(:variable?) { true }
       file.define_singleton_method(:variant) do |transformations|
-        Object.new.tap do |variant|
-          variant.define_singleton_method(:processed) do
-            processed_names << transformations
-            self
-          end
-        end
+        processed_names << transformations
+        transformations
       end
 
       attachment = Object.new
       attachment.define_singleton_method(:file) { file }
 
       Attachment.stub(:find_by, attachment) do
-        PreprocessVariantsJob.new.perform("att-1")
+        Services::EnsureImageVariant.stub(:call, true) do
+          PreprocessVariantsJob.new.perform("att-1")
+        end
       end
 
       assert_equal [
@@ -76,19 +87,17 @@ module RecordingStudioAttachable
       file.define_singleton_method(:attached?) { true }
       file.define_singleton_method(:variable?) { true }
       file.define_singleton_method(:variant) do |transformations|
-        Object.new.tap do |variant|
-          variant.define_singleton_method(:processed) do
-            processed_names << transformations
-            self
-          end
-        end
+        processed_names << transformations
+        transformations
       end
 
       attachment = Object.new
       attachment.define_singleton_method(:file) { file }
 
       Attachment.stub(:find_by, attachment) do
-        PreprocessVariantsJob.new.perform("att-1")
+        Services::EnsureImageVariant.stub(:call, true) do
+          PreprocessVariantsJob.new.perform("att-1")
+        end
       end
 
       assert_includes processed_names, { resize_to_limit: [1280, 720] }

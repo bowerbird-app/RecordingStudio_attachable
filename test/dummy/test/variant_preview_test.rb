@@ -22,8 +22,8 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     )
     sign_in @owner
     Current.actor = @owner
-    workspace = Workspace.create!(name: "Preview #{SecureRandom.hex(4)}")
-    @root = RecordingStudio.create_root_recording!(workspace, actor: @owner)
+    @workspace = Workspace.create!(name: "Preview #{SecureRandom.hex(4)}")
+    @root = RecordingStudio.create_root_recording!(@workspace, actor: @owner)
     bootstrap!(@root, @owner)
   end
 
@@ -143,6 +143,7 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     assert variant_file(recording).service.exist?(variant_file(recording).key)
   ensure
     service&.singleton_class&.remove_method(:upload) if service&.singleton_class&.method_defined?(:upload, false)
+    discard_committed_tree!
   end
 
   test "a failed build is logged, leaves no square row, and does not serve the original" do
@@ -259,6 +260,33 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
       user: { email: @owner.email, password: "Password123!" }
     })
     session
+  end
+
+  def discard_committed_tree!
+    return if @root.blank?
+
+    root_id = @root.id
+    connection = ActiveRecord::Base.connection
+    connection.execute("DELETE FROM recording_studio_events WHERE root_recording_id = #{connection.quote(root_id)}")
+    connection.execute("DELETE FROM recording_studio_device_sessions WHERE root_recording_id = #{connection.quote(root_id)}")
+    if @owner&.id
+      connection.execute(
+        "DELETE FROM recording_studio_device_sessions WHERE actor_id = #{connection.quote(@owner.id)}"
+      )
+    end
+
+    pairs = RecordingStudio::Recording.unscoped.where(root_recording_id: root_id).or(
+      RecordingStudio::Recording.unscoped.where(id: root_id)
+    ).pluck(:recordable_type, :recordable_id)
+    RecordingStudio::Recording.unscoped.where(root_recording_id: root_id).where.not(id: root_id).delete_all
+    RecordingStudio::Recording.unscoped.where(id: root_id).delete_all
+    pairs.each do |type, recordable_id|
+      next if type.blank? || recordable_id.blank? || type == "Workspace"
+
+      type.safe_constantize&.where(id: recordable_id)&.delete_all
+    end
+    Workspace.where(id: @workspace.id).delete_all if @workspace&.id
+    User.where(id: @owner.id).delete_all if @owner&.id
   end
 
   def bootstrap!(recording, actor)

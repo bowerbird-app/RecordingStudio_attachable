@@ -1,11 +1,6 @@
 # frozen_string_literal: true
 
 module RecordingStudioAttachable
-  # Processes configured image variants after an attachment is committed.
-  #
-  # Idempotent: Active Storage's +processed+ skips work when the variant_record
-  # (and its image blob) already exist. Safe for non-image and unvariable files
-  # — those exit without transforming.
   class PreprocessVariantsJob < ActiveJob::Base
     queue_as :default
 
@@ -17,7 +12,7 @@ module RecordingStudioAttachable
         transformations = RecordingStudioAttachable.configuration.image_variant(variant_name)
         next if transformations.blank?
 
-        attachment.file.variant(transformations).processed
+        Services::EnsureImageVariant.call(variant: attachment.file.variant(transformations))
       end
     end
 

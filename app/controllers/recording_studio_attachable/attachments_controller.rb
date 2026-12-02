@@ -105,8 +105,17 @@ module RecordingStudioAttachable
     end
 
     def send_preview_data(attachment, preview_target)
-      body = attachment.file.variable? ? preview_target.processed : attachment.file
-      send_blob(body, filename: attachment.original_filename, type: attachment.content_type, disposition: :inline)
+      body = if attachment.file.variable?
+               Services::EnsureImageVariant.call(variant: preview_target)
+             else
+               attachment.file
+             end
+      send_blob(body, filename: attachment.original_filename, type: preview_content_type(attachment, body), disposition: :inline)
+    end
+
+    def preview_content_type(attachment, body)
+      type = body.image.blob.content_type if body.respond_to?(:image) && body.image&.blob
+      type.presence || attachment.content_type
     end
 
     def send_blob(blob, filename:, type:, disposition:)

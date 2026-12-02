@@ -28,6 +28,15 @@
       code: @variant_config_example,
       language: :ruby
     ) %>
+
+    <% if @square_preview.present? %>
+      <%= render FlatPack::SectionTitle::Component.new(
+        title: "Made on the first look",
+        subtitle: "This square is created the first time the page opens. Refresh, and the same picture comes back.",
+        anchor_link: true
+      ) %>
+      <%= image_tag @square_preview[:path], alt: @square_preview[:name] %>
+    <% end %>
   </section>
 
   <section class="space-y-3">

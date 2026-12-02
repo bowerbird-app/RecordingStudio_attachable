@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../lib/recording_studio_attachable/services/base_service"
+require_relative "../app/services/recording_studio_attachable/services/application_service"
 require_relative "../app/controllers/recording_studio_attachable/application_controller"
 require_relative "../app/controllers/recording_studio_attachable/attachments_controller"
 require_relative "../app/services/recording_studio_attachable/services/replace_attachment_file"
 require_relative "../app/services/recording_studio_attachable/services/revise_attachment_metadata"
-require_relative "../lib/recording_studio_attachable/services/base_service"
+require_relative "../app/services/recording_studio_attachable/services/ensure_image_variant"
 
 module RecordingStudioAttachable
   class AttachmentsControllerTest < ActionController::TestCase
@@ -293,7 +295,6 @@ module RecordingStudioAttachable
     end
 
     def test_preview_streams_processed_variant_inline
-      FakeVariant.new(processed_data: "preview-bytes")
       file = Struct.new(:variable?).new(true)
       attachment = Struct.new(:file, :original_filename, :content_type) do
         def preview_target_named(_variant_name)
@@ -311,7 +312,9 @@ module RecordingStudioAttachable
 
         RecordingStudio::Recording.stub(:find, attachment_recording) do
           @controller.stub(:authorize_attachment_owner_action!, true) do
-            get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+            RecordingStudioAttachable::Services::EnsureImageVariant.stub(:call, ->(variant:) { variant }) do
+              get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+            end
           end
         end
       end

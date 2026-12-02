@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.6] - 2026-12-02
+
+### Fixed
+
+- A preview request builds a named image size the first time that size is asked for.
+- A size is ready only when its record and its file are both stored. A record whose file is missing is removed and that size is built again.
+- Two requests that build the same new size both receive the image, and one record remains.
+- A failed build removes that record, writes a log line, and raises. The original file is not sent instead.
+- The preview response uses the built file's content type.
+
+### Upgrade Notes
+
+- Bump to 0.40.6. Previous is 0.40.5. No migration.
+- No host change. The next preview of a size repairs a record whose file is missing. Blob rows and stored files are not deleted or moved.
+
 ## [0.40.5] - 2026-12-01
 
 ### Removed
@@ -1131,7 +1146,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.5...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.6...HEAD
+[0.40.6]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.5...v0.40.6
 [0.40.5]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.4...v0.40.5
 [0.40.4]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.3...v0.40.4
 [0.40.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.2...v0.40.3

@@ -17,7 +17,7 @@ Optional Recording Studio addon gem for uploading and managing images/files as c
 - Rails 8.1+
 - Active Storage installed in the host app
 - Recording Studio 7 (`>= 7.0, < 8.0`) installed in the host app (CI tested with GitHub tag `v7.8.0`). Hosts MUST run the Recording Studio 7.4, 7.5, and 7.7 migrations.
-- Flatpack 0.2.10 or newer (`FlatPack::VERSION` 0.2.10 at tag `v0.2.10`)
+- Flatpack 0.2.22 or newer (`FlatPack::VERSION` 0.2.22 at tag `v0.2.22`)
 - RecordingStudio Accessible installed for the default authorization adapter
 - RecordingStudio Trashable installed if you want restore support for removed attachments
 - RecordingStudio Metrics `>= 0.9.0, < 1.0` (CI tested with GitHub tag `v0.10.0`) for operations-API storage and upload metrics
@@ -451,10 +451,14 @@ English copy ships in `config/locales`. A host adds other locales in its own app
 
 The file button partial passes `attachable_revision_js_i18n` on the replacement-upload controller. A ready file uses `revision.name_is_ready` (`%{name} is ready.`).
 
-The TipTap image addon reads the same kind of hash from its addon options. Pass `attachable_tiptap_js_i18n` so the toolbar and the image controls follow `recording_studio.attachable.tiptap`. Image size tooltips use `tiptap.image_size` (`%{size} image size`) with `tiptap.sizes.small`, `tiptap.sizes.medium`, and `tiptap.sizes.large`. Without that hash the addon stays English. A custom `options.label` still replaces Insert image.
+The TipTap image addon loads when an editor opens. Pin `recording_studio_attachable/tiptap/attachment_image_addon` with `preload: false`. Do not import that file from `application.js`. Delete that import if it is already there. Pass `import:` on the addon hash. `name: :attachment_image` matches `registerTiptapAddon`.
+
+The addon reads `attachable_tiptap_js_i18n` from its options. The toolbar and the image controls then follow `recording_studio.attachable.tiptap`. Image size tooltips use `tiptap.image_size` (`%{size} image size`) with `tiptap.sizes.small`, `tiptap.sizes.medium`, and `tiptap.sizes.large`. Without that hash the addon stays English. A custom `options.label` still replaces Insert image.
+
+A host that copied Flatpack's TipTap pins into `config/importmap.rb` should replace those lines with the pins from Flatpack v0.2.22. Those pins append `?deps=` so esm.sh builds each extension against Flatpack's TipTap version.
 
 ```erb
-addons: [{ name: :attachment_image, options: { i18n: attachable_tiptap_js_i18n } }]
+addons: [{ name: :attachment_image, import: "recording_studio_attachable/tiptap/attachment_image_addon", options: { i18n: attachable_tiptap_js_i18n } }]
 ```
 
 ```erb
@@ -976,7 +980,7 @@ Save starts as the default button and is only as wide as its label. Change a cap
 
 `preview:` chooses the picture in the list and on Slides. The default `:square` uses the `square_med` crop. `preview: :natural` uses the `med` variant and keeps the file's proportions. On the list the picture stays about 208px wide beside the fields. On Slides the picture bleeds to the card edges. It stays tall enough for the previous and next controls, and it is capped in height. The fields span the width under it. Clicking those previews still opens the original file. Grid ignores `preview:` and always uses the natural `med` preview. `preview:` is not in the signed save token. An unknown value raises.
 
-FlatPack is the default UI system for the engine and the dummy app (Gemfile tag `v0.2.10`, `FlatPack::VERSION` 0.2.10; gem requires `>= 0.2.10`).
+FlatPack is the default UI system for the engine and the dummy app (Gemfile tag `v0.2.22`, `FlatPack::VERSION` 0.2.22; gem requires `>= 0.2.22`).
 
 ## Development
 

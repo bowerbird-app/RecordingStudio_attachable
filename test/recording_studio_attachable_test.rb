@@ -4,13 +4,22 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.40.7", RecordingStudioAttachable::VERSION
+    assert_equal "0.40.8", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_ruby = File.read(File.expand_path("../.ruby-version", __dir__))
     dummy_ruby = File.read(File.expand_path("dummy/.ruby-version", __dir__))
 
+    assert_includes changelog, "## [0.40.8]"
+    assert changelog.index("## [0.40.8]") < changelog.index("## [0.40.7]")
+    assert_includes changelog, "compare/v0.40.7...v0.40.8"
+    notes_0408 = changelog[changelog.index("## [0.40.8]")...changelog.index("## [0.40.7]")]
+    assert_includes notes_0408, "preload: false"
+    assert_includes notes_0408, "import:"
+    assert_includes notes_0408, "Bump to 0.40.8. Previous is 0.40.7. No migration."
+    assert_includes notes_0408, "application.js"
+    assert_includes notes_0408, "v0.2.22"
     assert_includes changelog, "## [0.40.7]"
     assert changelog.index("## [0.40.7]") < changelog.index("## [0.40.6]")
     assert_includes changelog, "compare/v0.40.6...v0.40.7"
@@ -181,22 +190,22 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes dummy_lock, "recording_studio (7.8.0)"
   end
 
-  def test_flat_pack_dependency_is_0_2_10_or_newer
+  def test_flat_pack_dependency_is_0_2_22_or_newer
     spec = Gem.loaded_specs.fetch("flat_pack")
     gemspec = File.read(File.expand_path("../recording_studio_attachable.gemspec", __dir__))
     root_gemfile = File.read(File.expand_path("../Gemfile", __dir__))
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_lock = File.read(File.expand_path("../Gemfile.lock", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
-    pin = 'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.10"'
+    pin = 'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.22"'
 
-    assert spec.version >= Gem::Version.new("0.2.10"),
-           "expected flat_pack >= 0.2.10, got #{spec.version}"
-    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.10"'
+    assert spec.version >= Gem::Version.new("0.2.22"),
+           "expected flat_pack >= 0.2.22, got #{spec.version}"
+    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.22"'
     assert_includes root_gemfile, pin
     assert_includes dummy_gemfile, pin
-    assert_includes root_lock, "flat_pack (0.2.10)"
-    assert_includes dummy_lock, "flat_pack (0.2.10)"
+    assert_includes root_lock, "flat_pack (0.2.22)"
+    assert_includes dummy_lock, "flat_pack (0.2.22)"
   end
 
   def test_api_dependency_is_1_1

@@ -61,11 +61,15 @@ class InstallGeneratorTest < Minitest::Test
 
       assert_includes importmap, "@rails/activestorage"
       assert_includes importmap, "controllers/recording_studio_attachable"
-      assert_includes importmap, 'pin "recording_studio_attachable/tiptap/attachment_image_addon"'
+      assert_includes importmap, <<~RUBY
+        pin "recording_studio_attachable/tiptap/attachment_image_addon",
+          to: "recording_studio_attachable/tiptap/attachment_image_addon.js",
+          preload: false
+      RUBY
       assert_includes importmap, "RecordingStudioAttachable::Engine.root"
       assert_includes importmap, 'to: "controllers/recording_studio_attachable"'
       assert_includes application_js, "import * as ActiveStorage from \"@rails/activestorage\"\nActiveStorage.start()\n"
-      assert_includes application_js, 'import "recording_studio_attachable/tiptap/attachment_image_addon"'
+      assert_not_includes application_js, "recording_studio_attachable/tiptap/attachment_image_addon"
       assert_includes controllers_index, "eagerLoadControllersFrom(\"controllers/recording_studio_attachable\", application)\n"
     end
   end
@@ -91,6 +95,20 @@ class InstallGeneratorTest < Minitest::Test
       )
     )
 
+    readme = File.read(File.expand_path("../README.md", __dir__))
+    short_install = File.read(
+      File.expand_path(
+        "../lib/generators/recording_studio_attachable/install/INSTALL.md",
+        __dir__
+      )
+    )
+
+    [install_docs, readme, short_install].each do |docs|
+      assert_includes docs, 'import: "recording_studio_attachable/tiptap/attachment_image_addon"'
+      assert_includes docs, "preload: false"
+      assert_includes docs, "application.js"
+      assert_includes docs, "v0.2.22"
+    end
     assert_includes install_docs, "Recording Studio 7 (`>= 7.0, < 8.0`)"
     assert_includes install_docs, "recording_studio_recordable"
     assert_includes install_docs, "allowed_parent_types"

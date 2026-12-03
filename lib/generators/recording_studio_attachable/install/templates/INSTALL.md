@@ -12,6 +12,8 @@
    - the `@rails/activestorage` importmap pin
    - `ActiveStorage.start()` in `app/javascript/application.js`
    - eager loading for `controllers/recording_studio_attachable`
+   - the TipTap image addon pin `recording_studio_attachable/tiptap/attachment_image_addon` with `preload: false`
+   The addon loads when an editor opens. Pass `import: "recording_studio_attachable/tiptap/attachment_image_addon"` next to `name: :attachment_image`. Do not import that module from `application.js`. Delete that import if a previous install added it. A host that copied Flatpack's TipTap pins should re-sync them to v0.2.22's `?deps=` pins.
 10. Validate the mounted engine flow end-to-end:
    - open the attachment listing
    - upload one or more files

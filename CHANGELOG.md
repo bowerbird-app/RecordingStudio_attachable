@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.8] - 2026-12-03
+
+### Changed
+
+- The TipTap image addon loads when an editor opens. The install generator pins `recording_studio_attachable/tiptap/attachment_image_addon` with `preload: false` and does not add an import to `application.js`.
+- An editor addon hash passes `import: "recording_studio_attachable/tiptap/attachment_image_addon"` with `name: :attachment_image`.
+- Development and dummy pins move to Flatpack `v0.2.22`. The gem requires `flat_pack >= 0.2.22`.
+
+### Upgrade Notes
+
+- Bump to 0.40.8. Previous is 0.40.7. No migration.
+- Delete `import "recording_studio_attachable/tiptap/attachment_image_addon"` from `app/javascript/application.js` if that line is there.
+- Require Flatpack `0.2.22` or newer. A host that copied Flatpack's TipTap pins should re-sync them to v0.2.22's `?deps=` pins.
+- Pass `import:` on the `attachment_image` addon, and pin that module with `preload: false`. No blobs are touched.
+
 ## [0.40.7] - 2026-12-03
 
 ### Changed
@@ -1158,7 +1173,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.7...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.8...HEAD
+[0.40.8]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.7...v0.40.8
 [0.40.7]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.6...v0.40.7
 [0.40.6]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.5...v0.40.6
 [0.40.5]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.4...v0.40.5

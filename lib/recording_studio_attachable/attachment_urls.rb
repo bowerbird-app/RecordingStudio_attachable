@@ -3,6 +3,9 @@
 module RecordingStudioAttachable
   # Delivery URL helpers for Attachment originals and named variants.
   module AttachmentUrls
+    extend ActiveSupport::Concern
+    include AttachmentFileChanges
+
     # Public delivery URL for a named image variant.
     #
     # +mode:+ overrides +config.url_mode+ for this call (+:rails+ or +:direct+).
@@ -40,7 +43,9 @@ module RecordingStudioAttachable
 
     def enqueue_variant_preprocessing
       return unless should_preprocess_variants?
+      return if @variant_preprocessing_enqueued
 
+      @variant_preprocessing_enqueued = true
       PreprocessVariantsJob.perform_later(id)
     end
 

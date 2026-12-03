@@ -155,7 +155,10 @@ class OwnerAvailabilityTest < ActionDispatch::IntegrationTest
       show: -> { get recording_studio_attachable.attachment_path(recording) },
       file: -> { get recording_studio_attachable.attachment_file_path(recording) },
       download: -> { get recording_studio_attachable.download_attachment_path(recording) },
-      preview: -> { get recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "large") },
+      preview: lambda {
+        get recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "large")
+        follow_redirect! if response.redirect?
+      },
       listing: -> { get recording_studio_attachable.recording_attachments_path(@root) },
       picker: -> { get recording_studio_attachable.recording_attachment_picker_path(@root), as: :json }
     }.each do |name, request|

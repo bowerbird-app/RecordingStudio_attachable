@@ -52,6 +52,20 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     assert_square response.body
   end
 
+  test "a stored square redirects without downloading the original" do
+    recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
+    service = recording.recordable.file.blob.service
+    calls = []
+    guard_service(service, calls) do
+      get preview_path(recording)
+    end
+
+    assert_empty calls
+    assert_response :redirect
+    assert_no_match(%r{/preview/}, response.location.to_s)
+  end
+
   test "a square whose file is already stored redirects to storage without building another" do
     recording = attach_png("photo.png")
     recording.recordable.preview_target_named(:square_large).processed
@@ -197,6 +211,22 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     true
   rescue LoadError, Vips::Error
     false
+  end
+
+  def guard_service(service, calls)
+    originals = %i[download open download_chunk].to_h do |name|
+      original = service.method(name)
+      service.define_singleton_method(name) do |*|
+        calls << name
+        raise "storage #{name}"
+      end
+      [name, original]
+    end
+    yield
+  ensure
+    originals&.each do |name, original|
+      service.define_singleton_method(name) { |*args, **kwargs, &block| original.call(*args, **kwargs, &block) }
+    end
   end
 
   def preview_path(recording)

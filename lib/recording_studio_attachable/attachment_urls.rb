@@ -50,9 +50,10 @@ module RecordingStudioAttachable
     end
 
     def variants_allowed?
-      return true unless file.attached?
+      return @variants_allowed if @variants_allowed_known
 
-      RecordingStudioAttachable::ImageLimits.allow_variants?(file)
+      @variants_allowed_known = true
+      @variants_allowed = stored_size_allows_variants?
     end
 
     private
@@ -70,7 +71,7 @@ module RecordingStudioAttachable
     def direct_variant_url(variant_name, rails_url:)
       DirectUrl.ensure_host_configured!
       return unprocessed_direct_variant_fallback(rails_url) unless file.attached?
-      return rails_delivery_url(rails_url) if image_variants_blocked?
+      return rails_delivery_url(rails_url) unless variants_allowed?
       return non_variable_direct_variant_url(rails_url) unless file.variable?
 
       variant_key = processed_variant_blob_key(variant_name)
@@ -118,14 +119,34 @@ module RecordingStudioAttachable
     def should_preprocess_variants?
       return false unless file.attached?
       return false unless file.respond_to?(:variable?) && file.variable?
-      return false if image_variants_blocked?
+      return false unless variants_allowed?
       return false if RecordingStudioAttachable.configuration.preprocessed_variants.blank?
 
       true
     end
 
-    def image_variants_blocked?
-      !variants_allowed?
+    def stored_size_allows_variants?
+      return true unless file.attached?
+
+      blob = file.blob
+      return true unless ImageLimits.raster_image?(blob)
+
+      size = ImageSize.from_metadata(blob)
+      if size.nil?
+        enqueue_image_measurement(blob)
+        return true
+      end
+
+      ImageLimits.within_caps?(size, ImageLimits.caps_for({}))
+    end
+
+    def enqueue_image_measurement(blob)
+      return if @image_measurement_enqueued
+      return if blob.respond_to?(:analyzed?) && blob.analyzed?
+      return if id.blank?
+
+      @image_measurement_enqueued = true
+      MeasureImageJob.perform_later(id)
     end
   end
 end

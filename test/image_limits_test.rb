@@ -47,6 +47,20 @@ module RecordingStudioAttachable
       assert ImageLimits.allow_variants?(exact)
     end
 
+    def test_a_vips_read_error_does_not_report_a_size
+      blob = FormatBlob.new("image/heic")
+      image_class = Class.new do
+        define_singleton_method(:new_from_file) { |*_args, **_kwargs| raise LoadError, "missing decoder" }
+      end
+      library = Module.new
+      library.const_set(:Image, image_class)
+
+      ImageSize.stub(:vips_library, library) do
+        assert_nil ImageSize.for(blob)
+        assert_not ImageLimits.over_cap?(blob)
+      end
+    end
+
     def test_a_format_without_a_container_header_uses_a_sequential_vips_read
       blob = FormatBlob.new("image/webp")
       library = sequential_vips(width: 30_000, height: 2)
@@ -176,12 +190,20 @@ module RecordingStudioAttachable
         "image/png"
       end
 
+      def key
+        "wide-png"
+      end
+
       def analyzed?
         false
       end
 
       def metadata
         {}
+      end
+
+      def service
+        ChunkService.new(@bytes)
       end
 
       def open
@@ -230,12 +252,30 @@ module RecordingStudioAttachable
         nil
       end
 
+      def key
+        "header-blob"
+      end
+
+      def service
+        ChunkService.new(@bytes)
+      end
+
       def open
         yield StringIO.new(@bytes)
       end
 
       def purge
         @purged = true
+      end
+    end
+
+    class ChunkService
+      def initialize(bytes)
+        @bytes = bytes.to_s
+      end
+
+      def download_chunk(_key, range)
+        @bytes.byteslice(range) || +""
       end
     end
 

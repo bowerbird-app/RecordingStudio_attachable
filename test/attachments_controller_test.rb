@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require ActiveStorage::Engine.root.join("app/models/active_storage/variation.rb").to_s
+require ActiveStorage::Engine.root.join("app/models/active_storage/current.rb").to_s
 require_relative "../lib/recording_studio_attachable/services/base_service"
 require_relative "../app/services/recording_studio_attachable/services/application_service"
 require_relative "../app/controllers/recording_studio_attachable/application_controller"
@@ -324,6 +326,119 @@ module RecordingStudioAttachable
       assert_equal "inline; filename=\"hero.png\"; filename*=UTF-8''hero.png", @response.headers["Content-Disposition"]
       assert_equal "sandbox", @response.headers["Content-Security-Policy"]
       assert_equal "nosniff", @response.headers["X-Content-Type-Options"]
+    end
+
+    def test_preview_of_a_stored_variant_redirects_without_downloading
+      steps = []
+      service = Object.new
+      service.define_singleton_method(:exist?) do |_key|
+        steps << :stored
+        true
+      end
+      service.define_singleton_method(:download) { |*| raise "download" }
+      service.define_singleton_method(:open) { |*| raise "open" }
+      service.define_singleton_method(:download_chunk) { |*| raise "download_chunk" }
+
+      stored = Object.new
+      stored.define_singleton_method(:key) { "variant-key" }
+      stored.define_singleton_method(:service) { service }
+      stored.define_singleton_method(:url) { |_options| "https://cdn.example/variant-key" }
+
+      image = Object.new
+      image.define_singleton_method(:attached?) { true }
+      image.define_singleton_method(:blob) { stored }
+
+      record = Object.new
+      record.define_singleton_method(:image) { image }
+
+      records = Object.new
+      records.define_singleton_method(:find_by) { |_attrs| record }
+
+      variation = Object.new
+      variation.define_singleton_method(:digest) { "large-digest" }
+      named_variant = Object.new
+      named_variant.define_singleton_method(:variation) { variation }
+
+      original = Object.new
+      original.define_singleton_method(:variant_records) { records }
+      original.define_singleton_method(:variant) { |_transformations| named_variant }
+      original.define_singleton_method(:service) { service }
+      original.define_singleton_method(:key) { "original-key" }
+
+      file = Object.new
+      file.define_singleton_method(:attached?) { true }
+      file.define_singleton_method(:variable?) { true }
+      file.define_singleton_method(:blob) { original }
+
+      attachment = Struct.new(:file, :original_filename, :content_type).new(file, "hero.png", "image/png")
+      attachment.define_singleton_method(:variants_allowed?) { raise "variants_allowed?" }
+      attachment.define_singleton_method(:preview_target_named) { |_name| raise "preview target" }
+      attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
+        end
+
+        @routes = set
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:authorize_attachment_owner_action!, ->(*) { steps << :authorized }) do
+            get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+          end
+        end
+      end
+
+      assert_equal %i[authorized stored], steps
+      assert_redirected_to "https://cdn.example/variant-key"
+    end
+
+    def test_preview_is_not_found_when_the_attachment_has_no_target
+      file = Struct.new(:variable?).new(false)
+      attachment = Struct.new(:file).new(file)
+      attachment.define_singleton_method(:preview_target_named) { |_name| nil }
+      attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
+        end
+
+        @routes = set
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:authorize_attachment_owner_action!, true) do
+            get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+          end
+        end
+      end
+
+      assert_response :not_found
+    end
+
+    def test_preview_is_not_found_when_the_variant_cannot_be_built
+      file = Struct.new(:variable?).new(true)
+      attachment = Struct.new(:file, :original_filename, :content_type).new(file, "hero.png", "image/png")
+      attachment.define_singleton_method(:preview_target_named) { |_name| FakeVariant.new(processed_data: "unused") }
+      attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
+        end
+
+        @routes = set
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:authorize_attachment_owner_action!, true) do
+            RecordingStudioAttachable::Services::EnsureImageVariant.stub(:call, nil) do
+              get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+            end
+          end
+        end
+      end
+
+      assert_response :not_found
     end
 
     private

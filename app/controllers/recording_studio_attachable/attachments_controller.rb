@@ -83,17 +83,16 @@ module RecordingStudioAttachable
       authorize_attachment_owner_action!(:view, @attachment_recording)
 
       attachment = @attachment_recording.recordable
-      preview_target = attachment.preview_target_named(params[:variant_name])
-      blocked = attachment.respond_to?(:variants_allowed?) && !attachment.variants_allowed?
-      if preview_target.blank? || blocked
-        head :not_found
-        return
-      end
-
-      storage_url = processed_variant_storage_url(preview_target)
+      storage_url = ready_variant_storage_url(attachment)
       if storage_url.present?
         expires_in ActiveStorage.service_urls_expire_in
         redirect_to storage_url, allow_other_host: true
+        return
+      end
+
+      preview_target = attachment.preview_target_named(params[:variant_name])
+      if preview_target.blank?
+        head :not_found
         return
       end
 
@@ -111,20 +110,55 @@ module RecordingStudioAttachable
       send_blob(attachment.file, filename: attachment.original_filename, type: attachment.content_type, disposition: disposition)
     end
 
-    def processed_variant_storage_url(preview_target)
-      # Unit tests load this controller before the variant class exists.
-      return unless defined?(ActiveStorage::VariantWithRecord)
-      return unless preview_target.is_a?(ActiveStorage::VariantWithRecord)
-
-      image = preview_target.image
-      return unless image.respond_to?(:attached?) && image.attached?
-
-      blob = image.blob
+    def ready_variant_storage_url(attachment)
+      blob = stored_variant_blob(attachment)
       return if blob.blank?
-      return unless blob.service.exist?(blob.key)
 
       ActiveStorage::Current.url_options = { protocol: request.protocol, host: request.host, port: request.port }
       blob.url(disposition: :inline)
+    end
+
+    def stored_variant_blob(attachment)
+      original = variable_original_blob(attachment)
+      return if original.blank?
+
+      record = stored_variant_record(original)
+      return if record.blank?
+
+      ready_stored_blob(record.image)
+    end
+
+    def variable_original_blob(attachment)
+      file = attachment.file if attachment.respond_to?(:file)
+      return unless variable_file?(file)
+
+      original = file.blob
+      original if original.respond_to?(:variant_records)
+    end
+
+    def variable_file?(file)
+      file.respond_to?(:attached?) && file.attached? &&
+        file.respond_to?(:variable?) && file.variable? &&
+        file.respond_to?(:blob)
+    end
+
+    def stored_variant_record(original)
+      transformations = RecordingStudioAttachable.configuration.image_variant(params[:variant_name])
+      return if transformations.blank?
+      return unless original.respond_to?(:variant)
+
+      digest = original.variant(transformations).variation.digest
+      original.variant_records.find_by(variation_digest: digest)
+    end
+
+    def ready_stored_blob(image)
+      return unless image.respond_to?(:attached?) && image.attached?
+
+      stored = image.blob
+      return if stored.blank?
+      return unless stored.service.exist?(stored.key)
+
+      stored
     end
 
     def send_preview_data(attachment, preview_target)
@@ -133,6 +167,11 @@ module RecordingStudioAttachable
              else
                attachment.file
              end
+      if body.blank?
+        head :not_found
+        return
+      end
+
       send_blob(body, filename: attachment.original_filename, type: preview_content_type(attachment, body), disposition: :inline)
     end
 

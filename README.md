@@ -407,9 +407,19 @@ When browser-side image preprocessing is enabled, the gem's built-in direct-uplo
 
 For delivery, the engine uses a stable set of named image variants: `square_small`, `square_med`, `square_large`, `small`, `med`, `large`, and `xlarge`. Host apps can override the transformation sizes through `config.image_variants` while keeping those public names stable across engine views and integrations.
 
-After an image attachment is committed, and again when that attachment's file is replaced, `PreprocessVariantsJob` processes `config.preprocessed_variants` so those sizes exist before a browser asks for them. Creating an attachment enqueues the job once. Replacing the file enqueues it once. The default is `small`, `med`, and `large`, plus every host-added custom name in `config.image_variants` (for example `:poster`). Other gem defaults such as `square_med` or `xlarge` are not auto-included. Assigning `preprocessed_variants` replaces that default with an exact list. The job skips non-image and unvariable files.
+After an image attachment is committed, and again when that attachment's file is replaced, `PreprocessVariantsJob` processes `config.preprocessed_variants` so those sizes exist before a browser asks for them. Creating an attachment enqueues the job once. Replacing the file enqueues it once. The default is `small`, `med`, and `large`, plus every host-added custom name in `config.image_variants` (for example `:poster`). Other gem defaults such as `square_med` or `xlarge` are not auto-included. Assigning `preprocessed_variants` replaces that default with an exact list. The job skips non-image and unvariable files, and it skips an image over the pixel cap. That cap check may read the file. The same check runs when a missing named size is built.
 
-A preview request in `:rails` mode redirects to the stored file when that named size is already in storage. Authorization still runs first. The redirect target is the storage URL, the same kind of URL a blob redirect uses. A named size that is not stored yet is built and sent by the app. The size is ready when its record and its file are both in storage. If the record is there and the file is not, that request removes the record and builds the size from `config.image_variants`. A failed build removes the record, logs the error, and raises. The original file stays where it is. Blob rows and stored files are not deleted or moved.
+Whether variants are allowed on a request reads stored width and height only. It does not download the file, and the answer is remembered on that attachment. When width or height is missing, variants stay allowed and `MeasureImageJob` analyzes the blob. A PNG, GIF, or JPEG size that is not in metadata comes from a ranged read of the first megabyte.
+
+Images already stored without width or height can be measured with:
+
+```
+bin/rails recording_studio_attachable:backfill_image_dimensions
+```
+
+The task analyzes each image blob that is missing width or height, then enqueues `PreprocessVariantsJob` for the attachment that holds the file. It reads those files while it measures them.
+
+A preview request in `:rails` mode redirects to the stored file when that named size is already in storage. Authorization still runs first. That redirect does not download the original. The redirect target is the storage URL, the same kind of URL a blob redirect uses. A named size that is not stored yet is built and sent by the app. The size is ready when its record and its file are both in storage. If the record is there and the file is not, that request removes the record and builds the size from `config.image_variants`. A failed build removes the record, logs the error, and raises. The original file stays where it is. Blob rows and stored files are not deleted or moved.
 
 ### URL modes
 

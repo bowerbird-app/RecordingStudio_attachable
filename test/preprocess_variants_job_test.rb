@@ -104,6 +104,26 @@ module RecordingStudioAttachable
       assert_equal 4, processed_names.size
     end
 
+    def test_perform_uses_the_pixel_cap_and_skips_an_over_cap_image
+      file = Object.new
+      file.define_singleton_method(:attached?) { true }
+      file.define_singleton_method(:variable?) { true }
+      file.define_singleton_method(:blob) { Object.new }
+      file.define_singleton_method(:variant) { raise "should not process" }
+
+      attachment = Object.new
+      attachment.define_singleton_method(:file) { file }
+      attachment.define_singleton_method(:variants_allowed?) { raise "request helper" }
+
+      Attachment.stub(:find_by, attachment) do
+        ImageLimits.stub(:over_cap?, true) do
+          Services::EnsureImageVariant.stub(:call, ->(*) { raise "built" }) do
+            assert_nil PreprocessVariantsJob.new.perform("att-1")
+          end
+        end
+      end
+    end
+
     def test_perform_is_safe_when_file_is_not_attached
       file = Object.new
       file.define_singleton_method(:attached?) { false }

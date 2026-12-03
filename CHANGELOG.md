@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.9] - 2026-12-03
+
+### Fixed
+
+- Editing an attachment no longer downloads the original to decide whether variants are allowed. `variants_allowed?` reads stored width and height, and it remembers the answer on that attachment. When those dimensions are missing, variants stay allowed and `MeasureImageJob` analyzes the blob.
+- `ImageSize` reads analyzed width and height before anything else. A PNG, GIF, or JPEG header is a ranged read of the first megabyte (`download_chunk`), not a download of the whole file.
+- A preview of a named size that is already stored redirects to that file before any variant check. Authorization still runs first.
+
+### Added
+
+- `bin/rails recording_studio_attachable:backfill_image_dimensions` analyzes image blobs that have no width or height, then enqueues `PreprocessVariantsJob` for the attachment that holds the file.
+
+### Upgrade Notes
+
+- Bump to 0.40.9. Previous is 0.40.8. No migration. No new environment variable.
+- Upload, `PreprocessVariantsJob`, and building a missing variant still apply the full pixel cap. Those paths may read the file.
+- No host change is required. Run `bin/rails recording_studio_attachable:backfill_image_dimensions` when stored images are missing width or height. The task reads those files while it measures them.
+
 ## [0.40.8] - 2026-12-03
 
 ### Changed
@@ -1173,7 +1191,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.8...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.9...HEAD
+[0.40.9]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.8...v0.40.9
 [0.40.8]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.7...v0.40.8
 [0.40.7]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.6...v0.40.7
 [0.40.6]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.5...v0.40.6

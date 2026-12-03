@@ -22,9 +22,19 @@ module RecordingStudioAttachable
       return false if attachment.blank?
       return false unless attachment.file.attached?
       return false unless attachment.file.variable?
-      return false if attachment.respond_to?(:variants_allowed?) && !attachment.variants_allowed?
+      return false if image_over_cap?(attachment)
 
       true
+    end
+
+    def image_over_cap?(attachment)
+      file = attachment.file
+      return false unless file.respond_to?(:blob)
+
+      blob = file.blob
+      return false if blob.blank?
+
+      ImageLimits.over_cap?(blob)
     end
   end
 end

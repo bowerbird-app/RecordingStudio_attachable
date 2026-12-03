@@ -20,6 +20,8 @@ module RecordingStudioAttachable
       @file_blob_before_save_captured = true
       @file_blob_id_before_save = file_attachment&.blob_id
       @variant_preprocessing_enqueued = false
+      @variants_allowed_known = false
+      @image_measurement_enqueued = false
     end
 
     def enqueue_variant_preprocessing_when_file_changes

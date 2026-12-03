@@ -100,6 +100,7 @@ class ImageLimitsTest < ActionDispatch::IntegrationTest
     get recording_studio_attachable.attachment_file_path(recording)
     assert_response :success
 
+    recording.recordable.file.blob.analyze
     @configuration.url_mode = :direct
     @configuration.direct_url_host = "images.example.test"
     url = nil

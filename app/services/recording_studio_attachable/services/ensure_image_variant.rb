@@ -17,6 +17,7 @@ module RecordingStudioAttachable
         with_build_lock do
           found = ready_variant
           return found if found
+          return if ImageLimits.over_cap?(blob)
 
           remove_record
           begin

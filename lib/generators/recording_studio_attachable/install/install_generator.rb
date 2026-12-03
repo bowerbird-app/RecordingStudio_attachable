@@ -53,7 +53,8 @@ module RecordingStudioAttachable
             under: "controllers/recording_studio_attachable",
             to: "controllers/recording_studio_attachable"
           pin "recording_studio_attachable/tiptap/attachment_image_addon",
-            to: "recording_studio_attachable/tiptap/attachment_image_addon.js"
+            to: "recording_studio_attachable/tiptap/attachment_image_addon.js",
+            preload: false
         RUBY
 
         unless File.read(importmap_path).include?("recording_studio_attachable/provider_launchers")
@@ -96,10 +97,6 @@ module RecordingStudioAttachable
               ActiveStorage.start()
             JS
           end
-
-          unless attachment_image_addon_wired?(application_js)
-            append_to_file application_js_path, %(import "recording_studio_attachable/tiptap/attachment_image_addon"\n)
-          end
         end
 
         controllers_index_path = Rails.root.join("app/javascript/controllers/index.js")
@@ -118,10 +115,6 @@ module RecordingStudioAttachable
 
       def attachable_controllers_wired?(controllers_index)
         controllers_index.include?("controllers/recording_studio_attachable")
-      end
-
-      def attachment_image_addon_wired?(application_js)
-        application_js.include?("recording_studio_attachable/tiptap/attachment_image_addon")
       end
     end
   end

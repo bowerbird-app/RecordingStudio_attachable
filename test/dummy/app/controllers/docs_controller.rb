@@ -545,7 +545,7 @@ class DocsController < ApplicationController
       "Use the toolbar hook when you want the bundled controller to insert the chosen image into the FlatPack rich-text editor automatically.",
       "Pass scope: :subtree when a screen should browse images owned anywhere below a root recording, such as a workspace-level chat demo.",
       "Keep the picker and your host-app action separate: the picker chooses or uploads an attachment, while your app decides whether to insert, persist, preview, or send it.",
-      "Pass options: { i18n: attachable_tiptap_js_i18n } on the attachment_image addon so the editor chrome follows the locale."
+      "Pass import: \"recording_studio_attachable/tiptap/attachment_image_addon\" and options: { i18n: attachable_tiptap_js_i18n } on the attachment_image addon. The module loads when the editor opens. The editor chrome follows the locale."
     ]
 
     @resizing_config_example = <<~RUBY

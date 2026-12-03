@@ -18,7 +18,8 @@ pin "recording_studio_dropbox/dropbox_picker_launcher",
 pin "my_cloud/picker_launcher", to: "my_cloud/picker_launcher.js"
 pin "page_html_preview_addon", to: "page_html_preview_addon.js"
 pin "recording_studio_attachable/tiptap/attachment_image_addon",
-  to: "recording_studio_attachable/tiptap/attachment_image_addon.js"
+  to: "recording_studio_attachable/tiptap/attachment_image_addon.js",
+  preload: false
 
 # Pin FlatPack controllers
 pin_all_from FlatPack::Engine.root.join("app/javascript/flat_pack/controllers"), under: "controllers/flat_pack", to: "flat_pack/controllers"

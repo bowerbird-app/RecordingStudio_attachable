@@ -249,7 +249,11 @@ class DummyHomeDemoTest < Minitest::Test
     assert_not_includes show_view, "FlatPack::Card::Component.new(style: :default)"
     assert_includes controller, 'redirect_to edit_page_path(@page), notice: "Page updated."'
     assert_includes importmap, 'pin "page_html_preview_addon"'
-    assert_includes importmap, 'pin "recording_studio_attachable/tiptap/attachment_image_addon"'
+    assert_includes importmap, <<~RUBY
+      pin "recording_studio_attachable/tiptap/attachment_image_addon",
+        to: "recording_studio_attachable/tiptap/attachment_image_addon.js",
+        preload: false
+    RUBY
     assert_includes view, 'content_for :title, "Edit inline"'
     assert_includes view, "flat_pack_page_nav("
     assert_includes view, 'back_tooltip: "Go back"'
@@ -262,7 +266,7 @@ class DummyHomeDemoTest < Minitest::Test
     assert_includes view, "FlatPack::TextArea::Component.new("
     assert_includes view, 'name: "page[body]"'
     assert_includes view, "rich_text: true"
-    assert_includes view, "name: :attachment_image, options: { i18n: attachable_tiptap_js_i18n }"
+    assert_includes view, 'name: :attachment_image, import: "recording_studio_attachable/tiptap/attachment_image_addon", options: { i18n: attachable_tiptap_js_i18n }'
     assert_includes view, '"attachmentImage"'
     assert_includes view, '"htmlPreview"'
     assert_includes view, 'data-controller="page-html-preview"'
@@ -619,6 +623,7 @@ class DummyHomeDemoTest < Minitest::Test
     assert_includes importmap, 'pin "@hotwired/turbo-rails", to: "turbo.min.js"'
     assert_includes application_js, 'import "@hotwired/turbo-rails"'
     assert_includes application_js, 'import "page_html_preview_addon"'
+    assert_not_includes application_js, "recording_studio_attachable/tiptap/attachment_image_addon"
     assert_includes application_js, 'import * as ActiveStorage from "@rails/activestorage"'
     assert_includes application_js, "ActiveStorage.start()"
   end

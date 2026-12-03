@@ -47,19 +47,19 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
 
     first_id = variant_file(recording).id
     get preview_path(recording)
-    assert_response :success
+    assert_redirected_to_stored_variant(recording)
     assert_equal first_id, variant_file(recording).id
     assert_square response.body
   end
 
-  test "a square whose file is already stored is served without building another" do
+  test "a square whose file is already stored redirects to storage without building another" do
     recording = attach_png("photo.png")
     recording.recordable.preview_target_named(:square_large).processed
     existing_id = variant_file(recording).id
 
     get preview_path(recording)
 
-    assert_response :success
+    assert_redirected_to_stored_variant(recording)
     assert_equal existing_id, variant_file(recording).id
     assert_equal 1, variant_count(recording)
     assert_square response.body
@@ -175,11 +175,13 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
 
   test "a signed out preview is refused and an unknown name is not found" do
     recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
     sign_out @owner
 
     get preview_path(recording)
 
     assert_not_equal 200, response.status
+    assert_no_match(%r{/rails/active_storage/}, response.location.to_s)
     assert_not_square response.body
 
     sign_in @owner
@@ -199,6 +201,17 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
 
   def preview_path(recording)
     recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "square_large")
+  end
+
+  def assert_redirected_to_stored_variant(recording)
+    assert_response :redirect
+    assert_no_match(%r{/preview/}, response.location.to_s)
+    blob = variant_file(recording)
+    assert blob.service.exist?(blob.key)
+
+    follow_redirect!
+    assert_response :success
+    assert_equal blob.download, response.body
   end
 
   def attach_png(filename)

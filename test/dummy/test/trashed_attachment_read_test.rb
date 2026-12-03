@@ -60,7 +60,7 @@ class TrashedAttachmentReadTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     sign_in @owner
-    get recording_studio_attachable.attachment_preview_file_path(@attachment, variant_name: "large")
+    get_preview(@attachment)
     assert_response :success
     assert_operator response.body.bytesize, :>, 0
   end
@@ -161,9 +161,14 @@ class TrashedAttachmentReadTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal PNG, response.body
 
-    get recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "large")
+    get_preview(recording)
     assert_response :success
     assert_operator response.body.bytesize, :>, 0
+  end
+
+  def get_preview(recording)
+    get recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "large")
+    follow_redirect! if response.redirect?
   end
 
   def grant_public_reads!(published)

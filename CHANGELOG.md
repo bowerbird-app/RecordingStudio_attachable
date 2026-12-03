@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.7] - 2026-12-03
+
+### Changed
+
+- A preview of a named size that is already stored redirects to that file's storage URL. Authorization still runs first. A size that is not stored yet is still built and sent by the app.
+- Replacing an image's file enqueues `PreprocessVariantsJob` once. Creating an attachment still enqueues it once.
+
+### Upgrade Notes
+
+- Bump to 0.40.7. Previous is 0.40.6. No migration.
+- A ready preview is a redirect to storage, the same way a blob redirect is. Clients that expected the image bytes on that response should follow the redirect. A size that is not ready yet is unchanged.
+
 ## [0.40.6] - 2026-12-02
 
 ### Fixed
@@ -1146,7 +1158,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.6...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.7...HEAD
+[0.40.7]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.6...v0.40.7
 [0.40.6]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.5...v0.40.6
 [0.40.5]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.4...v0.40.5
 [0.40.4]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.3...v0.40.4

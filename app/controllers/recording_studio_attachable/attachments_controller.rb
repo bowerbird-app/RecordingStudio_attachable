@@ -90,6 +90,13 @@ module RecordingStudioAttachable
         return
       end
 
+      storage_url = processed_variant_storage_url(preview_target)
+      if storage_url.present?
+        expires_in ActiveStorage.service_urls_expire_in
+        redirect_to storage_url, allow_other_host: true
+        return
+      end
+
       send_preview_data(attachment, preview_target)
     end
 
@@ -102,6 +109,22 @@ module RecordingStudioAttachable
     def send_attachment_data(attachment_recording, disposition:)
       attachment = attachment_recording.recordable
       send_blob(attachment.file, filename: attachment.original_filename, type: attachment.content_type, disposition: disposition)
+    end
+
+    def processed_variant_storage_url(preview_target)
+      # Unit tests load this controller before the variant class exists.
+      return unless defined?(ActiveStorage::VariantWithRecord)
+      return unless preview_target.is_a?(ActiveStorage::VariantWithRecord)
+
+      image = preview_target.image
+      return unless image.respond_to?(:attached?) && image.attached?
+
+      blob = image.blob
+      return if blob.blank?
+      return unless blob.service.exist?(blob.key)
+
+      ActiveStorage::Current.url_options = { protocol: request.protocol, host: request.host, port: request.port }
+      blob.url(disposition: :inline)
     end
 
     def send_preview_data(attachment, preview_target)

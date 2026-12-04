@@ -342,7 +342,7 @@ module RecordingStudioAttachable
       stored = Object.new
       stored.define_singleton_method(:key) { "variant-key" }
       stored.define_singleton_method(:service) { service }
-      stored.define_singleton_method(:url) { |_options| "https://cdn.example/variant-key" }
+      stored.define_singleton_method(:url) { |**| "https://cdn.example/variant-key" }
 
       image = Object.new
       image.define_singleton_method(:attached?) { true }
@@ -375,6 +375,9 @@ module RecordingStudioAttachable
       attachment.define_singleton_method(:preview_target_named) { |_name| raise "preview target" }
       attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
 
+      previous_cache = Rails.cache
+      Rails.cache = ActiveSupport::Cache::MemoryStore.new
+
       with_routing do |set|
         set.draw do
           get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
@@ -385,12 +388,15 @@ module RecordingStudioAttachable
         RecordingStudio::Recording.stub(:find, attachment_recording) do
           @controller.stub(:authorize_attachment_owner_action!, ->(*) { steps << :authorized }) do
             get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+            get :preview, params: { id: attachment_recording.id, variant_name: "large" }
           end
         end
       end
 
-      assert_equal %i[authorized stored], steps
+      assert_equal %i[authorized stored authorized stored], steps
       assert_redirected_to "https://cdn.example/variant-key"
+    ensure
+      Rails.cache = previous_cache if defined?(previous_cache)
     end
 
     def test_preview_is_not_found_when_the_attachment_has_no_target

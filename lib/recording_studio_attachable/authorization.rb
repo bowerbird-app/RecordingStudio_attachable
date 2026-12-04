@@ -2,6 +2,7 @@
 
 require_relative "authorization/trash_visibility"
 require_relative "authorization/owner_availability"
+require_relative "authorization/preview_access"
 
 module RecordingStudioAttachable
   module Authorization
@@ -12,6 +13,8 @@ module RecordingStudioAttachable
     READ_ACTIONS = %i[view download].freeze
 
     class << self
+      include PreviewAccess
+
       def authorize!(action:, actor:, recording:, capability_options: nil)
         assert_attachable_enabled!(recording: recording, capability_options: capability_options)
         raise OwnerUnavailableError, denial_message(action, recording) unless visible_to?(

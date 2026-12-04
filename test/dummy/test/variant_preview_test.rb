@@ -79,7 +79,7 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     assert_square response.body
   end
 
-  test "a square row whose file is missing is rebuilt and served" do
+  test "a square row whose file is missing still redirects and does not rebuild" do
     recording = attach_png("photo.png")
     original = recording.recordable.file.blob
     variant = recording.recordable.preview_target_named(:square_large)
@@ -88,15 +88,69 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     stale.service.delete(stale.key)
     assert_not stale.service.exist?(stale.key)
 
-    get preview_path(recording)
+    calls = []
+    count_storage_existence(recording) do |existence|
+      get preview_path(recording)
+      calls.concat(existence)
+    end
 
-    assert_response :success
-    assert_square response.body
+    assert_empty calls
+    assert_response :redirect
+    assert_equal stale.id, variant_file(recording).id
     assert_equal 1, variant_count(recording)
-    rebuilt = variant_file(recording)
-    assert rebuilt.service.exist?(rebuilt.key)
-    assert_not_equal stale.id, rebuilt.id
     assert original.service.exist?(original.key)
+  end
+
+  test "a ready signed-in redirect stays within a small query ceiling" do
+    parent = nest_pages(8)
+    recording = attach_png("photo.png")
+    recording.update_columns(parent_recording_id: parent.id)
+    recording.recordable.preview_target_named(:square_large).processed
+
+    queries = capture_queries { get preview_path(recording) }
+
+    assert_response :redirect
+    assert_private_day_cache
+    assert_operator queries.length, :<=, 16
+    id_lookups = queries.count { |sql| sql.match?(/FROM "recording_studio_recordings" WHERE "recording_studio_recordings"\."id" = /) }
+    assert_operator id_lookups, :<=, 4
+  end
+
+  test "a ready redirect does not ask storage if the variant exists" do
+    recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
+
+    calls = []
+    count_storage_existence(recording) do |existence|
+      get preview_path(recording)
+      calls.concat(existence)
+    end
+
+    assert_empty calls
+    assert_response :redirect
+    assert_private_day_cache
+  end
+
+  test "a conditional request from someone without access is not a 304" do
+    recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
+
+    get preview_path(recording)
+    assert_response :redirect
+    etag = response.headers["ETag"]
+    assert etag.present?
+
+    outsider = User.create!(
+      email: "outsider-#{SecureRandom.hex(4)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      name: "Outsider"
+    )
+    sign_in outsider
+    get preview_path(recording), headers: { "If-None-Match" => etag }
+
+    assert_not_equal 304, response.status
+    assert_no_match(%r{/rails/active_storage/}, response.location.to_s)
   end
 
   test "preprocessing rebuilds a size whose file is missing" do
@@ -385,6 +439,46 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     originals&.each do |name, original|
       service.define_singleton_method(name) { |*args, **kwargs, &block| original.call(*args, **kwargs, &block) }
     end
+  end
+
+  def capture_queries
+    queries = []
+    callback = lambda do |_name, _started, _finished, _id, payload|
+      next if payload[:name].to_s == "SCHEMA" || payload[:cached]
+
+      queries << payload[:sql].to_s.gsub(/\s+/, " ")
+    end
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries
+  end
+
+  def count_storage_existence(recording)
+    service = recording.recordable.file.blob.service
+    calls = []
+    original = service.method(:exist?)
+    service.define_singleton_method(:exist?) do |key, *args, **kwargs|
+      calls << key
+      original.call(key, *args, **kwargs)
+    end
+    yield calls
+  ensure
+    if original
+      service.define_singleton_method(:exist?) do |*args, **kwargs, &block|
+        original.call(*args, **kwargs, &block)
+      end
+    end
+  end
+
+  def nest_pages(depth)
+    pages = Array.new(depth) do |index|
+      @root.record(Page, actor: @owner) { |page| page.title = "Level #{index}" }
+    end
+    cursor = @root
+    pages.each do |page_recording|
+      page_recording.update_columns(parent_recording_id: cursor.id)
+      cursor = page_recording
+    end
+    cursor
   end
 
   def preview_path(recording)

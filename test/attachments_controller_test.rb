@@ -313,7 +313,7 @@ module RecordingStudioAttachable
         @routes = set
 
         RecordingStudio::Recording.stub(:find, attachment_recording) do
-          @controller.stub(:authorize_attachment_owner_action!, true) do
+          @controller.stub(:permit_preview!, false) do
             RecordingStudioAttachable::Services::EnsureImageVariant.stub(:call, ->(variant:) { variant }) do
               get :preview, params: { id: attachment_recording.id, variant_name: "large" }
             end
@@ -386,14 +386,18 @@ module RecordingStudioAttachable
         @routes = set
 
         RecordingStudio::Recording.stub(:find, attachment_recording) do
-          @controller.stub(:authorize_attachment_owner_action!, ->(*) { steps << :authorized }) do
+          @controller.stub(:permit_preview!, lambda { |*|
+            steps << :authorized
+            false
+          }) do
             get :preview, params: { id: attachment_recording.id, variant_name: "large" }
             get :preview, params: { id: attachment_recording.id, variant_name: "large" }
           end
         end
       end
 
-      assert_equal %i[authorized stored authorized stored], steps
+      assert_equal %i[authorized authorized], steps
+      refute_includes steps, :stored
       assert_redirected_to "https://cdn.example/variant-key"
     ensure
       Rails.cache = previous_cache if defined?(previous_cache)
@@ -413,7 +417,7 @@ module RecordingStudioAttachable
         @routes = set
 
         RecordingStudio::Recording.stub(:find, attachment_recording) do
-          @controller.stub(:authorize_attachment_owner_action!, true) do
+          @controller.stub(:permit_preview!, false) do
             get :preview, params: { id: attachment_recording.id, variant_name: "large" }
           end
         end
@@ -436,7 +440,7 @@ module RecordingStudioAttachable
         @routes = set
 
         RecordingStudio::Recording.stub(:find, attachment_recording) do
-          @controller.stub(:authorize_attachment_owner_action!, true) do
+          @controller.stub(:permit_preview!, false) do
             RecordingStudioAttachable::Services::EnsureImageVariant.stub(:call, nil) do
               get :preview, params: { id: attachment_recording.id, variant_name: "large" }
             end

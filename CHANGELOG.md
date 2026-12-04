@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.10] - 2026-12-04
+
+### Changed
+
+- A preview of a stored size stays a redirect to that file. The redirect is cacheable for 24 hours (`max-age=86400`) with an ETag and Last-Modified, so a conditional request in that window is a 304. Authorization still runs first. The signed storage URL lasts at least that long, and the validator changes when that window ends so a 304 cannot reuse an expired URL.
+- `Cache-Control` is `private` unless an anonymous viewer is allowed to view the attachment. That uses the same rules as every other read: the role check, `attachable_available_for?`, and trash visibility. A private image never gets `public`.
+- A preview that has to build the size first sends the same cache headers once the file exists. A missing size or an empty result is `no-store`.
+- Rails preview URLs from `authorized_attachment_preview_path`, `attachment_preview_url`, and `url_for_variant` add `?v=` with the original blob checksum. Replacing the file changes the query. Direct storage URLs are unchanged. Responses do not use `immutable`.
+
+### Upgrade Notes
+
+- Bump to 0.40.10. Previous is 0.40.9. No migration. No new environment variable.
+- No host change is required. A ready preview is still a redirect, and it still does not download the stored file.
+- Pages that build preview URLs with `url_for_variant`, `authorized_attachment_preview_path`, or `attachment_preview_url` get `?v=` and bust the browser cache when the file changes. Presskits does this in `DirectImages.variant_url_for`. A host that concatenates `attachment_preview_file_path` itself does not get `?v=`; those URLs can stay stale for up to 24 hours.
+- `url_mode :direct` still serves the blob key from storage. This cache applies to the Rails preview response, including the rails fallback while a direct variant is not ready.
+
 ## [0.40.9] - 2026-12-03
 
 ### Fixed
@@ -1191,7 +1207,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.9...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.10...HEAD
+[0.40.10]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.9...v0.40.10
 [0.40.9]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.8...v0.40.9
 [0.40.8]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.7...v0.40.8
 [0.40.7]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.6...v0.40.7

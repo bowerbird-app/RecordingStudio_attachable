@@ -192,15 +192,114 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     recording.recordable.preview_target_named(:square_large).processed
     sign_out @owner
 
-    get preview_path(recording)
-
+    get "#{preview_path(recording)}?v=anything"
     assert_not_equal 200, response.status
     assert_no_match(%r{/rails/active_storage/}, response.location.to_s)
     assert_not_square response.body
+    refute_day_cache
 
     sign_in @owner
     get recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "no-such-size")
     assert_response :not_found
+    assert_equal "no-store", response.headers["Cache-Control"]
+  end
+
+  test "a stored square is a private day cache and revalidates with 304" do
+    recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
+    service = recording.recordable.file.blob.service
+
+    travel_to Time.zone.parse("2026-06-15 12:00:00") do
+      calls = []
+      guard_service(service, calls) do
+        get preview_path(recording)
+        assert_empty calls
+        assert_response :redirect
+        assert_private_day_cache
+        etag = response.headers["ETag"]
+        modified = response.headers["Last-Modified"]
+        assert etag.present?
+        assert modified.present?
+
+        get preview_path(recording), headers: {
+          "If-None-Match" => etag,
+          "If-Modified-Since" => modified
+        }
+        assert_response :not_modified
+        assert_private_day_cache
+        assert_empty calls
+      end
+
+      get "#{preview_path(recording)}?v=#{CGI.escape(recording.recordable.file.blob.checksum)}"
+      assert_response :redirect
+      assert_private_day_cache
+    end
+  end
+
+  test "a publicly visible square uses a shared cache" do
+    recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
+    grant_public_reads!(true)
+
+    get preview_path(recording)
+    assert_public_day_cache
+
+    sign_out @owner
+    get preview_path(recording)
+    assert_public_day_cache
+  ensure
+    clear_public_reads!
+  end
+
+  test "a square built on request carries the same cache headers" do
+    recording = attach_png("photo.png")
+
+    travel_to Time.zone.parse("2026-06-15 12:00:00") do
+      get preview_path(recording)
+      assert_response :success
+      assert_square response.body
+      assert_private_day_cache
+
+      get preview_path(recording)
+      assert_response :redirect
+      assert_private_day_cache
+      etag = response.headers["ETag"]
+      modified = response.headers["Last-Modified"]
+
+      get preview_path(recording), headers: {
+        "If-None-Match" => etag,
+        "If-Modified-Since" => modified
+      }
+      assert_response :not_modified
+      assert_private_day_cache
+      assert_equal "", response.body
+    end
+  end
+
+  test "the attachment page preview url changes when the file changes" do
+    recording = attach_png("photo.png")
+    checksum = recording.recordable.file.blob.checksum
+
+    get recording_studio_attachable.attachment_path(recording)
+    assert_response :success
+    assert_includes response.body, "v=#{CGI.escape(checksum)}"
+
+    replacement = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new(other_png),
+      filename: "next.png",
+      content_type: "image/png"
+    )
+    link = ActiveStorage::Attachment.find_by!(
+      record_type: "RecordingStudioAttachable::Attachment",
+      record_id: recording.recordable.id,
+      name: "file"
+    )
+    link.update!(blob: replacement)
+
+    get recording_studio_attachable.attachment_path(recording)
+    assert_response :success
+    refute_includes response.body, "v=#{CGI.escape(checksum)}"
+    assert_includes response.body, "v=#{CGI.escape(replacement.checksum)}"
   end
 
   private
@@ -231,6 +330,51 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
 
   def preview_path(recording)
     recording_studio_attachable.attachment_preview_file_path(recording, variant_name: "square_large")
+  end
+
+  def assert_private_day_cache
+    header = response.headers["Cache-Control"].to_s
+    assert_includes header, "private"
+    assert_includes header, "max-age=86400"
+    refute_match(/\bpublic\b/, header)
+    refute_includes header, "immutable"
+  end
+
+  def assert_public_day_cache
+    header = response.headers["Cache-Control"].to_s
+    assert_includes header, "public"
+    assert_includes header, "max-age=86400"
+    refute_match(/\bprivate\b/, header)
+    refute_includes header, "immutable"
+  end
+
+  def refute_day_cache
+    header = response.headers["Cache-Control"].to_s
+    refute_includes header, "max-age=86400"
+    refute_match(/\bpublic\b/, header)
+  end
+
+  def other_png
+    Vips::Image.new_from_buffer(PNG, "").invert.write_to_buffer(".png")
+  end
+
+  def grant_public_reads!(published)
+    Workspace.define_method(:attachable_available_for?) { |**| published }
+    @previous_authorizer = RecordingStudioAttachable.configuration.authorize_with
+    RecordingStudioAttachable.configuration.authorize_with = lambda do |action:, actor:, recording:, role:|
+      if actor.blank?
+        %i[view download].include?(action.to_sym)
+      else
+        RecordingStudioAccessible::Authorization.allowed?(actor: actor, recording: recording, role: role)
+      end
+    end
+  end
+
+  def clear_public_reads!
+    RecordingStudioAttachable.configuration.authorize_with = @previous_authorizer if defined?(@previous_authorizer)
+    return unless Workspace.method_defined?(:attachable_available_for?)
+
+    Workspace.remove_method(:attachable_available_for?)
   end
 
   def assert_redirected_to_stored_variant(recording)

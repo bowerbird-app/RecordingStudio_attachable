@@ -810,6 +810,12 @@ Attachment previews, editor insert URLs, and downloads default to engine-owned e
 
 With `config.url_mode = :direct` and `config.direct_url_host` set, helpers and `Attachment#original_url` / `#url_for_variant` return public custom-domain URLs for blob keys. Downloads and other engine actions that stream bytes still use the authorized Rails endpoints.
 
+A ready preview redirects to the stored file and does not download it. That redirect is cacheable for 24 hours. `Cache-Control` is `private, max-age=86400` unless an anonymous viewer may view the attachment, in which case it is `public, max-age=86400`. The check is the same read authorization as the preview itself: the role, `attachable_available_for?`, and trash visibility. The response also sends an ETag and Last-Modified. A conditional request in the same window is a 304. A size that is not stored yet is built and sent with the same headers. A missing size is `no-store`.
+
+`authorized_attachment_preview_path`, `attachment_preview_url`, and `url_for_variant` (rails mode, and the rails fallback in direct mode) append `?v=` with the original blob checksum. Replacing the file changes that query. Direct blob-key URLs do not get `?v=`. The preview response does not use `immutable`.
+
+Hosts that already call those helpers pick up `?v=` by bumping the gem. Presskits builds variant URLs through `url_for_variant` in `DirectImages.variant_url_for`. A page that builds the path with `attachment_preview_file_path` alone does not get `?v=`, so a replaced image can stay in the browser for up to 24 hours. Direct-mode `<img>` tags still point at storage; this cache is on the Rails preview response.
+
 ### Layouts
 
 Leave `config.layout` unset. Pages then use `RecordingStudio.configuration.layout`, and if that is also unset, `"recording_studio/default_layout"`.

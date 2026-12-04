@@ -15,7 +15,7 @@ module RecordingStudioAttachable
     def url_for_variant(variant_name, mode: nil, rails_url: nil)
       case resolve_url_mode(mode)
       when :rails
-        rails_delivery_url(rails_url)
+        rails_delivery_url(rails_url, version: true)
       when :direct
         direct_variant_url(variant_name, rails_url: rails_url)
       end
@@ -62,16 +62,17 @@ module RecordingStudioAttachable
       RecordingStudioAttachable.configuration.resolve_url_mode(mode)
     end
 
-    def rails_delivery_url(rails_url)
+    def rails_delivery_url(rails_url, version: false)
       raise ArgumentError, "rails_url is required when url mode is :rails" if rails_url.blank?
+      return rails_url unless version
 
-      rails_url
+      PreviewCache.versioned_url(rails_url, self)
     end
 
     def direct_variant_url(variant_name, rails_url:)
       DirectUrl.ensure_host_configured!
       return unprocessed_direct_variant_fallback(rails_url) unless file.attached?
-      return rails_delivery_url(rails_url) unless variants_allowed?
+      return rails_delivery_url(rails_url, version: true) unless variants_allowed?
       return non_variable_direct_variant_url(rails_url) unless file.variable?
 
       variant_key = processed_variant_blob_key(variant_name)
@@ -82,18 +83,18 @@ module RecordingStudioAttachable
       # the variant blob key. Never advertise the original's direct URL as a
       # resize — that would lie about dimensions and bytes.
       enqueue_variant_preprocessing
-      rails_delivery_url(rails_url)
+      rails_delivery_url(rails_url, version: true)
     end
 
     def unprocessed_direct_variant_fallback(rails_url)
-      return rails_url if rails_url.present?
+      return rails_delivery_url(rails_url, version: true) if rails_url.present?
 
       raise ArgumentError, "rails_url is required when a direct variant URL cannot be built"
     end
 
     def non_variable_direct_variant_url(rails_url)
       return DirectUrl.build(file.blob.key) if previewable?
-      return rails_delivery_url(rails_url) if rails_url.present?
+      return rails_delivery_url(rails_url, version: true) if rails_url.present?
 
       nil
     end

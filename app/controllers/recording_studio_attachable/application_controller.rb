@@ -163,7 +163,7 @@ module RecordingStudioAttachable
       return if attachment.preview_target_named(variant_name).blank?
 
       rails_url = attachment_preview_file_path(recording, variant_name: variant_name)
-      return rails_url unless attachment.respond_to?(:url_for_variant)
+      return PreviewCache.versioned_url(rails_url, attachment) unless attachment.respond_to?(:url_for_variant)
 
       attachment.url_for_variant(variant_name, rails_url: rails_url)
     end

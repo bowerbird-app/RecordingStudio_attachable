@@ -83,15 +83,15 @@ module RecordingStudioAttachable
       authorize_attachment_owner_action!(:view, @attachment_recording)
 
       attachment = @attachment_recording.recordable
-      storage_url = ready_variant_storage_url(attachment)
-      if storage_url.present?
-        expires_in ActiveStorage.service_urls_expire_in
-        redirect_to storage_url, allow_other_host: true
+      blob = stored_variant_blob(attachment)
+      if blob.present?
+        serve_ready_preview(blob)
         return
       end
 
       preview_target = attachment.preview_target_named(params[:variant_name])
       if preview_target.blank?
+        no_store
         head :not_found
         return
       end
@@ -110,12 +110,25 @@ module RecordingStudioAttachable
       send_blob(attachment.file, filename: attachment.original_filename, type: attachment.content_type, disposition: disposition)
     end
 
-    def ready_variant_storage_url(attachment)
-      blob = stored_variant_blob(attachment)
-      return if blob.blank?
+    def serve_ready_preview(blob)
+      return if preview_fresh?(blob, signed_url: true)
 
+      redirect_to ready_variant_storage_url(blob), allow_other_host: true
+    end
+
+    def ready_variant_storage_url(blob)
       ActiveStorage::Current.url_options = { protocol: request.protocol, host: request.host, port: request.port }
-      blob.url(disposition: :inline)
+      blob.url(disposition: :inline, expires_in: PreviewCache.signed_url_lifetime)
+    end
+
+    def preview_fresh?(blob, signed_url:)
+      fresh_when(
+        strong_etag: PreviewCache.validator(blob, signed_url: signed_url),
+        last_modified: PreviewCache.last_modified(blob, signed_url: signed_url),
+        public: PreviewCache.publicly_visible?(@attachment_recording),
+        cache_control: { max_age: PreviewCache::PERIOD }
+      )
+      performed?
     end
 
     def stored_variant_blob(attachment)
@@ -168,9 +181,13 @@ module RecordingStudioAttachable
                attachment.file
              end
       if body.blank?
+        no_store
         head :not_found
         return
       end
+
+      blob = PreviewCache.blob_for(body)
+      return if blob && preview_fresh?(blob, signed_url: false)
 
       send_blob(body, filename: attachment.original_filename, type: preview_content_type(attachment, body), disposition: :inline)
     end

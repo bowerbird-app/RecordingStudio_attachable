@@ -118,7 +118,9 @@ module RecordingStudioAttachable
 
     def ready_variant_storage_url(blob)
       ActiveStorage::Current.url_options = { protocol: request.protocol, host: request.host, port: request.port }
-      blob.url(disposition: :inline, expires_in: PreviewCache.signed_url_lifetime)
+      PreviewCache.stable_url(blob, variant: params[:variant_name]) do |lifetime|
+        blob.url(disposition: :inline, expires_in: lifetime)
+      end
     end
 
     def preview_fresh?(blob, signed_url:)

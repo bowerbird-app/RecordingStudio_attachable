@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.11] - 2026-12-04
+
+### Changed
+
+- A ready preview redirects to the same storage URL for the rest of the UTC day. That URL is kept in `Rails.cache` (blob, variant, and the day), and the entry expires before the signature does. A shorter signature uses a shorter window.
+
+### Upgrade Notes
+
+- Bump to 0.40.11. Previous is 0.40.10. No migration. No new environment variable.
+- Stable redirect locations need a Rails cache store. `:null_store` still mints a new storage URL on each request. No other host change.
+
 ## [0.40.10] - 2026-12-04
 
 ### Changed
@@ -1208,7 +1219,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.10...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.11...HEAD
+[0.40.11]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.10...v0.40.11
 [0.40.10]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.9...v0.40.10
 [0.40.9]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.8...v0.40.9
 [0.40.8]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.7...v0.40.8

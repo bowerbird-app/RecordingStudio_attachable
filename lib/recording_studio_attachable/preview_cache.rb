@@ -9,10 +9,23 @@ module RecordingStudioAttachable
   # download the file. The redirect is cacheable for one day, and the signed
   # storage URL stays valid through that day. The validator changes when the
   # day window changes, so a 304 cannot keep a signed URL after it expires.
+  #
+  # The signed URL itself is memoized for that UTC day so the redirect Location
+  # does not change on every request. The cache entry ends before the signature.
+  # A signature shorter than a day uses a shorter window.
   module PreviewCache
     PERIOD = 86_400
 
     module_function
+
+    def stable_url(blob, variant:)
+      now = Time.now
+      lifetime = signed_url_lifetime(now)
+      bucket = url_bucket(lifetime)
+      slot = now.to_i / bucket
+      expires_in = [((slot + 1) * bucket) - now.to_i, 1].max
+      Rails.cache.fetch(storage_url_key(blob, variant, slot), expires_in: expires_in) { yield lifetime }
+    end
 
     def publicly_visible?(recording)
       return false unless recording.respond_to?(:recordable_type)
@@ -120,6 +133,16 @@ module RecordingStudioAttachable
       value = blob.created_at
       value if value.respond_to?(:httpdate)
     end
-    private_class_method :image_blob_for, :stored_blob?, :identity, :version_token, :original_blob, :detached?, :created_at
+
+    def url_bucket(lifetime)
+      (lifetime.to_i - 1).clamp(1, PERIOD)
+    end
+
+    def storage_url_key(blob, variant, slot)
+      token = blob.respond_to?(:key) ? blob.key.presence : nil
+      ["recording_studio_attachable", "preview", token || identity(blob), variant.to_s, slot]
+    end
+    private_class_method :image_blob_for, :stored_blob?, :identity, :version_token, :original_blob, :detached?, :created_at,
+                         :url_bucket, :storage_url_key
   end
 end

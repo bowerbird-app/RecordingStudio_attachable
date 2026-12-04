@@ -111,9 +111,51 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
 
     assert_response :redirect
     assert_private_day_cache
-    assert_operator queries.length, :<=, 16
+    assert_operator queries.length, :<=, 9
+    assert_equal 1, queries.count { |sql| sql.include?("SELECT recording.*, 0 AS depth") }
     id_lookups = queries.count { |sql| sql.match?(/FROM "recording_studio_recordings" WHERE "recording_studio_recordings"\."id" = /) }
-    assert_operator id_lookups, :<=, 4
+    assert_operator id_lookups, :<=, 2
+  end
+
+  test "a press kit shaped ready preview stays in single digit queries" do
+    parent = nest_pages(4)
+    recording = attach_png("photo.png")
+    recording.update_columns(parent_recording_id: parent.id, root_recording_id: @root.id)
+    recording.recordable.preview_target_named(:square_large).processed
+    register_kit_audience!
+
+    queries = nil
+    existence = nil
+    with_press_kit_preview do
+      count_storage_existence(recording) do |calls|
+        queries = capture_queries { get preview_path(recording) }
+        existence = calls
+      end
+    end
+
+    assert_empty existence
+    assert_response :redirect
+    assert_public_day_cache
+    assert_operator queries.length, :<=, 9, queries.join("\n---\n")
+    assert_equal 1, queries.count { |sql| sql.include?("SELECT recording.*, 0 AS depth") }
+    assert_equal 1, queries.count { |sql| sql.include?("attachment__id") }
+    assert queries.any? { |sql| sql.include?("recording_studio_access_rules") || sql.include?("recordable_type") }
+    refute queries.any? { |sql| sql.include?("id\" IN") && sql.include?("WITH RECURSIVE") }
+  end
+
+  test "a press kit shaped preview still denies a viewer the authorizer rejects" do
+    parent = nest_pages(4)
+    Page.where(title: "Level 1").update_all(title: "Draft")
+    recording = attach_png("photo.png")
+    recording.update_columns(parent_recording_id: parent.id, root_recording_id: @root.id)
+    recording.recordable.preview_target_named(:square_large).processed
+
+    with_press_kit_preview do
+      get preview_path(recording), headers: { "If-None-Match" => 'W/"another-viewer"' }
+    end
+
+    assert_not_equal 304, response.status
+    assert_no_match(%r{/rails/active_storage/}, response.location.to_s)
   end
 
   test "a ready redirect does not ask storage if the variant exists" do
@@ -468,6 +510,61 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
       end
     end
   end
+
+  def with_press_kit_preview
+    already_trashed = defined?(::RecordingStudioTrashable)
+    Object.const_set(:RecordingStudioTrashable, Module.new) unless already_trashed
+    previous = RecordingStudioAttachable.configuration.authorize_with
+    RecordingStudioAttachable.configuration.authorize_with = press_kit_authorizer
+    yield
+  ensure
+    RecordingStudioAttachable.configuration.authorize_with = previous if defined?(previous)
+    Object.send(:remove_const, :RecordingStudioTrashable) unless already_trashed
+  end
+
+  def press_kit_authorizer
+    lambda do |action:, actor:, recording:, role:|
+      next false unless %i[view download].include?(action.to_sym)
+
+      kit = press_kit_recording(recording)
+      next false if kit.blank? || kit.trashed_at.present?
+      next false unless page_child?(kit, "Page")
+      next false if page_child?(kit, "RecordingStudioEmbargo::Embargo")
+
+      RecordingStudioAccessible.authorized_action?(actor: actor, action: KIT_AUDIENCE, recording: kit)
+    end
+  end
+
+  def press_kit_recording(recording)
+    current = recording
+    6.times do
+      return if current.blank?
+      return current if current.recordable.is_a?(Page) && current.recordable.title == "Level 1"
+
+      current = current.parent_recording
+    end
+  end
+
+  def page_child?(recording, recordable_type)
+    RecordingStudio::Recording.unscoped.where(
+      parent_recording_id: recording.id,
+      recordable_type: recordable_type
+    ).exists?
+  end
+
+  def register_kit_audience!
+    return if RecordingStudioAccessible.configuration.action_audiences.configured?(KIT_AUDIENCE)
+
+    RecordingStudioAccessible.configuration.action_audiences[KIT_AUDIENCE] = {
+      allowed: %i[public signed_in granted],
+      default: :public,
+      granted_roles: %i[view download edit admin],
+      granted_override: false,
+      manage_role: :edit
+    }
+  end
+
+  KIT_AUDIENCE = :"attachable.preview_host_shape"
 
   def nest_pages(depth)
     pages = Array.new(depth) do |index|

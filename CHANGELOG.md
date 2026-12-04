@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.13] - 2026-12-04
+
+### Changed
+
+- A ready preview loads the parent chain in one query and the stored variant in one query. The extra ancestor lookup added in 0.40.12 is gone. Authorization for that viewer still runs before a 304 or a redirect. `Cache-Control`, the ETag, and the stable `Location` are unchanged.
+
+### Upgrade Notes
+
+- Bump to 0.40.13. Previous is 0.40.12. No migration. No new environment variable.
+- Publish state, embargo, and audience checks still run in those gems on each request. This gem does not cache authorization across requests.
+
 ## [0.40.12] - 2026-12-04
 
 ### Changed
@@ -1230,7 +1241,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.12...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.13...HEAD
+[0.40.13]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.12...v0.40.13
 [0.40.12]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.11...v0.40.12
 [0.40.11]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.10...v0.40.11
 [0.40.10]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.9...v0.40.10

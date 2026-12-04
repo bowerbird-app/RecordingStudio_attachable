@@ -123,6 +123,13 @@ class AttachmentMcpTest < ActionDispatch::IntegrationTest
     refute by_name.key?("capability_action")
     refute by_name.key?("attachments-storage_used")
 
+    listed_names = tools.map { |tool| tool.fetch("name") }
+    create_upload_names = listed_names.select { |name| name.end_with?("_create_upload") }
+    assert_equal ["workspace_create_upload"], create_upload_names
+    refute_includes listed_names, "identity_create_upload"
+    types = RecordingStudio.configuration.enabled_recordable_types_for(:attachable).map(&:to_s)
+    refute(types.any? { |type| type.demodulize == "Identity" }, types.inspect)
+
     upload = by_name.fetch("workspace_create_upload")
     attach = by_name.fetch("workspace_attach")
     import = by_name.fetch("workspace_import_attachment")

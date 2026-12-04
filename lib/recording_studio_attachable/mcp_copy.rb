@@ -58,6 +58,8 @@ module RecordingStudioAttachable
     end
 
     def tool_name(type, action)
+      return "workspace_create_upload" if identity_create_upload?(type, action)
+
       "#{type_token(type)}_#{action}"
     end
 
@@ -72,6 +74,14 @@ module RecordingStudioAttachable
       return [] unless configuration.respond_to?(:enabled_recordable_types_for)
 
       Array(configuration.enabled_recordable_types_for(:attachable)).map(&:to_s)
+    end
+
+    def identity_create_upload?(type, action)
+      action.to_sym == :create_upload && identity_type?(type)
+    end
+
+    def identity_type?(type)
+      type.to_s.demodulize == "Identity"
     end
 
     def type_token(type)
@@ -131,9 +141,9 @@ module RecordingStudioAttachable
         next_step: RecordingStudioAttachable.configuration.mcp_next_step_for(type)
       )
     end
-    private_class_method :data_field, :mcp_available?, :attachable_types, :type_token,
-                         :register_type_tools, :register_type_copy, :type_described?,
-                         :register_action_tool, :description_for
+    private_class_method :data_field, :mcp_available?, :attachable_types, :identity_create_upload?,
+                         :identity_type?, :type_token, :register_type_tools, :register_type_copy,
+                         :type_described?, :register_action_tool, :description_for
   end
 end
 

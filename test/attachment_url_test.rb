@@ -122,6 +122,24 @@ module RecordingStudioAttachable
       end
     end
 
+    def test_rails_preview_url_changes_when_the_blob_checksum_changes
+      @configuration.direct_url_host = "images.featuredin.press"
+      attachment = build_variable_image_attachment(original_key: "original-key", variant_key: "variant-key")
+      checksums = ["first-checksum"]
+      attachment.file.blob.define_singleton_method(:checksum) { checksums.first }
+
+      first = attachment.url_for_variant(:med, rails_url: "/attachments/1/preview/med")
+      checksums[0] = "second-checksum"
+      second = attachment.url_for_variant(:med, rails_url: "/attachments/1/preview/med")
+
+      assert_equal "/attachments/1/preview/med?v=first-checksum", first
+      assert_equal "/attachments/1/preview/med?v=second-checksum", second
+      assert_equal(
+        "https://images.featuredin.press/variant-key",
+        attachment.url_for_variant(:med, mode: :direct, rails_url: "/attachments/1/preview/med")
+      )
+    end
+
     def test_non_image_attachments_do_not_enqueue_preprocessing
       attachment = build_attachment(image: false, attached: true, variable: false, original_key: "pdf-key")
       called = false

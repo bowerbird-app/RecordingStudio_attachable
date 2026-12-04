@@ -107,7 +107,7 @@ class ImageLimitsTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_jobs only: RecordingStudioAttachable::PreprocessVariantsJob do
       url = recording.recordable.url_for_variant(:large, rails_url: "/preview/large")
     end
-    assert_equal "/preview/large", url
+    assert_equal "/preview/large?v=#{CGI.escape(recording.recordable.file.blob.checksum)}", url
     assert_no_match(%r{images\.example\.test}, url)
   end
 

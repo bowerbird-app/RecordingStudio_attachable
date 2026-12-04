@@ -79,8 +79,9 @@ module RecordingStudioAttachable
     end
 
     def preview
-      @attachment_recording = find_attachment_recording
-      authorize_attachment_owner_action!(:view, @attachment_recording)
+      @attachment_recording = PreviewRecording.load(params[:id])
+      @preview_public = permit_preview!(@attachment_recording)
+      PreviewRecording.preload_stored_variant!(@attachment_recording)
 
       attachment = @attachment_recording.recordable
       blob = stored_variant_blob(attachment)
@@ -127,10 +128,24 @@ module RecordingStudioAttachable
       fresh_when(
         strong_etag: PreviewCache.validator(blob, signed_url: signed_url),
         last_modified: PreviewCache.last_modified(blob, signed_url: signed_url),
-        public: PreviewCache.publicly_visible?(@attachment_recording),
+        public: preview_public?,
         cache_control: { max_age: PreviewCache::PERIOD }
       )
       performed?
+    end
+
+    def permit_preview!(recording)
+      RecordingStudioAttachable::Authorization.authorize_preview!(
+        recording: recording,
+        actor: current_attachable_actor,
+        capability_options: capability_options_for(recording)
+      ).public_cache
+    end
+
+    def preview_public?
+      return @preview_public if defined?(@preview_public)
+
+      @preview_public = PreviewCache.publicly_visible?(@attachment_recording)
     end
 
     def stored_variant_blob(attachment)
@@ -163,7 +178,12 @@ module RecordingStudioAttachable
       return unless original.respond_to?(:variant)
 
       digest = original.variant(transformations).variation.digest
-      original.variant_records.find_by(variation_digest: digest)
+      records = original.variant_records
+      if records.respond_to?(:loaded?) && records.loaded?
+        records.find { |record| record.variation_digest == digest }
+      else
+        records.find_by(variation_digest: digest)
+      end
     end
 
     def ready_stored_blob(image)
@@ -171,7 +191,6 @@ module RecordingStudioAttachable
 
       stored = image.blob
       return if stored.blank?
-      return unless stored.service.exist?(stored.key)
 
       stored
     end

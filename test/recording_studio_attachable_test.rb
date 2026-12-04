@@ -4,13 +4,21 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.40.11", RecordingStudioAttachable::VERSION
+    assert_equal "0.40.12", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_ruby = File.read(File.expand_path("../.ruby-version", __dir__))
     dummy_ruby = File.read(File.expand_path("dummy/.ruby-version", __dir__))
 
+    assert_includes changelog, "## [0.40.12]"
+    assert changelog.index("## [0.40.12]") < changelog.index("## [0.40.11]")
+    assert_includes changelog, "compare/v0.40.11...v0.40.12"
+    notes_0412 = changelog[changelog.index("## [0.40.12]")...changelog.index("## [0.40.11]")]
+    assert_includes notes_0412, "variant record"
+    assert_includes notes_0412, "304"
+    assert_includes notes_0412, "Bump to 0.40.12. Previous is 0.40.11. No migration."
+    assert_includes notes_0412, "No new environment variable."
     assert_includes changelog, "## [0.40.11]"
     assert changelog.index("## [0.40.11]") < changelog.index("## [0.40.10]")
     assert_includes changelog, "compare/v0.40.10...v0.40.11"

@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - No host change is required. A ready preview is still a redirect, and it still does not download the stored file.
 - Pages that build preview URLs with `url_for_variant`, `authorized_attachment_preview_path`, or `attachment_preview_url` get `?v=` and bust the browser cache when the file changes. Presskits does this in `DirectImages.variant_url_for`. A host that concatenates `attachment_preview_file_path` itself does not get `?v=`; those URLs can stay stale for up to 24 hours.
 - `url_mode :direct` still serves the blob key from storage. This cache applies to the Rails preview response, including the rails fallback while a direct variant is not ready.
-- The dummy app now requires `image_processing` 2.0.3 or newer (`GHSA-jm85-wxjw-3vv5`, `GHSA-v99p-m5vm-fqqc`) and keeps `ruby-vips`. This gem does not depend on `image_processing`. A host that bundles `image_processing` 1.x for Active Storage variants should move to 2.0.3 or newer.
+- The dummy app now requires `image_processing` 2.0.3 or newer (`GHSA-jm85-wxjw-3vv5`, `GHSA-v99p-m5vm-fqqc`) and lists `ruby-vips` itself with `require: false`. Active Storage loads it when a variant is built. This gem does not depend on `image_processing`. A host that bundles `image_processing` 1.x for Active Storage variants should move to 2.0.3 or newer.
 
 ## [0.40.9] - 2026-12-03
 

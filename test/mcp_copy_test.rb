@@ -23,6 +23,29 @@ class McpCopyTest < Minitest::Test
     RecordingStudioAttachable::McpCopy.register!
   end
 
+  def test_identity_create_upload_mcp_name_is_workspace_create_upload
+    %w[Identity RecordingStudioIdentity::Identity].each do |type|
+      assert_equal "workspace_create_upload", RecordingStudioAttachable::McpCopy.tool_name(type, :create_upload)
+      assert_equal "workspace_create_upload", RecordingStudioAttachable::McpCopy.tool_name(type, "create_upload")
+      refute_equal "identity_create_upload", RecordingStudioAttachable::McpCopy.tool_name(type, :create_upload)
+    end
+    return unless defined?(::RecordingStudioMcp) && ::RecordingStudioMcp.respond_to?(:tool_name)
+
+    assert_equal "workspace_create_upload", RecordingStudioAttachable::McpCopy.tool_name("Workspace", :create_upload)
+    assert_equal "page_create_upload", RecordingStudioAttachable::McpCopy.tool_name("Page", :create_upload)
+    %w[Identity RecordingStudioIdentity::Identity].each do |type|
+      assert_equal "identity_attach", RecordingStudioAttachable::McpCopy.tool_name(type, :attach)
+      assert_equal "identity_import_attachment", RecordingStudioAttachable::McpCopy.tool_name(type, :import_attachment)
+      names = RecordingStudioAttachable::McpCopy::ACTIONS.to_h { |action| [action, RecordingStudioAttachable::McpCopy.tool_name(type, action)] }
+      text = RecordingStudioAttachable::McpCopy::Text.for(:create_upload, names: names, limits: "Limits.")
+      assert_includes text, "workspace_create_upload"
+      refute_includes text, "identity_create_upload"
+      assert_includes text, "then call attach."
+    end
+    assert_equal "workspace_attach", RecordingStudioAttachable::McpCopy.tool_name("Workspace", :attach)
+    assert_equal "workspace_import_attachment", RecordingStudioAttachable::McpCopy.tool_name("Workspace", :import_attachment)
+  end
+
   def test_upload_text_tells_a_client_that_cannot_put_to_send_url_or_data
     text = RecordingStudioAttachable::McpCopy::Text.for(
       :create_upload,

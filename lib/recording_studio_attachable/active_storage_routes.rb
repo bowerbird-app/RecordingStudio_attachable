@@ -64,8 +64,7 @@ module RecordingStudioAttachable
       end
 
       def signed_redirect(helpers, model, options)
-        expires_in = options.delete(:expires_in) { ActiveStorage.urls_expire_in }
-        expires_at = options.delete(:expires_at)
+        expires_in, expires_at = redirect_expiry(options)
         source = model.respond_to?(:signed_id) ? model : model.blob
         signed_id = source.signed_id(expires_in: expires_in, expires_at: expires_at)
         if model.respond_to?(:signed_id)
@@ -76,6 +75,13 @@ module RecordingStudioAttachable
       end
 
       private
+
+      def redirect_expiry(options)
+        expires_in = options.delete(:expires_in)
+        expires_at = options.delete(:expires_at)
+        expires_at = PreviewCache.signature_expires_at if expires_in.nil? && expires_at.nil?
+        [expires_in, expires_at]
+      end
 
       def draw_http(mapper, definitions)
         mapper.instance_exec(definitions) do |routes|

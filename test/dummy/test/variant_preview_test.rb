@@ -304,43 +304,58 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     recording = attach_png("photo.png")
     recording.recordable.preview_target_named(:square_large).processed
     service = recording.recordable.file.blob.service
-    previous_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    assert_equal "ActiveStorage::Service::DiskService", service.class.name
     first = nil
 
     travel_to Time.utc(2026, 6, 15, 12, 0, 0) do
       downloads = []
       guard_service(service, downloads) do
-        count_storage_urls(service) do |url_calls|
-          get preview_path(recording)
-          assert_response :redirect
-          assert_private_day_cache
-          first = response.location
-          assert first.present?
-          assert_no_match(%r{/preview/}, first)
-
-          travel 2.minutes
-          get preview_path(recording)
-          assert_response :redirect
-          assert_equal first, response.location
-          assert_private_day_cache
-          assert_empty downloads
-          assert_equal 1, url_calls.size
-        end
-      end
-    end
-
-    travel_to Time.utc(2026, 6, 16, 12, 0, 0) do
-      count_storage_urls(service) do |url_calls|
         get preview_path(recording)
         assert_response :redirect
         assert_private_day_cache
-        assert_not_equal first, response.location
-        assert_equal 1, url_calls.size
+        first = response.location
+        assert_match(%r{/rails/active_storage/disk/}, first)
+
+        travel 2.minutes
+        get preview_path(recording)
+        assert_response :redirect
+        assert_equal first, response.location
+        assert_private_day_cache
+        assert_empty downloads
       end
+
+      follow_redirect!
+      assert_response :success
     end
-  ensure
-    Rails.cache = previous_cache if previous_cache
+
+    travel_to Time.utc(2026, 6, 16, 12, 0, 0) do
+      get preview_path(recording)
+      assert_response :redirect
+      assert_private_day_cache
+      assert_not_equal first, response.location
+    end
+  end
+
+  test "a disk preview issued near the end of the utc day still opens a day later" do
+    recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
+    location = nil
+
+    travel_to Time.utc(2026, 6, 15, 23, 40, 0) do
+      get preview_path(recording)
+      assert_response :redirect
+      location = response.location
+    end
+
+    travel_to Time.utc(2026, 6, 16, 23, 40, 0) do
+      get location
+      assert_response :success
+    end
+
+    travel_to Time.utc(2026, 6, 17, 0, 1, 0) do
+      get location
+      assert_response :not_found
+    end
   end
 
   test "a stored square is a private day cache and revalidates with 304" do
@@ -449,22 +464,6 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     true
   rescue LoadError, Vips::Error
     false
-  end
-
-  def count_storage_urls(service)
-    calls = []
-    original = service.method(:url)
-    service.define_singleton_method(:url) do |*args, **kwargs, &block|
-      calls << :url
-      original.call(*args, **kwargs, &block)
-    end
-    yield calls
-  ensure
-    if original
-      service.define_singleton_method(:url) do |*args, **kwargs, &block|
-        original.call(*args, **kwargs, &block)
-      end
-    end
   end
 
   def guard_service(service, calls)

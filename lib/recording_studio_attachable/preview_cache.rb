@@ -1,30 +1,41 @@
 # frozen_string_literal: true
 
 require "cgi"
+require "active_support/core_ext/numeric/time"
 
 module RecordingStudioAttachable
-  # Browser cache for attachment previews.
+  # Browser cache for attachment previews and original files.
   #
-  # A ready variant stays a redirect to storage, so the preview action does not
-  # download the file. The redirect is cacheable for one day, and the signed
-  # storage URL stays valid through that day. The validator changes when the
-  # day window changes, so a 304 cannot keep a signed URL after it expires.
+  # A ready variant stays a redirect to storage. The signed storage URL is the
+  # same for the whole UTC day, so the browser can reuse it. The signature is
+  # dated at the start of that day and expires 48 hours later, which keeps it
+  # valid for at least 24 hours after it is issued. S3 (including R2) takes
+  # that date as the presigner time. Disk gets a signed token with the same
+  # absolute expiry. Nothing is stored in Rails.cache.
   #
-  # The signed URL itself is memoized for that UTC day so the redirect Location
-  # does not change on every request. The cache entry ends before the signature.
-  # A signature shorter than a day uses a shorter window.
+  # The redirect is cacheable for one day. The validator changes when the UTC
+  # day changes, so a 304 cannot keep a signed URL after that window.
   module PreviewCache
     PERIOD = 86_400
+    SIGNATURE_LIFETIME = 48.hours
 
     module_function
 
-    def stable_url(blob, variant:)
-      now = Time.now
-      lifetime = signed_url_lifetime(now)
-      bucket = url_bucket(lifetime)
-      slot = now.to_i / bucket
-      expires_in = [((slot + 1) * bucket) - now.to_i, 1].max
-      Rails.cache.fetch(storage_url_key(blob, variant, slot), expires_in: expires_in) { yield lifetime }
+    def stable_url(blob, cache_control:)
+      StorageUrl.for(blob, cache_control: cache_control)
+    end
+
+    def storage_cache_control(public_cache)
+      visibility = public_cache ? "public" : "private"
+      "#{visibility}, max-age=#{PERIOD}"
+    end
+
+    def utc_day_start(now = Time.now)
+      now.getutc.beginning_of_day
+    end
+
+    def signature_expires_at(now = Time.now)
+      utc_day_start(now) + SIGNATURE_LIFETIME
     end
 
     def publicly_visible?(recording)
@@ -52,11 +63,6 @@ module RecordingStudioAttachable
 
       window_start = Time.at((Time.now.to_i / PERIOD) * PERIOD).utc
       [created, window_start].compact.max
-    end
-
-    def signed_url_lifetime(now = Time.now)
-      window_end = ((now.to_i / PERIOD) * PERIOD) + PERIOD
-      window_end + PERIOD - now.to_i
     end
 
     def versioned_url(url, attachment)
@@ -133,16 +139,6 @@ module RecordingStudioAttachable
       value = blob.created_at
       value if value.respond_to?(:httpdate)
     end
-
-    def url_bucket(lifetime)
-      (lifetime.to_i - 1).clamp(1, PERIOD)
-    end
-
-    def storage_url_key(blob, variant, slot)
-      token = blob.respond_to?(:key) ? blob.key.presence : nil
-      ["recording_studio_attachable", "preview", token || identity(blob), variant.to_s, slot]
-    end
-    private_class_method :image_blob_for, :stored_blob?, :identity, :version_token, :original_blob, :detached?, :created_at,
-                         :url_bucket, :storage_url_key
+    private_class_method :image_blob_for, :stored_blob?, :identity, :version_token, :original_blob, :detached?, :created_at
   end
 end

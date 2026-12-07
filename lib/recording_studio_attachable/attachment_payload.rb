@@ -8,21 +8,44 @@ module RecordingStudioAttachable
 
     def build(recording, actor:, url_mode: nil, rails_url: nil)
       attachment = recording.recordable
-      urls = { file: file_url(recording, attachment, actor: actor, url_mode: url_mode, rails_url: rails_url) }
-      absolute = absolute_file_url(recording, actor: actor, url_mode: url_mode, rails_url: rails_url)
-      urls[:file_url] = absolute if absolute.present?
       {
         id: recording.id,
         kind: attachment.attachment_kind,
         name: attachment.name,
-        urls: urls
+        urls: urls_for(recording, attachment, actor: actor, url_mode: url_mode, rails_url: rails_url)
       }
+    end
+
+    def urls_for(recording, attachment, actor:, url_mode:, rails_url:)
+      urls = { file: file_url(recording, attachment, actor: actor, url_mode: url_mode, rails_url: rails_url) }
+      absolute = absolute_file_url(recording, actor: actor, url_mode: url_mode, rails_url: rails_url)
+      urls[:file_url] = absolute if absolute.present?
+      signed = signed_file_url(recording, attachment, actor: actor)
+      urls[:signed_file_url] = signed if signed.present?
+      urls
     end
 
     def file_url(recording, attachment, actor:, url_mode:, rails_url:)
       return unless Authorization.allowed?(action: :view, actor: actor, recording: recording)
 
       attachment.original_url(mode: url_mode, rails_url: rails_path(recording, rails_url))
+    end
+
+    def signed_file_url(recording, attachment, actor:)
+      return unless Authorization.allowed?(action: :view, actor: actor, recording: recording)
+
+      blob = PreviewCache.blob_for(attachment.file) if attachment.respond_to?(:file)
+      return if blob.blank?
+
+      ensure_storage_url_options
+      StorageUrl.for(blob)
+    end
+
+    def ensure_storage_url_options
+      return unless defined?(ActiveStorage::Current)
+      return if ActiveStorage::Current.url_options.present? || inherited_url_options[:host].blank?
+
+      ActiveStorage::Current.url_options = inherited_url_options
     end
 
     def absolute_file_url(recording, actor:, url_mode:, rails_url:)

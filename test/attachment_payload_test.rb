@@ -3,7 +3,12 @@
 require "test_helper"
 
 class AttachmentPayloadTest < Minitest::Test
-  FakeAttachment = Struct.new(:attachment_kind, :name, :url, keyword_init: true) do
+  FakeFile = Struct.new(:blob, keyword_init: true) do
+    def attached?
+      blob.present?
+    end
+  end
+  FakeAttachment = Struct.new(:attachment_kind, :name, :url, :file, keyword_init: true) do
     def original_url(mode: nil, rails_url: nil)
       raise RecordingStudioAttachable::ConfigurationError, RecordingStudioAttachable::DirectUrl.missing_host_message if url == :missing
 
@@ -55,15 +60,33 @@ class AttachmentPayloadTest < Minitest::Test
   end
 
   def test_unauthorized_viewer_receives_no_file_url
-    attachment = FakeAttachment.new(attachment_kind: "image", name: "Cover", url: :missing)
+    attachment = FakeAttachment.new(attachment_kind: "image", name: "Cover", url: :missing, file: FakeFile.new(blob: Object.new))
     recording = FakeRecording.new(id: "rec-9", recordable: attachment)
 
-    payload = RecordingStudioAttachable::Authorization.stub(:allowed?, false) do
-      RecordingStudioAttachable.attachment_payload(recording, actor: :stranger, url_mode: :direct)
+    payload = RecordingStudioAttachable::StorageUrl.stub(:for, ->(*) { flunk "signed URL must not be built" }) do
+      RecordingStudioAttachable::Authorization.stub(:allowed?, false) do
+        RecordingStudioAttachable.attachment_payload(recording, actor: :stranger, url_mode: :direct)
+      end
     end
 
     assert_nil payload.dig(:urls, :file)
+    refute payload[:urls].key?(:signed_file_url)
     assert_equal "Cover", payload[:name]
+  end
+
+  def test_authorized_viewer_receives_a_signed_file_url
+    blob = Object.new
+    signed = "https://storage.example.test/disk/signed-original"
+
+    payload = RecordingStudioAttachable::StorageUrl.stub(:for, lambda { |given|
+      assert_same blob, given
+      signed
+    }) do
+      payload_for(actor_allowed: true, rails_url: "/attachments/9/file", file: FakeFile.new(blob: blob))
+    end
+
+    assert_equal signed, payload.dig(:urls, :signed_file_url)
+    assert_equal "/attachments/9/file", payload.dig(:urls, :file)
   end
 
   def test_direct_mode_returns_the_host_url_and_raises_without_a_host
@@ -81,8 +104,8 @@ class AttachmentPayloadTest < Minitest::Test
 
   private
 
-  def payload_for(actor_allowed:, rails_url:, url: nil, url_mode: nil)
-    attachment = FakeAttachment.new(attachment_kind: "image", name: "Cover", url: url)
+  def payload_for(actor_allowed:, rails_url:, url: nil, url_mode: nil, file: nil)
+    attachment = FakeAttachment.new(attachment_kind: "image", name: "Cover", url: url, file: file)
     recording = FakeRecording.new(id: "rec-9", recordable: attachment)
     RecordingStudioAttachable::Authorization.stub(:allowed?, actor_allowed) do
       RecordingStudioAttachable.attachment_payload(recording, actor: :viewer, url_mode: url_mode, rails_url: rails_url)

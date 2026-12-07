@@ -97,6 +97,14 @@ class Page < ApplicationRecord
 end
 ```
 
+`recording.attachments`, `recording.images`, and `recording.files` list those children. They preload each attachment, its file, and the blob. Pass `include_files: false` when the caller only reads `name` and `original_filename` (both columns on the attachment). The file and blob stay unloaded. The default is `true`, so existing lists still preload the file.
+
+```ruby
+parent_recording.images(per_page: 24, include_files: false)
+```
+
+`RecordingStudioAttachable::Queries::ForRecording` takes the same keyword on the paged list (`call`) and on `unpaged`.
+
 ### 4. Mount the engine
 
 The install generator adds the mount for you. The default mount path is:

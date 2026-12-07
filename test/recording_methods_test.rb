@@ -14,6 +14,35 @@ require_relative "../app/services/recording_studio_attachable/services/remove_at
 require_relative "../app/services/recording_studio_attachable/services/restore_attachment"
 
 class RecordingMethodsTest < Minitest::Test
+  class IncludesRelation
+    attr_reader :includes_value
+
+    def where(*_args, **_kwargs)
+      self
+    end
+
+    def count
+      1
+    end
+
+    def order(**_kwargs)
+      self
+    end
+
+    def limit(*)
+      self
+    end
+
+    def offset(*)
+      self
+    end
+
+    def includes(value)
+      @includes_value = value
+      self
+    end
+  end
+
   class FakeRecording
     include RecordingStudio::Capabilities::Attachable::RecordingMethods
 
@@ -101,7 +130,8 @@ class RecordingMethodsTest < Minitest::Test
         include_trashed: true,
         search: "photo",
         page: 2,
-        per_page: 4
+        per_page: 4,
+        include_files: true
       },
       calls.first
     )
@@ -112,10 +142,34 @@ class RecordingMethodsTest < Minitest::Test
         include_trashed: false,
         search: "notes",
         page: 1,
-        per_page: 8
+        per_page: 8,
+        include_files: true
       },
       calls.last
     )
+  end
+
+  def test_images_files_and_attachments_forward_include_files_on_paged_and_unpaged_queries
+    %i[attachments images files].each do |method_name|
+      [true, false].each do |include_files|
+        paged = IncludesRelation.new
+        parent = recording_with_relation(paged)
+        parent.public_send(method_name, per_page: 24, include_files: include_files)
+
+        assert_equal recordable_includes_for(include_files), paged.includes_value, "#{method_name} paged include_files=#{include_files}"
+
+        unpaged = IncludesRelation.new
+        query_parent = recording_with_relation(unpaged)
+        RecordingStudioAttachable::Queries::ForRecording.new(
+          recording: query_parent,
+          per_page: 24,
+          include_files: include_files,
+          kind: ({ images: :images, files: :files }[method_name])
+        ).unpaged
+
+        assert_equal recordable_includes_for(include_files), unpaged.includes_value, "#{method_name} unpaged include_files=#{include_files}"
+      end
+    end
   end
 
   def test_has_attachments_uses_relation_existence_check
@@ -356,5 +410,20 @@ class RecordingMethodsTest < Minitest::Test
 
     fake_query.verify
     assert_equal [[[:attachable], { for_type: nil }]], recording.capability_assertions
+  end
+
+  private
+
+  def recording_with_relation(relation)
+    recording = FakeRecording.new
+    recording.define_singleton_method(:id) { "parent-1" }
+    recording.define_singleton_method(:recordings_query) { |**| relation }
+    recording
+  end
+
+  def recordable_includes_for(include_files)
+    return { recordable: [{ file_attachment: :blob }] } if include_files
+
+    :recordable
   end
 end

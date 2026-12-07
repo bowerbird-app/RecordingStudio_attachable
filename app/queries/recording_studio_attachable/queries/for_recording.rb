@@ -61,11 +61,11 @@ module RecordingStudioAttachable
           .order(created_at: :desc, id: :desc)
           .limit(per_page)
           .offset((current_page - 1) * per_page)
-          .includes(recordable: [{ file_attachment: :blob }])
+          .includes(recordable_includes)
       end
 
       def unpaged
-        base_relation.includes(recordable: [{ file_attachment: :blob }])
+        base_relation.includes(recordable_includes)
       end
 
       def total_pages
@@ -84,12 +84,13 @@ module RecordingStudioAttachable
 
       private
 
-      attr_reader :recording, :scope, :kind, :include_trashed
+      attr_reader :recording, :scope, :kind, :include_trashed, :include_files
 
       def assign_filters(options)
         @scope = self.class.normalize_scope(options[:scope])
         @kind = self.class.normalize_kind(options[:kind])
         @include_trashed = options.fetch(:include_trashed, false)
+        @include_files = options.fetch(:include_files, true)
         @search = self.class.normalize_search(options[:search])
       end
 
@@ -113,6 +114,8 @@ module RecordingStudioAttachable
       def direct_scope?
         scope != :subtree
       end
+
+      def recordable_includes = (include_files ? { recordable: [{ file_attachment: :blob }] } : :recordable)
 
       def recordable_filters
         kind_value = KIND_FILTERS.fetch(kind, nil)

@@ -18,18 +18,18 @@ module RecordingStudio
           ).call
         end
 
-        def images(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil)
+        def images(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil, include_files: true) # rubocop:disable Metrics/ParameterLists
           attachments(scope: scope, kind: :images, include_trashed: include_trashed, search: search, page: page,
-                      per_page: per_page)
+                      per_page: per_page, include_files: include_files)
         end
 
-        def files(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil)
+        def files(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil, include_files: true) # rubocop:disable Metrics/ParameterLists
           attachments(scope: scope, kind: :files, include_trashed: include_trashed, search: search, page: page,
-                      per_page: per_page)
+                      per_page: per_page, include_files: include_files)
         end
 
-        def has_attachments?(scope: nil, kind: nil, include_trashed: false)
-          attachments(scope: scope, kind: kind, include_trashed: include_trashed).exists?
+        def has_attachments?(scope: nil, kind: nil, include_trashed: false, include_files: true)
+          attachments(scope: scope, kind: kind, include_trashed: include_trashed, include_files: include_files).exists?
         end
 
         def record_attachment_upload(**options)

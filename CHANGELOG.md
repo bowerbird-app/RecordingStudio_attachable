@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-07
+
+### Changed
+
+- MCP `create_upload` copy tells the caller to pass the returned `signed_blob_id` to the tool that owns the record's image or file. It no longer says to call `attach` next. Identity `create_upload` (`workspace_create_upload`) names `workspace_set_image` as the example. OpenAPI `create_upload` summary and description use the same next step, without naming a tool that may be off that API.
+
+### Upgrade Notes
+
+- Bump to 0.41.1. Previous is 0.41.0. No migration. No new environment variable.
+- MCP and OpenAPI clients that followed "then call attach" after `create_upload` should pass `signed_blob_id` to the image or file tool for that record. Identity uploads use `workspace_set_image`.
+
 ## [0.41.0] - 2026-12-04
 
 ### Changed
@@ -1252,7 +1263,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.1...HEAD
+[0.41.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...v0.41.1
 [0.41.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.13...v0.41.0
 [0.40.13]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.12...v0.40.13
 [0.40.12]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.11...v0.40.12

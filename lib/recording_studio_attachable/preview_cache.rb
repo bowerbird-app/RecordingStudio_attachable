@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "cgi"
-require "active_support/core_ext/numeric/time"
 
 module RecordingStudioAttachable
   # Browser cache for attachment previews and original files.
@@ -17,25 +16,11 @@ module RecordingStudioAttachable
   # day changes, so a 304 cannot keep a signed URL after that window.
   module PreviewCache
     PERIOD = 86_400
-    SIGNATURE_LIFETIME = 48.hours
 
     module_function
 
-    def stable_url(blob, cache_control:)
-      StorageUrl.for(blob, cache_control: cache_control)
-    end
-
-    def storage_cache_control(public_cache)
-      visibility = public_cache ? "public" : "private"
-      "#{visibility}, max-age=#{PERIOD}"
-    end
-
-    def utc_day_start(now = Time.now)
-      now.getutc.beginning_of_day
-    end
-
-    def signature_expires_at(now = Time.now)
-      utc_day_start(now) + SIGNATURE_LIFETIME
+    def stable_url(blob)
+      StorageUrl.for(blob)
     end
 
     def publicly_visible?(recording)

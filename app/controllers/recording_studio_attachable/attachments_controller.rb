@@ -120,7 +120,7 @@ module RecordingStudioAttachable
 
     def ready_variant_storage_url(blob)
       ActiveStorage::Current.url_options = { protocol: request.protocol, host: request.host, port: request.port }
-      PreviewCache.stable_url(blob, cache_control: PreviewCache.storage_cache_control(preview_public?))
+      PreviewCache.stable_url(blob)
     end
 
     def file_fresh?

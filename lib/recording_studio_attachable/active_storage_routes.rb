@@ -79,7 +79,7 @@ module RecordingStudioAttachable
       def redirect_expiry(options)
         expires_in = options.delete(:expires_in)
         expires_at = options.delete(:expires_at)
-        expires_at = PreviewCache.signature_expires_at if expires_in.nil? && expires_at.nil?
+        expires_at = UrlBucket.current.expires_at if expires_in.nil? && expires_at.nil?
         [expires_in, expires_at]
       end
 

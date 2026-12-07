@@ -19,22 +19,23 @@ class PreviewCacheTest < Minitest::Test
     first = nil
 
     travel_to Time.utc(2026, 6, 15, 3, 0, 0) do
-      first = RecordingStudioAttachable::PreviewCache.stable_url(blob, cache_control: "private, max-age=86400")
+      first = RecordingStudioAttachable::PreviewCache.stable_url(blob)
       travel 6.hours
-      second = RecordingStudioAttachable::PreviewCache.stable_url(blob, cache_control: "private, max-age=86400")
+      second = RecordingStudioAttachable::PreviewCache.stable_url(blob)
 
       assert_equal first, second
       assert_equal 2, @calls.size
       @calls.each do |options|
         assert_equal :inline, options[:disposition]
-        assert_equal RecordingStudioAttachable::PreviewCache::SIGNATURE_LIFETIME, options[:expires_in]
+        assert_equal 48.hours, options[:expires_in]
+        assert_equal Time.now.utc.beginning_of_day, options[:time]
         assert_equal Time.utc(2026, 6, 15), options[:time]
         assert_equal "private, max-age=86400", options[:response_cache_control]
       end
     end
 
     travel_to Time.utc(2026, 6, 16, 3, 0, 0) do
-      third = RecordingStudioAttachable::PreviewCache.stable_url(blob, cache_control: "private, max-age=86400")
+      third = RecordingStudioAttachable::PreviewCache.stable_url(blob)
       refute_equal first, third
       assert_equal Time.utc(2026, 6, 16), @calls.last[:time]
     end
@@ -44,14 +45,14 @@ class PreviewCacheTest < Minitest::Test
     blob = signing_blob(plain_service)
 
     travel_to Time.utc(2026, 6, 15, 12, 0, 0) do
-      RecordingStudioAttachable::PreviewCache.stable_url(blob, cache_control: "private, max-age=86400")
+      RecordingStudioAttachable::PreviewCache.stable_url(blob)
       travel 2.hours
-      RecordingStudioAttachable::PreviewCache.stable_url(blob, cache_control: "public, max-age=86400")
+      RecordingStudioAttachable::PreviewCache.stable_url(blob)
     end
 
     assert_equal 2, @calls.size
     @calls.each do |options|
-      assert_equal({ disposition: :inline, expires_in: RecordingStudioAttachable::PreviewCache::SIGNATURE_LIFETIME }, options)
+      assert_equal({ disposition: :inline, expires_in: 48.hours }, options)
     end
   end
 
@@ -60,7 +61,7 @@ class PreviewCacheTest < Minitest::Test
     service.define_singleton_method(:public?) { true }
     blob = signing_blob(service)
 
-    RecordingStudioAttachable::PreviewCache.stable_url(blob, cache_control: "public, max-age=86400")
+    RecordingStudioAttachable::PreviewCache.stable_url(blob)
 
     assert_equal [{ disposition: :inline }], @calls
   end
@@ -73,24 +74,26 @@ class PreviewCacheTest < Minitest::Test
     blob = signing_blob(mirror)
 
     travel_to Time.utc(2026, 6, 15, 1, 0, 0) do
-      RecordingStudioAttachable::PreviewCache.stable_url(blob, cache_control: "private, max-age=86400")
+      RecordingStudioAttachable::PreviewCache.stable_url(blob)
     end
 
     assert_equal Time.utc(2026, 6, 15), @calls.last[:time]
     assert_equal "private, max-age=86400", @calls.last[:response_cache_control]
   end
 
-  def test_signature_expires_at_is_forty_eight_hours_after_utc_midnight
+  def test_url_bucket_pins_the_shared_utc_day_window
     travel_to Time.utc(2026, 6, 15, 23, 59, 0) do
-      expires_at = RecordingStudioAttachable::PreviewCache.signature_expires_at
-      assert_equal Time.utc(2026, 6, 17), expires_at
-      assert_operator expires_at - Time.now, :>=, 24.hours
-    end
-  end
+      bucket = RecordingStudioAttachable::UrlBucket.current
+      bucket_start = Time.now.utc.beginning_of_day
 
-  def test_storage_cache_control_is_private_unless_the_preview_is_public
-    assert_equal "private, max-age=86400", RecordingStudioAttachable::PreviewCache.storage_cache_control(false)
-    assert_equal "public, max-age=86400", RecordingStudioAttachable::PreviewCache.storage_cache_control(true)
+      assert_equal bucket_start, bucket.bucket_start
+      assert_equal Time.utc(2026, 6, 15), bucket.bucket_start
+      assert_same bucket.bucket_start, bucket.presigner_time
+      assert_equal bucket_start + 48.hours, bucket.expires_at
+      assert_equal 48.hours, bucket.expires_in
+      assert_equal "private, max-age=86400", bucket.response_cache_control
+      assert_operator bucket.expires_at - Time.now, :>=, 24.hours
+    end
   end
 
   private

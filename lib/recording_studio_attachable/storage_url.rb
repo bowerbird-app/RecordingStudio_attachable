@@ -7,22 +7,22 @@ module RecordingStudioAttachable
     S3_SERVICE_NAME = "ActiveStorage::Service::S3Service"
     DISK_SERVICE_NAME = "ActiveStorage::Service::DiskService"
 
-    def self.for(blob, cache_control:)
-      new(blob, cache_control).call
+    def self.for(blob)
+      new(blob).call
     end
 
-    def initialize(blob, cache_control)
+    def initialize(blob)
       @blob = blob
-      @cache_control = cache_control
+      @bucket = UrlBucket.current
     end
 
     def call
       service = signing_service
       return @blob.url(disposition: :inline) if service.public?
       return s3_url if s3_service?(service)
-      return DiskStorageUrl.new(@blob, service).to_s if disk_service?(service)
+      return DiskStorageUrl.new(@blob, service, @bucket.expires_at).to_s if disk_service?(service)
 
-      @blob.url(disposition: :inline, expires_in: PreviewCache::SIGNATURE_LIFETIME)
+      @blob.url(disposition: :inline, expires_in: @bucket.expires_in)
     end
 
     private
@@ -34,13 +34,12 @@ module RecordingStudioAttachable
     end
 
     def s3_url
-      options = {
+      @blob.url(
         disposition: :inline,
-        expires_in: PreviewCache::SIGNATURE_LIFETIME,
-        time: PreviewCache.utc_day_start
-      }
-      options[:response_cache_control] = @cache_control if @cache_control.present?
-      @blob.url(**options)
+        expires_in: @bucket.expires_in,
+        time: @bucket.presigner_time,
+        response_cache_control: @bucket.response_cache_control
+      )
     end
 
     def s3_service?(service)
@@ -59,9 +58,10 @@ module RecordingStudioAttachable
   # Disk signs with expires_in measured from Time.now, so the token changes on
   # every request. The absolute expiry is what has to stay fixed for the day.
   class DiskStorageUrl
-    def initialize(blob, service)
+    def initialize(blob, service, expires_at)
       @blob = blob
       @service = service
+      @expires_at = expires_at
     end
 
     def to_s
@@ -72,7 +72,7 @@ module RecordingStudioAttachable
     private
 
     def token
-      ActiveStorage.verifier.generate(claims, expires_at: PreviewCache.signature_expires_at, purpose: :blob_key)
+      ActiveStorage.verifier.generate(claims, expires_at: @expires_at, purpose: :blob_key)
     end
 
     def claims

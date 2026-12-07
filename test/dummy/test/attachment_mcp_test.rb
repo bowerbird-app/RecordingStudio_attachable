@@ -153,6 +153,9 @@ class AttachmentMcpTest < ActionDispatch::IntegrationTest
     %w[id url name description].each { |key| assert import_props.key?(key), key }
     assert_includes upload.fetch("description"), "workspace_create_upload"
     assert_includes upload.fetch("description"), "UNREGISTERED_FILE_REFERENCE"
+    assert_includes upload.fetch("description"), RecordingStudioAttachable::McpCopy::Text::PASS_SIGNED_BLOB
+    refute_includes upload.fetch("description"), "then call attach"
+    refute_includes upload.fetch("description"), "workspace_set_image"
     assert_includes attach.fetch("description"), "workspace_create_upload"
     refute_match(/\bAccess\b/, upload.fetch("description"))
     [upload, attach, import].each do |tool|

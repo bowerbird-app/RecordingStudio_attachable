@@ -205,14 +205,17 @@ module RecordingStudioAttachable
           "On a file section it appears as a listed file. " \
           "On a parent that holds one attachment, the host's rules decide whether a new file " \
           "replaces the existing one or is refused."
-        CREATE_UPLOAD_SUMMARY = "Get a ticket to upload file bytes, then call attach. This does not attach the file."
+        CREATE_UPLOAD_SUMMARY =
+          "Get a ticket to upload file bytes. This does not attach the file. " \
+          "Pass signed_blob_id to the action that owns this record's image or file."
         CREATE_UPLOAD =
           "An attachment is an uploaded file linked to a record, such as a PDF, an image, or a document. " \
-          "Use create_upload to get a ticket for file bytes, then PUT those bytes and call attach. " \
+          "Use create_upload to get a ticket for file bytes, then PUT those bytes. " \
+          "Pass the returned signed_blob_id to the action that owns this record's image or file. " \
           "Use import_attachment when the file is already at a public web link and you want it attached in that call. " \
           "create_upload does not take url. " \
           "For a direct upload, call create_upload, PUT the bytes to upload.url with upload.headers, " \
-          "then call attach with signed_blob_id. " \
+          "then pass signed_blob_id to the action that owns this record's image or file. " \
           "When you cannot PUT the bytes, send file or data on create_upload. " \
           "For a file the user attached in ChatGPT, use file. " \
           "For clients that can send bytes, use data plus filename. " \
@@ -224,13 +227,13 @@ module RecordingStudioAttachable
           "This call adds nothing to the record. The parent record must already exist. " \
           "If the host app sets a storage limit, the file must fit in the space left. " \
           "Returns signed_blob_id, upload.url, upload.headers, and expires_at. " \
-          "signed_blob_id is the id the attach action accepts. upload.url is where you PUT the file bytes. " \
+          "signed_blob_id is the id the next image or file action accepts. upload.url is where you PUT the file bytes. " \
           "upload.headers are the headers for that PUT. " \
           "expires_at is the ISO 8601 time when the signed id stops working. " \
           "The signed id uses the attachable_upload purpose. " \
           "It expires after 5 minutes by default. " \
           "It is bound to this record and the caller that called create_upload. " \
-          "The attach action accepts it once, and only while the blob is still unattached. " \
+          "The signed_blob_id is accepted once, and only while the blob is still unattached. " \
           "The stored bytes are checked and must match content_type. " \
           "#{LIMITS} " \
           "Unattached uploads for this caller on this root record stop at 20 by default.".freeze

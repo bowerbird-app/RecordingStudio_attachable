@@ -15,14 +15,12 @@ module RecordingStudioAttachable
         upload = names[:create_upload]
         sentences = []
         sentences << "Call #{names[:import_attachment]} when the file is already at an HTTPS URL." if names[:import_attachment]
-        sentences << put_sentence(upload, names[:attach]) if upload
+        sentences << put_sentence(upload) if upload
         sentences << without_put(upload) if upload
         sentences.concat(TICKET_LINES)
       end
 
-      def put_sentence(upload, attach)
-        return "Call #{upload}, PUT the bytes to upload.url with upload.headers, then call #{attach} with signed_blob_id." if attach
-
+      def put_sentence(upload)
         "Call #{upload} and PUT the bytes to upload.url with upload.headers."
       end
 
@@ -46,9 +44,9 @@ module RecordingStudioAttachable
         "#{type.to_s.demodulize} records can take file uploads. Call describe for the upload tools."
       end
 
-      def for(action, names:, limits:, next_step: nil)
+      def for(action, names:, limits:, next_step: nil, identity_create_upload: false)
         body = case action
-               when :create_upload then upload_text(names, limits)
+               when :create_upload then upload_text(names, limits, identity_create_upload: identity_create_upload)
                when :attach then attach_text(names, limits)
                when :import_attachment then import_text(names, limits)
                else raise ArgumentError, "Unknown Attachable MCP action #{action.inspect}"
@@ -59,16 +57,26 @@ module RecordingStudioAttachable
       end
 
       INTRO = "An attachment is an uploaded file linked to a record, such as a PDF, an image, or a document."
+      PASS_SIGNED_BLOB =
+        "Pass the returned signed_blob_id to the tool that owns this record's image or file."
+      IDENTITY_PASS_SIGNED_BLOB =
+        "#{PASS_SIGNED_BLOB} For a workspace logo, that tool is workspace_set_image.".freeze
 
-      def upload_text(names, limits)
-        upload = names[:create_upload]
-        attach = names[:attach]
-        sentences = [INTRO]
-        sentences << "Call #{upload} to get a ticket for file bytes, a ChatGPT file, or base64 data, then call attach." if upload
+      def upload_text(names, limits, identity_create_upload: false)
+        sentences = [INTRO, *upload_ticket(names[:create_upload], identity_create_upload)]
         sentences.concat(UploadSentences.for(names))
-        sentences << "#{attach} accepts it once, and only while the blob is still unattached." if attach
+        sentences << "The signed_blob_id is accepted once, and only while the blob is still unattached."
         sentences << "#{limits} Unattached uploads for this caller on this root record stop at 20 by default."
         sentences.join(" ")
+      end
+
+      def upload_ticket(upload, identity_create_upload)
+        return [] if upload.blank?
+
+        [
+          "Call #{upload} to get a ticket for file bytes, a ChatGPT file, or base64 data. This does not attach the file.",
+          identity_create_upload ? IDENTITY_PASS_SIGNED_BLOB : PASS_SIGNED_BLOB
+        ]
       end
 
       def attach_text(names, limits)
@@ -141,7 +149,7 @@ module RecordingStudioAttachable
           limits
         ]
       end
-      private_class_method :upload_text, :attach_text, :import_text, :create_upload_first,
+      private_class_method :upload_text, :upload_ticket, :attach_text, :import_text, :create_upload_first,
                            :attach_routes, :attach_results, :import_routes, :import_bytes_sentence, :import_limits
     end
   end

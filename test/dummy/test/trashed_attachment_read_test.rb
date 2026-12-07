@@ -106,6 +106,7 @@ class TrashedAttachmentReadTest < ActionDispatch::IntegrationTest
 
     assert_nil hidden.dig(:urls, :file)
     assert_nil hidden.dig(:urls, :file_url)
+    refute hidden[:urls].key?(:signed_file_url)
     assert visible.dig(:urls, :file).present?
     assert_match(%r{\Ahttps://files\.example\.test/}, visible.dig(:urls, :file_url))
   ensure

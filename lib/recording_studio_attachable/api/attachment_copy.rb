@@ -23,6 +23,13 @@ module RecordingStudioAttachable
                   type: "string",
                   description: "Delivery URL for the original file. The default rails mode returns the " \
                                "engine file path. Direct mode returns the blob direct URL."
+                },
+                signed_file_url: {
+                  type: "string",
+                  description: "Absolute storage URL for the original bytes. Signed for the current UTC day: " \
+                               "the window starts at that day's UTC midnight and lasts 48 hours, so a URL " \
+                               "issued during the day stays valid at least until the next UTC midnight. " \
+                               "GET it with no session cookie."
                 }
               }
             }
@@ -33,7 +40,8 @@ module RecordingStudioAttachable
           properties: {
             attachments: {
               type: "array",
-              description: "One object per file attached in this call. Each object has id, kind, name, and urls.file.",
+              description: "One object per file attached in this call. Each object has id, kind, name, urls.file, " \
+                           "and urls.signed_file_url.",
               items: ONE
             }
           }
@@ -185,6 +193,11 @@ module RecordingStudioAttachable
           "A batch can include up to 20 files. " \
           "A parent record can set a tighter type list, size cap, or batch cap. " \
           "An image over 40,000,000 pixels, or over 12,000 pixels on the longest side, is refused."
+        SIGNED_FILE_URL =
+          "urls.signed_file_url is an absolute storage URL for the original bytes. " \
+          "It is signed for the current UTC day: the window starts at that day's UTC midnight and lasts 48 hours, " \
+          "so a URL issued during the day stays valid at least until the next UTC midnight. " \
+          "GET it with no session cookie."
         ONE_RESULT =
           "id is the new attachment recording id. " \
           "kind is image when the content type starts with image/, and file otherwise. " \
@@ -192,7 +205,8 @@ module RecordingStudioAttachable
           "urls.file is the delivery URL for the original file. " \
           "The default rails mode returns the engine file path. " \
           "urls.file_url is that path as an absolute URL when a public host is known. " \
-          "Direct mode returns the blob direct URL and does not add urls.file_url."
+          "Direct mode returns the blob direct URL and does not add urls.file_url. " \
+          "#{SIGNED_FILE_URL}".freeze
         ITEM_NOTE =
           "This links the file to the parent as a child attachment. " \
           "On an image section it appears as a gallery image. " \
@@ -247,7 +261,7 @@ module RecordingStudioAttachable
           "Call create_upload first. PUT the bytes, or pass file or data on that call when you cannot PUT, " \
           "before you send signed_blob_id. For a public web link, call import_attachment. " \
           "If the host app sets a storage limit, the file must fit in the space left. " \
-          "One signed_blob_id returns id, kind, name, and urls.file. " \
+          "One signed_blob_id returns id, kind, name, urls.file, and urls.signed_file_url. " \
           "attachments returns a list named attachments, and each entry has those same fields. " \
           "#{ONE_RESULT} #{LIMITS}".freeze
         IMPORT_SUMMARY = "Download a public HTTPS file and attach it in one call."
@@ -261,7 +275,7 @@ module RecordingStudioAttachable
           "signed_blob_id. #{IMPORT_ITEM_NOTE} The parent record must already exist. " \
           "If the host app sets a storage limit, the file must fit in the space left. " \
           "Public HTTPS hosts are allowed. The host app can limit which hosts imports may use, or turn imports off. " \
-          "Returns id, kind, name, and urls.file. #{ONE_RESULT} " \
+          "Returns id, kind, name, urls.file, and urls.signed_file_url. #{ONE_RESULT} " \
           "url must be HTTPS on port 443. Private addresses are refused. #{LIMITS}".freeze
       end
     end

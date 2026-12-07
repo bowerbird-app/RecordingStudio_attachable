@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.3] - 2026-12-07
+
+### Added
+
+- `attachment_payload` adds `urls.signed_file_url` after the viewer can see the file. The value is `RecordingStudioAttachable::StorageUrl.for(blob)`: an absolute, session-free storage URL for the original bytes. MCP widgets that cannot send a cookie should fetch this URL, not `urls.file_url`. `urls.file` and `urls.file_url` are unchanged. `attachments#file` still requires a session.
+- The signed URL uses the same UTC-day window as previews (`UrlBucket.current`): the window starts at that day's UTC midnight, `expires_in` is 48 hours, and the URL stays valid at least until the next UTC midnight.
+
+### Upgrade Notes
+
+- Bump to 0.42.3. Previous is 0.42.2. No migration. No new environment variable.
+- Clients that render a file in a cookieless widget should read `urls.signed_file_url`. Keep using `urls.file` or `urls.file_url` for in-app session fetches.
+- Dummy and gem locks resolve `websocket-driver` 0.9.2 (CVE-2026-144293, CVE-2026-144294).
+
 ## [0.42.2] - 2026-12-07
 
 ### Added
@@ -1291,7 +1304,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.3...HEAD
+[0.42.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...v0.42.3
 [0.42.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.1...v0.42.2
 [0.42.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...v0.42.0

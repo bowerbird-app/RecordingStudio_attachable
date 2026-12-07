@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-07
+
+### Changed
+
+- A ready preview's storage URL is signed for the UTC day. The same image returns a byte-identical `Location` until the next UTC midnight, with no `Rails.cache` entry. `UrlBucket.current` is the shared window: `bucket_start = Time.now.utc.beginning_of_day`, presigner `time` is `bucket_start`, `expires_in` is `48.hours`, and `signed_id` `expires_at` is `bucket_start + 48.hours`. S3 and R2 send `response_cache_control` `private, max-age=86400`. Disk uses a signed token that expires at that same instant. The URL stays valid for at least 24 hours after it is issued.
+- Redrawn Active Storage redirect links (`signed_redirect`, including `rails_blob_path` and `rails_representation_path`) use `signed_id(expires_at:)` at that same bucket end. They no longer default to `ActiveStorage.urls_expire_in`. A caller can still pass `expires_in:` or `expires_at:`.
+- `attachments#file` sends a strong ETag from the blob checksum, `Last-Modified`, and `Cache-Control: private, max-age=86400` after authorization. The cache is `public` only when an anonymous viewer may view the attachment. A conditional request is a 304. The file is streamed when it is stale.
+
+### Upgrade Notes
+
+- Bump to 0.42.0. Previous is 0.41.0. No migration. No new environment variable.
+- The `Rails.cache` memo of preview `Location`s is gone. Redis, `:null_store`, and any other cache store no longer affect that URL. Hosts do not need a cache for a stable preview redirect.
+- Signed storage URLs, Disk tokens, and the redrawn blob and representation links expire at the start of the current UTC day plus 48 hours. `config.active_storage.urls_expire_in` is not the default for those links. Pass `expires_in:` or `expires_at:` on the route helper when a link needs a different lifetime. Direct upload URLs are unchanged.
+- `PreviewCache.stable_url` signs the blob from `UrlBucket.current`. It no longer takes `variant:`, `cache_control:`, or a block.
+- Services other than S3, R2, and Disk still get a 48-hour `expires_in`. Their URLs can change between requests when the service stamps the signature with the current time.
+- Browsers may keep an authorized `attachments#file` response for 24 hours and revalidate with `If-None-Match`. Authorization still runs before a 304.
+
 ## [0.41.0] - 2026-12-04
 
 ### Changed
@@ -1252,7 +1269,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.0...HEAD
+[0.42.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.13...v0.41.0
 [0.40.13]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.12...v0.40.13
 [0.40.12]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.11...v0.40.12

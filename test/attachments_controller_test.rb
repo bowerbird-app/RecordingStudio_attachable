@@ -13,6 +13,8 @@ require_relative "../app/services/recording_studio_attachable/services/ensure_im
 
 module RecordingStudioAttachable
   class AttachmentsControllerTest < ActionController::TestCase
+    include ActiveSupport::Testing::TimeHelpers
+
     FakeRecording = Struct.new(:id, :recordable_type, :recordable, keyword_init: true)
 
     def setup
@@ -296,6 +298,111 @@ module RecordingStudioAttachable
       assert_equal "sandbox", @response.headers["Content-Security-Policy"]
     end
 
+    def test_file_sends_a_private_day_cache_and_revalidates
+      downloads = 0
+      blob = Struct.new(:checksum, :created_at, :key).new("abc123==", Time.utc(2026, 1, 2), "blob-key")
+      file = FakeFile.new(downloaded_data: "blob-bytes")
+      file.define_singleton_method(:blob) { blob }
+      file.define_singleton_method(:download) do |&block|
+        downloads += 1
+        block&.call("blob-bytes")
+        "blob-bytes"
+      end
+      attachment = Struct.new(:file, :original_filename, :content_type).new(file, "hero.png", "image/png")
+      attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/file", to: "recording_studio_attachable/attachments#file"
+        end
+
+        @routes = set
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:authorize_attachment_owner_action!, true) do
+            get :file, params: { id: attachment_recording.id }
+            assert_response :success
+            assert_equal "blob-bytes", @response.body
+            etag = @response.headers["ETag"]
+            modified = @response.headers["Last-Modified"]
+            assert etag.present?
+            refute_match(%r{\AW/}, etag)
+            assert modified.present?
+            assert_private_file_cache
+
+            @request.headers["If-None-Match"] = etag
+            @request.headers["If-Modified-Since"] = modified
+            get :file, params: { id: attachment_recording.id }
+            assert_response :not_modified
+            assert_private_file_cache
+            assert_equal 1, downloads
+
+            blob.checksum = "other-checksum=="
+            @request.headers["If-None-Match"] = nil
+            @request.headers["If-Modified-Since"] = nil
+            get :file, params: { id: attachment_recording.id }
+            assert_response :success
+            refute_equal etag, @response.headers["ETag"]
+          end
+        end
+      end
+    end
+
+    def test_file_uses_a_public_cache_when_an_anonymous_viewer_may_see_it
+      blob = Struct.new(:checksum, :created_at, :key).new("abc123==", Time.utc(2026, 1, 2), "blob-key")
+      file = FakeFile.new(downloaded_data: "blob-bytes")
+      file.define_singleton_method(:blob) { blob }
+      attachment = Struct.new(:file, :original_filename, :content_type).new(file, "hero.png", "image/png")
+      attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/file", to: "recording_studio_attachable/attachments#file"
+        end
+
+        @routes = set
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:authorize_attachment_owner_action!, true) do
+            RecordingStudioAttachable::PreviewCache.stub(:publicly_visible?, true) do
+              get :file, params: { id: attachment_recording.id }
+            end
+          end
+        end
+      end
+
+      header = @response.headers["Cache-Control"].to_s
+      assert_includes header, "public"
+      assert_includes header, "max-age=86400"
+      refute_match(/\bprivate\b/, header)
+    end
+
+    def test_file_does_not_return_not_modified_when_unauthorized
+      file = FakeFile.new(downloaded_data: "secret-bytes")
+      attachment = Struct.new(:file, :original_filename, :content_type).new(file, "hero.png", "image/png")
+      attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/file", to: "recording_studio_attachable/attachments#file"
+        end
+
+        @routes = set
+        @request.headers["If-None-Match"] = '"abc123=="'
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:authorize_attachment_owner_action!, lambda { |*|
+            raise RecordingStudioAttachable::Authorization::OwnerUnavailableError, "Not found"
+          }) do
+            get :file, params: { id: attachment_recording.id }
+          end
+        end
+      end
+
+      assert_response :not_found
+      refute_equal "secret-bytes", @response.body
+    end
+
     def test_preview_streams_processed_variant_inline
       file = Struct.new(:variable?).new(true)
       attachment = Struct.new(:file, :original_filename, :content_type) do
@@ -338,6 +445,7 @@ module RecordingStudioAttachable
       service.define_singleton_method(:download) { |*| raise "download" }
       service.define_singleton_method(:open) { |*| raise "open" }
       service.define_singleton_method(:download_chunk) { |*| raise "download_chunk" }
+      service.define_singleton_method(:public?) { false }
 
       stored = Object.new
       stored.define_singleton_method(:key) { "variant-key" }
@@ -375,9 +483,6 @@ module RecordingStudioAttachable
       attachment.define_singleton_method(:preview_target_named) { |_name| raise "preview target" }
       attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
 
-      previous_cache = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-
       with_routing do |set|
         set.draw do
           get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
@@ -399,8 +504,71 @@ module RecordingStudioAttachable
       assert_equal %i[authorized authorized], steps
       refute_includes steps, :stored
       assert_redirected_to "https://cdn.example/variant-key"
-    ensure
-      Rails.cache = previous_cache if defined?(previous_cache)
+    end
+
+    def test_preview_of_a_stored_s3_variant_signs_one_url_for_the_utc_day
+      signed = []
+      service_class = Class.new
+      service_class.define_singleton_method(:name) { "ActiveStorage::Service::S3Service" }
+      service = service_class.new
+      service.define_singleton_method(:public?) { false }
+
+      stored = Object.new
+      stored.define_singleton_method(:key) { "variant-key" }
+      stored.define_singleton_method(:checksum) { "checksum" }
+      stored.define_singleton_method(:created_at) { Time.utc(2026, 1, 1) }
+      stored.define_singleton_method(:service) { service }
+      stored.define_singleton_method(:url) do |**options|
+        signed << options
+        "https://cdn.example/#{options[:time].utc.iso8601}"
+      end
+
+      image = Object.new
+      image.define_singleton_method(:attached?) { true }
+      image.define_singleton_method(:blob) { stored }
+      record = Object.new
+      record.define_singleton_method(:image) { image }
+      records = Object.new
+      records.define_singleton_method(:find_by) { |_attrs| record }
+      variation = Object.new
+      variation.define_singleton_method(:digest) { "large-digest" }
+      named_variant = Object.new
+      named_variant.define_singleton_method(:variation) { variation }
+      original = Object.new
+      original.define_singleton_method(:variant_records) { records }
+      original.define_singleton_method(:variant) { |_transformations| named_variant }
+      file = Object.new
+      file.define_singleton_method(:attached?) { true }
+      file.define_singleton_method(:variable?) { true }
+      file.define_singleton_method(:blob) { original }
+      attachment = Struct.new(:file, :original_filename, :content_type).new(file, "hero.png", "image/png")
+      attachment_recording = FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
+
+      travel_to Time.utc(2026, 6, 15, 9, 0, 0) do
+        with_routing do |set|
+          set.draw do
+            get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
+          end
+          @routes = set
+
+          RecordingStudio::Recording.stub(:find, attachment_recording) do
+            @controller.stub(:permit_preview!, false) do
+              get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+              assert_response :redirect
+              first = @response.location
+              assert_private_file_cache
+
+              travel 3.hours
+              get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+              assert_redirected_to first
+            end
+          end
+        end
+
+        assert_equal Time.utc(2026, 6, 15), signed.first[:time]
+        assert_equal "private, max-age=86400", signed.first[:response_cache_control]
+        assert_equal signed.first, signed.last
+      end
     end
 
     def test_preview_is_not_found_when_the_attachment_has_no_target
@@ -452,6 +620,13 @@ module RecordingStudioAttachable
     end
 
     private
+
+    def assert_private_file_cache
+      header = @response.headers["Cache-Control"].to_s
+      assert_includes header, "private"
+      assert_includes header, "max-age=86400"
+      refute_match(/\bpublic\b/, header)
+    end
 
     def ensure_recording_lookup!
       studio = defined?(RecordingStudio) ? RecordingStudio : Object.const_set(:RecordingStudio, Module.new)

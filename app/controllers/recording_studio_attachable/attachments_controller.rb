@@ -74,6 +74,7 @@ module RecordingStudioAttachable
     def file
       @attachment_recording = find_attachment_recording
       authorize_attachment_owner_action!(:view, @attachment_recording)
+      return if file_fresh?
 
       send_attachment_data(@attachment_recording, disposition: :inline)
     end
@@ -119,9 +120,21 @@ module RecordingStudioAttachable
 
     def ready_variant_storage_url(blob)
       ActiveStorage::Current.url_options = { protocol: request.protocol, host: request.host, port: request.port }
-      PreviewCache.stable_url(blob, variant: params[:variant_name]) do |lifetime|
-        blob.url(disposition: :inline, expires_in: lifetime)
-      end
+      PreviewCache.stable_url(blob)
+    end
+
+    def file_fresh?
+      blob = PreviewCache.blob_for(@attachment_recording.recordable.file)
+      return false if blob.blank?
+
+      fresh_when(
+        strong_etag: PreviewCache.validator(blob, signed_url: false),
+        last_modified: PreviewCache.last_modified(blob, signed_url: false),
+        public: preview_public?,
+        cache_control: { max_age: PreviewCache::PERIOD },
+        template: false
+      )
+      performed?
     end
 
     def preview_fresh?(blob, signed_url:)

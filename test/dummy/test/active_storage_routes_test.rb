@@ -52,6 +52,43 @@ class ActiveStorageRoutesTest < ActionDispatch::IntegrationTest
     assert_operator response.body.bytesize, :>, 0
   end
 
+  test "a signed blob link is stable for the utc day and still opens a day after a late issue" do
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new(PNG),
+      filename: "dot.png",
+      content_type: "image/png"
+    )
+    early = nil
+    late = nil
+
+    travel_to Time.utc(2026, 6, 15, 8, 0, 0) do
+      early = rails_blob_path(blob)
+      travel 4.hours
+      assert_equal early, rails_blob_path(blob)
+    end
+
+    travel_to Time.utc(2026, 6, 15, 23, 30, 0) do
+      late = rails_blob_path(blob)
+      assert_equal early, late
+    end
+
+    travel_to Time.utc(2026, 6, 16, 12, 0, 0) do
+      assert_not_equal early, rails_blob_path(blob)
+    end
+
+    travel_to Time.utc(2026, 6, 16, 23, 20, 0) do
+      get late
+      assert_response :redirect
+      follow_redirect!
+      assert_equal PNG, response.body
+    end
+
+    travel_to Time.utc(2026, 6, 17, 0, 1, 0) do
+      get late
+      assert_response :not_found
+    end
+  end
+
   test "disk show and update stay routed for the disk service" do
     names = Rails.application.routes.named_routes.names
 

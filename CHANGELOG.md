@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.2] - 2026-12-07
+
+### Added
+
+- `recording.attachments`, `recording.images`, and `recording.files` take `include_files:` (default `true`). Pass `false` to preload only the attachment recordable. `name` and `original_filename` stay on that row, and the file and blob stay unloaded. `Queries::ForRecording#call` and `#unpaged` take the same keyword.
+
+### Upgrade Notes
+
+- Bump to 0.42.2. Previous is 0.42.1. No migration. No new environment variable.
+- Existing callers keep the file and blob preload. Pass `include_files: false` when a list only reads `name` and `original_filename`.
+
 ## [0.42.1] - 2026-12-07
 
 ### Changed
@@ -1280,7 +1291,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...HEAD
+[0.42.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.1...v0.42.2
 [0.42.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.40.13...v0.41.0

@@ -169,6 +169,30 @@ class ForRecordingTest < Minitest::Test
     assert_empty relation.order_calls
   end
 
+  def test_call_and_unpaged_skip_the_file_when_include_files_is_false
+    relation = RelationDouble.new(count_value: 4)
+    recording = RecordingDouble.new(id: "parent-1", relation: relation)
+
+    RecordingStudioAttachable::Queries::ForRecording.new(
+      recording: recording,
+      include_files: false,
+      per_page: 24
+    ).call
+
+    assert_equal :recordable, relation.includes_value
+
+    unpaged = RelationDouble.new(count_value: 4)
+    recording = RecordingDouble.new(id: "parent-1", relation: unpaged)
+    RecordingStudioAttachable::Queries::ForRecording.new(
+      recording: recording,
+      include_files: false
+    ).unpaged
+
+    assert_equal :recordable, unpaged.includes_value
+    assert_nil unpaged.limit_value
+    assert_empty unpaged.order_calls
+  end
+
   def test_call_still_pages_when_unpaged_is_available
     relation = RelationDouble.new(count_value: 30)
     recording = RecordingDouble.new(id: "parent-1", relation: relation)

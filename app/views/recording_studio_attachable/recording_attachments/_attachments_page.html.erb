@@ -2,6 +2,7 @@
   <% navigation_params = local_assigns.fetch(:navigation_params) %>
   <% view_mode = local_assigns.fetch(:view_mode) %>
   <% list_view = view_mode == :list %>
+  <% prepare_stored_variant_urls(attachments, list_view ? :square_small : :med) %>
 
   <% if list_view %>
     <%= render "list", attachments: attachments, navigation_params: navigation_params %>

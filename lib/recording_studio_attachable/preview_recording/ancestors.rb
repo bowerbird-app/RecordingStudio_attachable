@@ -2,6 +2,44 @@
 
 module RecordingStudioAttachable
   module PreviewRecording
+    # Host authorizers and availability hooks read ancestor recordables.
+    # Accessible's allowed? cannot take the chain this gem already loaded.
+    module RecordableReaders
+      module_function
+
+      def needed?(rows)
+        owner = rows.first
+        callable?(RecordingStudioAttachable.configuration.authorize_with) ||
+          hook?(owner) ||
+          callable?(capability_authorizer(owner))
+      end
+
+      def callable?(authorizer)
+        authorizer.respond_to?(:call)
+      end
+
+      def hook?(recording)
+        klass = recordable_class(recording)
+        klass.is_a?(Module) && klass.public_method_defined?(:attachable_available_for?)
+      end
+
+      def recordable_class(recording)
+        return unless recording.respond_to?(:recordable_type)
+
+        recording.recordable_type.to_s.safe_constantize
+      end
+
+      def capability_authorizer(recording)
+        return unless defined?(RecordingStudio)
+        return unless RecordingStudio.respond_to?(:capability_options)
+        return unless recording.respond_to?(:recordable_type)
+
+        options = RecordingStudio.capability_options(:attachable, for_type: recording.recordable_type)
+        options.to_h[:authorize_with]
+      end
+      private_class_method :callable?, :hook?, :recordable_class, :capability_authorizer
+    end
+
     # One statement for the parent chain, nearest parent first.
     module Ancestors
       TABLE = "recording_studio_recordings"
@@ -44,6 +82,7 @@ module RecordingStudioAttachable
 
       def preload_recordables!(rows)
         return if rows.empty?
+        return unless RecordableReaders.needed?(rows)
 
         ActiveRecord::Associations::Preloader.new(records: rows, associations: :recordable).call
       end

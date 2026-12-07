@@ -19,6 +19,17 @@ module RecordingStudioAttachable
         assign_recordable!(recording, build(rows))
       end
 
+      def attach_all!(recordings)
+        pending = Array(recordings).select { |recording| needs_variant_load?(recording) }
+        return if pending.empty?
+
+        ids = pending.filter_map { |recording| recording.recordable_id.presence }.uniq
+        return if ids.empty?
+
+        rows = RecordingStudioAttachable::Attachment.connection.select_all(Statement.sql_for(ids)).to_a
+        assign_rows!(pending, rows)
+      end
+
       def assign_recordable!(recording, attachment)
         association = recording.association(:recordable)
         association.target = attachment
@@ -83,8 +94,38 @@ module RecordingStudioAttachable
         end
       end
 
+      def needs_variant_load?(recording)
+        return false unless recording.is_a?(ActiveRecord::Base)
+        return false if recording.recordable_id.blank?
+        return true unless recording.association(:recordable).loaded?
+
+        !variants_loaded?(recording.recordable)
+      end
+
+      def variants_loaded?(attachment)
+        return false unless attachment.is_a?(RecordingStudioAttachable::Attachment)
+        return false unless attachment.association(:file_attachment).loaded?
+
+        file = attachment.file_attachment
+        return true if file.nil?
+        return false unless file.association(:blob).loaded?
+        return true if file.blob.nil?
+
+        file.blob.association(:variant_records).loaded?
+      end
+
+      def assign_rows!(recordings, rows)
+        grouped = rows.group_by { |row| row["attachment__id"].to_s }
+        recordings.each do |recording|
+          attachment_rows = grouped[recording.recordable_id.to_s]
+          next if attachment_rows.blank?
+
+          assign_recordable!(recording, build(attachment_rows))
+        end
+      end
+
       private_class_method :assign_recordable!, :build, :assign_file!, :assign_variants!, :variant_from, :assign!,
-                           :model, :slice
+                           :model, :slice, :needs_variant_load?, :variants_loaded?, :assign_rows!
     end
   end
 end

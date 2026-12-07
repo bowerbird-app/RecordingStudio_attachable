@@ -1,6 +1,9 @@
+<% prepare_stored_variant_urls(collection.rows.map(&:recording), collection.natural_preview_variant) %>
 <% tiles = collection.rows.map do |row|
      attachment = row.recording.recordable
-     preview_path = authorized_attachment_preview_path(row.recording, collection.natural_preview_variant)
+     stored_preview = stored_attachment_variant_url(row.recording, collection.natural_preview_variant)
+     preview_path = authorized_attachment_preview_path(row.recording, collection.natural_preview_variant) if stored_preview.blank?
+     preview_path = stored_preview || preview_path
      {
        row: row,
        attachment: attachment,

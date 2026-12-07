@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-07
+
+### Added
+
+- `RecordingStudioAttachable.stored_variant_urls(recordings, variant_name, authorized:)` and `stored_variant_url` return the day-bucketed storage URL for variants that are already processed. `authorized:` must be exactly `true`. Anything else returns nil and does not sign. An unprocessed variant returns nil so the caller keeps the preview route. One query loads the list.
+
+### Changed
+
+- Grid, list, show, collection, and picker thumbnail images use that URL when the viewer may view the attachment and the size is already processed. They keep `authorized_attachment_preview_path` otherwise. Inline and picker `variant_urls` stay on the preview path.
+- A ready preview redirect's `Cache-Control` max-age is the seconds left until the signed URL expires (`bucket_start + 48.hours`), minus 60 seconds, and at least 86400 while that still fits. It stays `private` unless an anonymous viewer may view the attachment. The S3 `response_cache_control` parameter and `attachments#file` stay `max-age=86400`.
+- A ready preview skips the ancestor recordable preload unless a host `authorize_with` or `attachable_available_for?` will read those rows.
+
+### Upgrade Notes
+
+- Bump to 0.43.0. Previous is 0.42.2. No migration. No new environment variable.
+- Presigned storage URLs are bearer links. They last until the start of the current UTC day plus 48 hours. Anyone with the URL can fetch the bytes until then. Pass `authorized: true` only after the viewer is allowed to view the attachment. Do not store the URL in saved content. `authorized_attachment_inline_variant_urls` still returns preview paths.
+- `authorized_attachment_preview_path` is still the preview route. Picture tags prefer `stored_attachment_variant_url` and fall back to that path. Downstream callers such as presskits `cover_image.rb` and `direct_images.rb` can call `stored_variant_url` after they check access.
+- A browser may cache the preview 302 for longer than 24 hours early in the UTC day, and never past the signed `Location`. The file response is unchanged.
+- Accessible still walks ancestors on `Authorization.allowed?`. That method does not accept a preloaded chain.
+
 ## [0.42.2] - 2026-12-07
 
 ### Added
@@ -1291,7 +1311,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...v0.43.0
 [0.42.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.1...v0.42.2
 [0.42.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...v0.42.0

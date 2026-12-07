@@ -142,9 +142,15 @@ module RecordingStudioAttachable
         strong_etag: PreviewCache.validator(blob, signed_url: signed_url),
         last_modified: PreviewCache.last_modified(blob, signed_url: signed_url),
         public: preview_public?,
-        cache_control: { max_age: PreviewCache::PERIOD }
+        cache_control: { max_age: preview_cache_max_age(signed_url) }
       )
       performed?
+    end
+
+    def preview_cache_max_age(signed_url)
+      return PreviewCache.redirect_max_age if signed_url
+
+      PreviewCache::PERIOD
     end
 
     def permit_preview!(recording)

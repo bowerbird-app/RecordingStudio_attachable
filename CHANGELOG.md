@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bump to 0.42.3. Previous is 0.42.2. No migration. No new environment variable.
 - Clients that render a file in a cookieless widget should read `urls.signed_file_url`. Keep using `urls.file` or `urls.file_url` for in-app session fetches.
+- Dummy and gem locks resolve `websocket-driver` 0.9.2 (CVE-2026-144293, CVE-2026-144294).
 
 ## [0.42.2] - 2026-12-07
 

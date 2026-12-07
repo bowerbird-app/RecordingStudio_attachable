@@ -138,7 +138,8 @@ module RecordingStudioAttachable
         action,
         names: names,
         limits: Api::UploadRules.limits_paragraph(type),
-        next_step: RecordingStudioAttachable.configuration.mcp_next_step_for(type)
+        next_step: RecordingStudioAttachable.configuration.mcp_next_step_for(type),
+        identity_create_upload: identity_create_upload?(type, action)
       )
     end
     private_class_method :data_field, :mcp_available?, :attachable_types, :identity_create_upload?,

@@ -37,10 +37,17 @@ class McpCopyTest < Minitest::Test
       assert_equal "identity_attach", RecordingStudioAttachable::McpCopy.tool_name(type, :attach)
       assert_equal "identity_import_attachment", RecordingStudioAttachable::McpCopy.tool_name(type, :import_attachment)
       names = RecordingStudioAttachable::McpCopy::ACTIONS.to_h { |action| [action, RecordingStudioAttachable::McpCopy.tool_name(type, action)] }
-      text = RecordingStudioAttachable::McpCopy::Text.for(:create_upload, names: names, limits: "Limits.")
+      text = RecordingStudioAttachable::McpCopy::Text.for(
+        :create_upload,
+        names: names,
+        limits: "Limits.",
+        identity_create_upload: true
+      )
       assert_includes text, "workspace_create_upload"
       refute_includes text, "identity_create_upload"
-      assert_includes text, "then call attach."
+      refute_includes text, "then call attach"
+      assert_includes text, RecordingStudioAttachable::McpCopy::Text::IDENTITY_PASS_SIGNED_BLOB
+      assert_includes text, "workspace_set_image"
     end
     assert_equal "workspace_attach", RecordingStudioAttachable::McpCopy.tool_name("Workspace", :attach)
     assert_equal "workspace_import_attachment", RecordingStudioAttachable::McpCopy.tool_name("Workspace", :import_attachment)
@@ -60,6 +67,9 @@ class McpCopyTest < Minitest::Test
     assert_includes text, RecordingStudioAttachable::UploadRights::QUESTION
     assert_includes text, "does not take url"
     assert_includes text, "import_attachment"
+    assert_includes text, RecordingStudioAttachable::McpCopy::Text::PASS_SIGNED_BLOB
+    refute_includes text, "then call attach"
+    refute_includes text, "workspace_set_image"
     refute_includes text, "use url"
     refute_includes text, "A url attaches in that call"
   end

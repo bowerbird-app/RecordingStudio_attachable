@@ -19,7 +19,8 @@ module RecordingStudioAttachable
         responses: {
           "200" => {
             description: "Direct-upload ticket. Returns signed_blob_id, upload.url, upload.headers, " \
-                         "and expires_at. This step does not attach the file.",
+                         "and expires_at. This step does not attach the file. Pass signed_blob_id to " \
+                         "the action that owns this record's image or file.",
             content: {
               "application/json" => { schema: CREATE_UPLOAD_TICKET_SCHEMA }
             }

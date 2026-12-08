@@ -18,6 +18,16 @@ class StoredVariantUrlsTest < Minitest::Test
     end
   end
 
+  def test_readme_states_the_signature_nil_fallback_and_bearer_warning
+    readme = File.read(File.expand_path("../README.md", __dir__))
+    section = readme[readme.index("### Stored variant URLs")..]
+
+    assert_includes section, "RecordingStudioAttachable.stored_variant_urls(recordings, variant_name, authorized:)"
+    assert_includes section, "RecordingStudioAttachable.stored_variant_url(recording, variant_name, authorized:)"
+    assert_includes section, "returns nil"
+    assert_includes section, "bearer links"
+  end
+
   def test_a_non_attachment_is_nil_even_when_the_caller_authorizes
     recording = Object.new
 

@@ -453,14 +453,16 @@ attachment.url_for_variant(:med, mode: :direct, rails_url: preview_path)
 ### Stored variant URLs
 
 ```ruby
-RecordingStudioAttachable.stored_variant_urls(recordings, :med, authorized: true)
+RecordingStudioAttachable.stored_variant_urls(recordings, variant_name, authorized:)
 # => { recording => "https://..." or nil }
 
-RecordingStudioAttachable.stored_variant_url(recording, :med, authorized: true)
+RecordingStudioAttachable.stored_variant_url(recording, variant_name, authorized:)
 # => "https://..." or nil
+
+RecordingStudioAttachable.stored_variant_urls(recordings, :med, authorized: true)
 ```
 
-`recordings` is one attachment recording or a list. The variant name is a configured image variant (`:med`, `:square_small`, and the rest of `image_variants`). `authorized:` must be exactly `true`. Any other value returns nil for every recording and does not sign.
+`recordings` is one attachment recording or a list. `variant_name` is a configured image variant (`:med`, `:square_small`, and the rest of `image_variants`). `authorized:` must be exactly `true`. Any other value returns nil for every recording and does not sign.
 
 A processed variant returns the same storage URL the preview redirect uses (`PreviewCache.stable_url`, through `UrlBucket` and `StorageUrl`). Disk, S3, and R2 share that helper. An unprocessed variant, a file that is not a variable image, or an unknown name returns nil. Fall back to the preview route (`authorized_attachment_preview_path`).
 

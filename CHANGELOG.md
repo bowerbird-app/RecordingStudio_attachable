@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Grid, list, show, collection, and picker thumbnail images use that URL when the viewer may view the attachment and the size is already processed. They keep `authorized_attachment_preview_path` otherwise. Inline and picker `variant_urls` stay on the preview path.
 - A ready preview redirect's `Cache-Control` max-age is the seconds left until the signed URL expires (`bucket_start + 48.hours`), minus 60 seconds, and at least 86400 while that still fits. It stays `private` unless an anonymous viewer may view the attachment. The S3 `response_cache_control` parameter and `attachments#file` stay `max-age=86400`.
 - A ready preview skips the ancestor recordable preload unless a host `authorize_with` or `attachable_available_for?` will read those rows.
+- A preview decides public versus private cache from the authorization it already ran. It repeats only the anonymous role check, and only when a host `authorize_with` can allow a viewer with no actor. Availability runs again only when `attachable_available_for?` can answer differently for that viewer.
 
 ### Upgrade Notes
 

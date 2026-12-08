@@ -478,9 +478,36 @@ class AttachmentApiTest < ActionDispatch::IntegrationTest
     visible = RecordingStudioAttachable.attachment_payload(recording, actor: @editor)
 
     assert_nil hidden.dig(:urls, :file)
+    refute hidden[:urls].key?(:signed_file_url)
     assert_equal "Door", hidden[:name]
     assert visible.dig(:urls, :file).present?
     assert_equal attached.dig("urls", "file"), visible.dig(:urls, :file)
+  end
+
+  test "attachment_payload signed_file_url is fetchable without a session" do
+    bytes = png_bytes
+    created = upload_ticket("photo.png", "image/png", bytes)
+    put_upload(created, bytes)
+    attached = call(:post, "/workspaces/#{@root.id}/actions/attach", @editor_token, signed_blob_id: created.fetch("signed_blob_id"), name: "Door")
+    assert_response :success
+    recording = RecordingStudio::Recording.find(attached.fetch("id"))
+    stranger = user("stranger")
+
+    hidden = RecordingStudioAttachable.attachment_payload(recording, actor: stranger)
+    visible = RecordingStudioAttachable.attachment_payload(recording, actor: @editor)
+    signed = visible.dig(:urls, :signed_file_url)
+
+    refute hidden[:urls].key?(:signed_file_url)
+    assert_match(%r{\Ahttps?://}, signed)
+    refute_equal visible.dig(:urls, :file), signed
+
+    reset!
+    uri = URI.parse(signed)
+    path = uri.query.present? ? "#{uri.path}?#{uri.query}" : uri.path
+    get path
+    assert_response :success
+    refute response.redirect?
+    assert_equal bytes, response.body
   end
 
   test "direct mode returns the host url and a configuration error when the host is blank" do

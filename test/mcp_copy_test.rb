@@ -143,6 +143,13 @@ class McpCopyTest < Minitest::Test
     import_text = RecordingStudioAttachable::McpCopy::Text.for(:import_attachment, names: names, limits: "Limits.")
     attach_text = RecordingStudioAttachable::McpCopy::Text.for(:attach, names: names, limits: "Limits.")
 
+    [attach_text, import_text].each do |text|
+      assert_includes text, "urls.signed_file_url"
+      assert_includes text, "UTC midnight"
+      assert_includes text, "48 hours"
+      refute_match(/\bAccess\b/, text)
+    end
+
     refute_includes copy, "such as a cover"
     refute_includes import_text, "such as a cover"
     assert_includes attach_text, "such as a cover"

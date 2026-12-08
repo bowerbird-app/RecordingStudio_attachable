@@ -108,8 +108,9 @@ module RecordingStudioAttachable
 
       def attach_results(limits)
         [
-          "One signed_blob_id returns id, kind, name, and urls.file.",
+          "One signed_blob_id returns id, kind, name, urls.file, and urls.signed_file_url.",
           "attachments returns a list named attachments, and each entry has those same fields.",
+          Api::AttachmentCopy::Text::SIGNED_FILE_URL,
           limits
         ]
       end
@@ -145,7 +146,9 @@ module RecordingStudioAttachable
         [
           "The parent record must already exist.",
           "Public HTTPS hosts are allowed. The host app can limit which hosts imports may use, or turn imports off.",
-          "Returns id, kind, name, and urls.file. url must be HTTPS on port 443. Private addresses are refused.",
+          "Returns id, kind, name, urls.file, and urls.signed_file_url. " \
+          "#{Api::AttachmentCopy::Text::SIGNED_FILE_URL} " \
+          "url must be HTTPS on port 443. Private addresses are refused.",
           limits
         ]
       end

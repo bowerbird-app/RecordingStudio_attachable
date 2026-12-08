@@ -21,6 +21,7 @@ RecordingStudioAttachable.configure do |config|
   # config.import_allowed_hosts = ["cdn.example.com"]
   # config.import_allowed_hosts = :none
   # Absolute urls.file_url uses this host, then the app default_url_options.
+  # urls.signed_file_url is StorageUrl.for(blob) and does not use this host.
   # config.public_url_host = "https://files.example.com"
   # Optional next step appended to that type's MCP upload tool text.
   # config.mcp_next_step "ImageSection", "then call image_section_add"

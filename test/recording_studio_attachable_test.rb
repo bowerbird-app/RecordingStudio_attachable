@@ -12,14 +12,24 @@ class RecordingStudioAttachableTest < Minitest::Test
     dummy_ruby = File.read(File.expand_path("dummy/.ruby-version", __dir__))
 
     assert_includes changelog, "## [0.43.0]"
-    assert changelog.index("## [0.43.0]") < changelog.index("## [0.42.2]")
-    assert_includes changelog, "compare/v0.42.2...v0.43.0"
-    notes_0430 = changelog[changelog.index("## [0.43.0]")...changelog.index("## [0.42.2]")]
+    assert changelog.index("## [0.43.0]") < changelog.index("## [0.42.3]")
+    assert_includes changelog, "compare/v0.42.3...v0.43.0"
+    notes_0430 = changelog[changelog.index("## [0.43.0]")...changelog.index("## [0.42.3]")]
     assert_includes notes_0430, "stored_variant_urls"
     assert_includes notes_0430, "authorized:"
     assert_includes notes_0430, "bearer"
-    assert_includes notes_0430, "Bump to 0.43.0. Previous is 0.42.2. No migration."
+    assert_includes notes_0430, "Bump to 0.43.0. Previous is 0.42.3. No migration."
     assert_includes notes_0430, "No new environment variable."
+    assert_includes changelog, "## [0.42.3]"
+    assert changelog.index("## [0.42.3]") < changelog.index("## [0.42.2]")
+    assert_includes changelog, "compare/v0.42.2...v0.42.3"
+    notes_0423 = changelog[changelog.index("## [0.42.3]")...changelog.index("## [0.42.2]")]
+    assert_includes notes_0423, "signed_file_url"
+    assert_includes notes_0423, "StorageUrl.for"
+    assert_includes notes_0423, "UTC"
+    assert_includes notes_0423, "48"
+    assert_includes notes_0423, "Bump to 0.42.3. Previous is 0.42.2. No migration."
+    assert_includes notes_0423, "No new environment variable."
     assert_includes changelog, "## [0.42.2]"
     assert changelog.index("## [0.42.2]") < changelog.index("## [0.42.1]")
     assert_includes changelog, "compare/v0.42.1...v0.42.2"

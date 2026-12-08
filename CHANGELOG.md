@@ -21,11 +21,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade Notes
 
-- Bump to 0.43.0. Previous is 0.42.2. No migration. No new environment variable.
+- Bump to 0.43.0. Previous is 0.42.3. No migration. No new environment variable.
 - Presigned storage URLs are bearer links. They last until the start of the current UTC day plus 48 hours. Anyone with the URL can fetch the bytes until then. Pass `authorized: true` only after the viewer is allowed to view the attachment. Do not store the URL in saved content. `authorized_attachment_inline_variant_urls` still returns preview paths.
 - `authorized_attachment_preview_path` is still the preview route. Picture tags prefer `stored_attachment_variant_url` and fall back to that path. Downstream callers such as presskits `cover_image.rb` and `direct_images.rb` can call `stored_variant_url` after they check access.
 - A browser may cache the preview 302 for longer than 24 hours early in the UTC day, and never past the signed `Location`. The file response is unchanged.
 - Accessible still walks ancestors on `Authorization.allowed?`. That method does not accept a preloaded chain.
+
+## [0.42.3] - 2026-12-07
+
+### Added
+
+- `attachment_payload` adds `urls.signed_file_url` after the viewer can see the file. The value is `RecordingStudioAttachable::StorageUrl.for(blob)`: an absolute, session-free storage URL for the original bytes. MCP widgets that cannot send a cookie should fetch this URL, not `urls.file_url`. `urls.file` and `urls.file_url` are unchanged. `attachments#file` still requires a session.
+- The signed URL uses the same UTC-day window as previews (`UrlBucket.current`): the window starts at that day's UTC midnight, `expires_in` is 48 hours, and the URL stays valid at least until the next UTC midnight.
+
+### Upgrade Notes
+
+- Bump to 0.42.3. Previous is 0.42.2. No migration. No new environment variable.
+- Clients that render a file in a cookieless widget should read `urls.signed_file_url`. Keep using `urls.file` or `urls.file_url` for in-app session fetches.
+- Dummy and gem locks resolve `websocket-driver` 0.9.2 (CVE-2026-144293, CVE-2026-144294).
 
 ## [0.42.2] - 2026-12-07
 
@@ -1312,7 +1325,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Basic test suite with Minitest
 
 [Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.0...HEAD
-[0.43.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...v0.43.0
+[0.43.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.3...v0.43.0
+[0.42.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...v0.42.3
 [0.42.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.1...v0.42.2
 [0.42.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.41.0...v0.42.0

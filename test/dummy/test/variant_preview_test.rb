@@ -111,8 +111,10 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
 
     assert_response :redirect
     assert_private_day_cache
-    assert_operator queries.length, :<=, 9
+    assert_operator queries.length, :<=, 6, queries.join("\n---\n")
+    refute queries.any? { |sql| sql.include?("FROM \"pages\"") || sql.include?("FROM \"workspaces\"") }
     assert_equal 1, queries.count { |sql| sql.include?("SELECT recording.*, 0 AS depth") }
+    assert_equal 1, queries.count { |sql| sql.include?("ancestor_cycle") }
     id_lookups = queries.count { |sql| sql.match?(/FROM "recording_studio_recordings" WHERE "recording_studio_recordings"\."id" = /) }
     assert_operator id_lookups, :<=, 2
   end
@@ -136,7 +138,7 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     assert_empty existence
     assert_response :redirect
     assert_public_day_cache
-    assert_operator queries.length, :<=, 9, queries.join("\n---\n")
+    assert_operator queries.length, :<=, 8, queries.join("\n---\n")
     assert_equal 1, queries.count { |sql| sql.include?("SELECT recording.*, 0 AS depth") }
     assert_equal 1, queries.count { |sql| sql.include?("attachment__id") }
     assert queries.any? { |sql| sql.include?("recording_studio_access_rules") || sql.include?("recordable_type") }
@@ -584,7 +586,11 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
   def assert_private_day_cache
     header = response.headers["Cache-Control"].to_s
     assert_includes header, "private"
-    assert_includes header, "max-age=86400"
+    if response.redirect? || response.status == 304
+      assert_redirect_max_age(header)
+    else
+      assert_includes header, "max-age=86400"
+    end
     refute_match(/\bpublic\b/, header)
     refute_includes header, "immutable"
   end
@@ -592,14 +598,25 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
   def assert_public_day_cache
     header = response.headers["Cache-Control"].to_s
     assert_includes header, "public"
-    assert_includes header, "max-age=86400"
+    assert_redirect_max_age(header)
     refute_match(/\bprivate\b/, header)
     refute_includes header, "immutable"
   end
 
+  def assert_redirect_max_age(header)
+    max_age = header[/max-age=(\d+)/, 1].to_i
+    expected = RecordingStudioAttachable::PreviewCache.redirect_max_age
+    remaining = (Time.now.utc.beginning_of_day + 48.hours - Time.now).to_i
+
+    assert_in_delta expected, max_age, 2
+    assert_operator max_age, :<=, remaining + 2
+    assert_operator max_age, :>=, [86_400, remaining].min
+  end
+
   def refute_day_cache
     header = response.headers["Cache-Control"].to_s
-    refute_includes header, "max-age=86400"
+    max_age = header[/max-age=(\d+)/, 1]
+    assert max_age.nil? || max_age.to_i < 86_400
     refute_match(/\bpublic\b/, header)
   end
 

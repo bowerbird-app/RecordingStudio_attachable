@@ -18,7 +18,8 @@ module RecordingStudioAttachable
         per_page: params[:per_page]
       )
 
-      attachments = attachment_query.call
+      attachments = attachment_query.call.to_a
+      prepare_stored_variant_urls(attachments, :square_small)
 
       render json: {
         items: attachments.map { |recording| picker_item(recording) },
@@ -60,7 +61,8 @@ module RecordingStudioAttachable
         content_type: attachment.content_type,
         byte_size: attachment.byte_size,
         attachment_kind: attachment.attachment_kind,
-        thumbnail_url: authorized_attachment_preview_or_file_path(recording, :square_small),
+        thumbnail_url: stored_attachment_variant_url(recording, :square_small) ||
+          authorized_attachment_preview_or_file_path(recording, :square_small),
         insert_url: insert_url,
         variant_urls: authorized_attachment_inline_variant_urls(recording),
         alt: attachment.name,

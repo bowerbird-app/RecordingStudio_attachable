@@ -12,6 +12,11 @@ module RecordingStudioAttachable
           "SELECT #{columns} #{joins} WHERE attachments.id = #{quoted}"
         end
 
+        def sql_for(ids)
+          quoted_ids = ids.map { |id| quote(id) }.join(", ")
+          "SELECT #{columns} #{joins} WHERE attachments.id IN (#{quoted_ids})"
+        end
+
         def joins
           "FROM recording_studio_attachable_attachments attachments #{file_joins} #{image_joins}"
         end

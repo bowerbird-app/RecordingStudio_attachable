@@ -46,7 +46,9 @@
   <% end %>
 
   <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
-    <% preview_path = authorized_attachment_preview_path(@attachment_recording, :large) %>
+    <% stored_preview = stored_attachment_variant_url(@attachment_recording, :large) %>
+    <% preview_path = authorized_attachment_preview_path(@attachment_recording, :large) if stored_preview.blank? %>
+    <% preview_path = stored_preview || preview_path %>
     <% file_extension = File.extname(@attachment.original_filename.to_s).delete(".").upcase.presence || t("recording_studio.attachable.attachments.file_fallback") %>
 
     <div class="space-y-4">

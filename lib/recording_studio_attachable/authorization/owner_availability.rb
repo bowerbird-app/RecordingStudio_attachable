@@ -15,6 +15,11 @@ module RecordingStudioAttachable
         true
       end
 
+      def hooked?(recording)
+        klass = owner_recordable_class(Authorization.owner_recording_for(recording))
+        klass.is_a?(Module) && public_hook?(klass)
+      end
+
       def hook_result(owner, action, actor)
         result = owner.recordable.attachable_available_for?(actor: actor, action: action, recording: owner)
         result.equal?(true)

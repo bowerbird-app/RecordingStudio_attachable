@@ -7,9 +7,10 @@ require_relative "preview_recording/stored_variant/statement"
 module RecordingStudioAttachable
   # Loads one attachment recording for a preview redirect.
   #
-  # Ancestors come back in one query so trash visibility and the host's parent
-  # walk do not query once per recording. The stored variant is loaded after
-  # authorization.
+  # Ancestors come back in one query so trash visibility does not query once
+  # per recording. Recordables on that chain load only when a host authorizer
+  # or availability hook will read them. The stored variant is loaded after
+  # authorization. Accessible loads its own ancestor chain for the role check.
   module PreviewRecording
     module_function
 

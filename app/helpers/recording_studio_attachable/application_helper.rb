@@ -23,6 +23,14 @@ module RecordingStudioAttachable
       attachment.url_for_variant(variant_name, rails_url: rails_url)
     end
 
+    def prepare_stored_variant_urls(recordings, variant_name)
+      PreviewPaths.prepare(recordings, variant_name, self)
+    end
+
+    def stored_attachment_variant_url(recording, variant_name)
+      PreviewPaths.stored_url(recording, variant_name, self)
+    end
+
     def authorized_attachment_file_path(recording)
       rails_url = attachable_routes.attachment_file_path(recording)
       attachment = recording.respond_to?(:recordable) ? recording.recordable : nil

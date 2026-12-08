@@ -33,6 +33,18 @@ module RecordingStudioAttachable
       configuration.direct_url_host.present?
     end
 
+    # Storage URL for one already-processed variant, or nil.
+    # authorized: must be true. See StoredVariantUrls.
+    def stored_variant_url(recording, variant_name, authorized:)
+      stored_variant_urls([recording], variant_name, authorized: authorized)[recording]
+    end
+
+    # One query for the list. Values are nil unless authorized is true and that
+    # variant is already processed. Presigned results are bearer links.
+    def stored_variant_urls(recordings, variant_name, authorized:)
+      StoredVariantUrls.for(recordings, variant_name, authorized: authorized)
+    end
+
     def fetch_upload(recording:, actor:, url:, filename: nil, rights_confirmed: nil)
       PreparedUpload.fetch(
         recording: recording, actor: actor, url: url, filename: filename, rights_confirmed: rights_confirmed
@@ -77,6 +89,8 @@ require "recording_studio_attachable/adapter/client_picker"
 require "recording_studio_attachable/remote_file"
 require "recording_studio_attachable/safe_remote_fetch"
 require "recording_studio_attachable/authorization"
+require "recording_studio_attachable/stored_variant_urls"
+require "recording_studio_attachable/preview_paths"
 require "recording_studio_attachable/direct_upload"
 require "recording_studio_attachable/upload_rights"
 require "recording_studio_attachable/prepared_upload"

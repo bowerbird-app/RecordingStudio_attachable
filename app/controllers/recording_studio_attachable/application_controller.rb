@@ -27,6 +27,8 @@ module RecordingStudioAttachable
     helper_method :attachment_page_nav_anchor_url
     helper_method :authorized_attachment_file_path
     helper_method :authorized_attachment_preview_path
+    helper_method :prepare_stored_variant_urls
+    helper_method :stored_attachment_variant_url
     helper_method :provider_csrf_token
 
     def provider_csrf_token
@@ -166,6 +168,14 @@ module RecordingStudioAttachable
       return PreviewCache.versioned_url(rails_url, attachment) unless attachment.respond_to?(:url_for_variant)
 
       attachment.url_for_variant(variant_name, rails_url: rails_url)
+    end
+
+    def prepare_stored_variant_urls(recordings, variant_name)
+      PreviewPaths.prepare(recordings, variant_name, self)
+    end
+
+    def stored_attachment_variant_url(recording, variant_name)
+      PreviewPaths.stored_url(recording, variant_name, self)
     end
 
     def authorized_attachment_inline_variant_urls(recording)

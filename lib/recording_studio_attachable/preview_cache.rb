@@ -12,12 +12,27 @@ module RecordingStudioAttachable
   # that date as the presigner time. Disk gets a signed token with the same
   # absolute expiry. Nothing is stored in Rails.cache.
   #
-  # The redirect is cacheable for one day. The validator changes when the UTC
-  # day changes, so a 304 cannot keep a signed URL after that window.
+  # The redirect is cacheable until the signed URL expires. max-age is the
+  # time left in that window, minus a short margin, and at least one day while
+  # that still fits. The validator changes when the UTC day changes, so a 304
+  # cannot keep a signed URL after that window.
   module PreviewCache
     PERIOD = 86_400
+    REDIRECT_SAFETY_MARGIN = 60
 
     module_function
+
+    # Cache-Control max-age for a ready preview redirect. The signed Location
+    # expires at the start of the UTC day plus 48 hours. S3 response-cache
+    # control stays on UrlBucket and is not this value.
+    def redirect_max_age
+      remaining = (UrlBucket.current.expires_at - Time.now).to_i
+      return 0 if remaining <= 0
+
+      with_margin = [remaining - REDIRECT_SAFETY_MARGIN, 0].max
+      floor = [PERIOD, remaining].min
+      [with_margin, floor].max.clamp(0, remaining)
+    end
 
     def stable_url(blob)
       StorageUrl.for(blob)

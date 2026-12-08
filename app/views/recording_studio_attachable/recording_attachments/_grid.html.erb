@@ -9,7 +9,9 @@
       data: { turbo_frame: "_top" }
     ) do |card| %>
       <% card.media aspect_ratio: "4/3", padding: :none, class: "relative bg-(--surface-muted-background-color)" do %>
-        <% preview_path = authorized_attachment_preview_path(attachment_recording, :med) %>
+        <% stored_preview = stored_attachment_variant_url(attachment_recording, :med) %>
+        <% preview_path = authorized_attachment_preview_path(attachment_recording, :med) if stored_preview.blank? %>
+        <% preview_path = stored_preview || preview_path %>
         <% if preview_path.present? %>
           <div class="absolute inset-0" data-controller="recording-studio-attachable--image-fallback">
             <div class="absolute inset-0 flex items-stretch justify-stretch" data-recording-studio-attachable--image-fallback-target="skeleton">

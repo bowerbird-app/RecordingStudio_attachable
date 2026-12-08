@@ -556,7 +556,7 @@ module RecordingStudioAttachable
               get :preview, params: { id: attachment_recording.id, variant_name: "large" }
               assert_response :redirect
               first = @response.location
-              assert_private_file_cache
+              assert_private_redirect_cache
 
               travel 3.hours
               get :preview, params: { id: attachment_recording.id, variant_name: "large" }
@@ -625,6 +625,18 @@ module RecordingStudioAttachable
       header = @response.headers["Cache-Control"].to_s
       assert_includes header, "private"
       assert_includes header, "max-age=86400"
+      refute_match(/\bpublic\b/, header)
+    end
+
+    def assert_private_redirect_cache
+      header = @response.headers["Cache-Control"].to_s
+      max_age = header[/max-age=(\d+)/, 1].to_i
+      remaining = (Time.now.utc.beginning_of_day + 48.hours - Time.now).to_i
+
+      assert_includes header, "private"
+      assert_equal RecordingStudioAttachable::PreviewCache.redirect_max_age, max_age
+      assert_operator max_age, :<=, remaining
+      assert_operator max_age, :>=, 86_400
       refute_match(/\bpublic\b/, header)
     end
 

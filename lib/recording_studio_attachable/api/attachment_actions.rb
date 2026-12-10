@@ -236,6 +236,8 @@ module RecordingStudioAttachable
 
         def call
           UploadRights.require!(params[:rights_confirmed])
+          parsed_url
+          authorize_upload!
           @fetched = fetch
           Payload.one(Errors.finish!(record), actor: context.actor)
         ensure
@@ -246,8 +248,16 @@ module RecordingStudioAttachable
 
         attr_reader :context, :params, :fetched
 
+        def authorize_upload!
+          Authorization.authorize!(action: :upload, actor: context.actor, recording: context.recording)
+        end
+
         def fetch
-          SafeRemoteFetch.call(remote_file, max_bytes: Limits.max_file_size(context.recording))
+          max_bytes = Limits.max_file_size(context.recording)
+          remote = remote_file
+          ConnectionLease.release_for_network do
+            SafeRemoteFetch.call(remote, max_bytes: max_bytes)
+          end
         end
 
         def record

@@ -62,7 +62,10 @@ module RecordingStudioAttachable
     def fetch_url(recording, actor, url, filename)
       fetched = nil
       remote = remote_file(url, filename)
-      fetched = SafeRemoteFetch.call(remote, max_bytes: file_cap(recording))
+      cap = file_cap(recording)
+      fetched = ConnectionLease.release_for_network do
+        SafeRemoteFetch.call(remote, max_bytes: cap)
+      end
       ticket_for(recording, actor, fetched.io, remote.filename, fetched.content_type)
     ensure
       SafeRemoteFetch.close_io(fetched&.io)

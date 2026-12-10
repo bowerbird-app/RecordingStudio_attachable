@@ -314,10 +314,23 @@ class AttachmentApiTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a viewer cannot upload and a type that does not allow the action is omitted" do
+  test "a viewer cannot upload or import and a type that does not allow the action is omitted" do
     call(:post, "/workspaces/#{@root.id}/actions/create_upload", @viewer_token, upload_params("photo.png", "image/png", "x"))
     assert_response :forbidden
     assert_equal "forbidden", json.dig("error", "code")
+
+    fetched = false
+    with_stub(RecordingStudioAttachable::SafeRemoteFetch, :call, ->(*) { fetched = true }) do
+      call(:post, "/workspaces/#{@root.id}/actions/import_attachment", @viewer_token, url: "https://files.example.test/door.png")
+      assert_response :forbidden
+      assert_equal "forbidden", json.dig("error", "code")
+
+      call(:post, "/workspaces/#{@root.id}/actions/import_attachment", @viewer_token, url: "https://evil.example.test/secret.png")
+      assert_response :forbidden
+      assert_equal "forbidden", json.dig("error", "code")
+      refute_includes action_error_text, RecordingStudioAttachable::SafeRemoteFetch::HostGuard::HOST_NOT_ALLOWED
+    end
+    assert_equal false, fetched
 
     call(:post, "/pages/#{@page.id}/actions/create_upload", @editor_token, upload_params("photo.png", "image/png", "x"))
     assert_response :unprocessable_entity

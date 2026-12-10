@@ -492,16 +492,18 @@ class AttachmentActionsTest < Minitest::Test
   def test_import_rejects_a_private_address_and_a_host_outside_the_allowlist
     @configuration.import_allowed_hosts = ["files.example.test"]
 
-    disallowed = assert_raises(RecordingStudioApi::InvalidActionInputError) do
-      import.call(context_for(url: "https://evil.example.test/secret.png"))
-    end
-    assert_includes disallowed.message, "not allowed"
-
-    Resolv.stub(:getaddresses, ->(_host) { ["127.0.0.1"] }) do
-      private_host = assert_raises(RecordingStudioApi::InvalidActionInputError) do
-        import.call(context_for(url: "https://files.example.test/secret.png"))
+    with_import_authorized do
+      disallowed = assert_raises(RecordingStudioApi::InvalidActionInputError) do
+        import.call(context_for(url: "https://evil.example.test/secret.png"))
       end
-      assert_includes private_host.message, "private address"
+      assert_includes disallowed.message, "not allowed"
+
+      Resolv.stub(:getaddresses, ->(_host) { ["127.0.0.1"] }) do
+        private_host = assert_raises(RecordingStudioApi::InvalidActionInputError) do
+          import.call(context_for(url: "https://files.example.test/secret.png"))
+        end
+        assert_includes private_host.message, "private address"
+      end
     end
   end
 
@@ -525,6 +527,48 @@ class AttachmentActionsTest < Minitest::Test
     end
   end
 
+  def test_import_fetches_inside_connection_lease
+    leased = false
+    with_import_authorized do
+      RecordingStudioAttachable::ConnectionLease.stub(:release_for_network, lambda { |&block|
+        leased = true
+        block.call
+      }) do
+        RecordingStudioAttachable::SafeRemoteFetch.stub(:call, lambda { |*|
+          raise RecordingStudioAttachable::SafeRemoteFetch::Error, "stop"
+        }) do
+          assert_raises(RecordingStudioApi::InvalidActionInputError) do
+            import.call(context_for(url: "https://files.example.test/door.png"))
+          end
+        end
+      end
+    end
+    assert leased
+  end
+
+  def test_import_does_not_fetch_when_not_authorized
+    @configuration.import_allowed_hosts = ["files.example.test"]
+    fetched = false
+    RecordingStudioAttachable::Authorization.stub(
+      :authorize!,
+      ->(**) { raise RecordingStudioAttachable::Authorization::NotAuthorizedError, "Not authorized to upload attachments for Workspace" }
+    ) do
+      RecordingStudioAttachable::SafeRemoteFetch.stub(:call, ->(*) { fetched = true }) do
+        allowed_host = assert_raises(RecordingStudioApi::AuthorizationError) do
+          import.call(context_for(url: "https://files.example.test/door.png"))
+        end
+        disallowed_host = assert_raises(RecordingStudioApi::AuthorizationError) do
+          import.call(context_for(url: "https://evil.example.test/secret.png"))
+        end
+        assert_match(/Not authorized/, allowed_host.message)
+        assert_match(/Not authorized/, disallowed_host.message)
+        refute_includes allowed_host.message, "not allowed"
+        refute_includes disallowed_host.message, "not allowed"
+      end
+    end
+    assert_equal false, fetched
+  end
+
   private
 
   def create_upload
@@ -537,6 +581,10 @@ class AttachmentActionsTest < Minitest::Test
 
   def import
     RecordingStudioAttachable::Api::AttachmentActions::ImportAttachment
+  end
+
+  def with_import_authorized(&)
+    RecordingStudioAttachable::Authorization.stub(:authorize!, true, &)
   end
 
   def context(content_type:, byte_size:)

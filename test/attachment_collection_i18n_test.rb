@@ -253,6 +253,10 @@ class AttachmentCollectionI18nTest < Minitest::Test
 
     revision = helper.attachable_revision_js_i18n
     assert_equal "Uploading %{name}…", revision.fetch("revision.uploading_name") # rubocop:disable Style/FormatStringToken
+    assert_equal "Uploading %{index} of %{total}", revision.fetch("revision.uploading_count") # rubocop:disable Style/FormatStringToken
+    assert_equal "You can upload up to %{count} %{noun} at a time", revision.fetch("js.max_files_up_to") # rubocop:disable Style/FormatStringToken
+    assert_equal "file", revision.fetch("js.file_noun.one")
+    assert_equal "files", revision.fetch("js.file_noun.other")
     assert_equal "%{name} is ready.", revision.fetch("revision.name_is_ready") # rubocop:disable Style/FormatStringToken
     assert_equal "Upload failed", revision.fetch("js.upload_failed")
     assert_equal "Waiting for the replacement upload to finish…", revision.fetch("revision.waiting")

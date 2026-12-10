@@ -127,9 +127,13 @@ module RecordingStudioAttachable
       attachable_js_i18n(
         "js.optimizing_complete_uploading" => "Optimizing complete. Uploading %{name}…",
         "revision.uploading_name" => "Uploading %{name}…",
+        "revision.uploading_count" => "Uploading %{index} of %{total}",
         "revision.name_is_ready" => "%{name} is ready.",
         "js.upload_failed" => "Upload failed",
-        "revision.waiting" => "Waiting for the replacement upload to finish…"
+        "revision.waiting" => "Waiting for the replacement upload to finish…",
+        "js.max_files_up_to" => "You can upload up to %{count} %{noun} at a time",
+        "js.file_noun.one" => "file",
+        "js.file_noun.other" => "files"
       )
     end
 

@@ -31,4 +31,20 @@
       <%= render_attachment_file_button(@page_recording, return_to: @return_to) %>
     <% end %>
   </section>
+
+  <section id="album-file-button" class="flex flex-col gap-3">
+    <h2 class="text-base font-medium text-(--surface-content-color)">Add several files</h2>
+    <%= turbo_frame_tag "album-files" do %>
+      <div class="flex flex-col items-start gap-3">
+        <%= render_attachment_file_button(@album_recording, return_to: @return_to, multiple: true) %>
+        <% if @album_attachments.any? %>
+          <%= render FlatPack::List::Component.new(style: :plain) do %>
+            <% @album_attachments.each do |attachment| %>
+              <%= render FlatPack::List::Item.new(style: :plain, title: attachment.recordable.name) %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
 </div>

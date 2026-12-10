@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-10
+
+### Added
+
+- `multiple:` on `render_attachment_file_button` and `AttachmentFileButton.locals` defaults to `false`. Pass `multiple: true` and the inline Add button accepts several files, up to that parent's `max_file_count`. The button uploads each file, writes one `attachment_import[attachments][][signed_blob_id]` per file, and submits the form once. Progress reads `Uploading 2 of 3`. More files than the limit shows "You can upload up to N files at a time" and saves nothing. A failed check or upload saves nothing.
+
+### Upgrade Notes
+
+- Bump to 0.44.0. Previous is 0.43.1. No migration. No new environment variable.
+- Leave `multiple:` out and the file button stays one file. Pass `multiple: true` when Add should take a batch. Change stays one file when `multiple: true` is passed. The modal upload page already accepts a batch.
+
 ## [0.43.1] - 2026-12-10
 
 ### Fixed
@@ -1338,7 +1349,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.44.0...HEAD
+[0.44.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.3...v0.43.0
 [0.42.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...v0.42.3

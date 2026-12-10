@@ -18,7 +18,9 @@ export default class extends Controller {
     maxImageLongestSide: Number,
     imageTooLargeMessage: String,
     autoSubmit: { type: Boolean, default: false },
-    signedBlobFieldName: { type: String, default: "attachment[signed_blob_id]" }
+    signedBlobFieldName: { type: String, default: "attachment[signed_blob_id]" },
+    multiple: { type: Boolean, default: false },
+    maxFileCount: Number
   }
 
   i18nText(key, fallback) {
@@ -41,51 +43,129 @@ export default class extends Controller {
   }
 
   async fileSelected(event) {
-    const [file] = event.detail?.files || []
+    const selected = Array.from(event.detail?.files || []).filter(Boolean)
     this.releaseSourceFile(event)
-    this.signedBlobInputTarget.value = ""
-    if (!file) {
+    this.resetSignedBlobFields()
+    if (selected.length === 0) {
       this.showStatus("")
       return
     }
 
+    const files = this.multipleValue ? selected : selected.slice(0, 1)
+    if (this.exceedsFileCount(files)) {
+      this.showStatus(this.maxFilesMessage(), "error")
+      return
+    }
+
+    await this.uploadFiles(files)
+  }
+
+  async uploadFiles(files) {
     this.uploadInFlight = true
     this.pendingSubmit = false
+    this.uploadFailed = false
     this.toggleSubmitButton(true)
 
     try {
-      const dimensionError = await dimensionErrorForFile(file, this.imageLimitOptions())
-      if (dimensionError) {
-        this.pendingSubmit = false
-        this.showStatus(dimensionError, "error")
-        return
+      const prepared = []
+      for (let index = 0; index < files.length; index += 1) {
+        const file = files[index]
+        if (files.length > 1) this.showStatus(this.uploadingCount(index, files.length))
+
+        const dimensionError = await dimensionErrorForFile(file, this.imageLimitOptions())
+        if (dimensionError) {
+          this.failUpload(dimensionError, "error")
+          return
+        }
+
+        const processed = await preprocessImageFile(file, this.imageProcessingOptions())
+        if (files.length === 1) this.showSingleFileProgress(processed)
+        prepared.push(processed)
       }
 
-      const processed = await preprocessImageFile(file, this.imageProcessingOptions())
-      const uploadFile = processed.file
-      this.showStatus(processed.transformed
-        ? this.i18nFormat("js.optimizing_complete_uploading", "Optimizing complete. Uploading %{name}…", { name: uploadFile.name })
-        : this.i18nFormat("revision.uploading_name", "Uploading %{name}…", { name: uploadFile.name }))
+      const signedIds = []
+      for (let index = 0; index < prepared.length; index += 1) {
+        const uploadFile = prepared[index].file
+        if (prepared.length > 1) this.showStatus(this.uploadingCount(index, prepared.length))
+        const blob = await this.directUpload(uploadFile)
+        signedIds.push(blob.signed_id)
+      }
 
-      const blob = await this.directUpload(uploadFile)
-      this.signedBlobInputTarget.name = this.signedBlobFieldNameValue
-      this.signedBlobInputTarget.value = blob.signed_id
-      this.showStatus(this.i18nFormat("revision.name_is_ready", "%{name} is ready.", { name: uploadFile.name }))
+      this.assignSignedBlobIds(signedIds)
+      if (prepared.length === 1) {
+        this.showStatus(this.i18nFormat("revision.name_is_ready", "%{name} is ready.", { name: prepared[0].file.name }))
+      }
 
       if (this.autoSubmitValue) {
         this.element.requestSubmit()
       }
     } catch (error) {
-      this.signedBlobInputTarget.value = ""
-      this.showStatus(error?.message || this.i18nText("js.upload_failed", "Upload failed"))
+      this.failUpload(error?.message || this.i18nText("js.upload_failed", "Upload failed"))
     } finally {
       this.uploadInFlight = false
       this.toggleSubmitButton(false)
-      if (this.pendingSubmit) {
-        this.pendingSubmit = false
-        this.element.requestSubmit()
-      }
+      const submitPending = this.pendingSubmit && !this.uploadFailed
+      this.pendingSubmit = false
+      if (submitPending) this.element.requestSubmit()
     }
+  }
+
+  exceedsFileCount(files) {
+    if (!this.multipleValue || !this.hasMaxFileCountValue) return false
+
+    const limit = this.maxFileCountValue
+    return limit > 0 && files.length > limit
+  }
+
+  maxFilesMessage() {
+    const noun = this.maxFileCountValue === 1
+      ? this.i18nText("js.file_noun.one", "file")
+      : this.i18nText("js.file_noun.other", "files")
+    return this.i18nFormat(
+      "js.max_files_up_to",
+      "You can upload up to %{count} %{noun} at a time",
+      { count: this.maxFileCountValue, noun }
+    )
+  }
+
+  uploadingCount(index, total) {
+    return this.i18nFormat("revision.uploading_count", "Uploading %{index} of %{total}", {
+      index: index + 1,
+      total
+    })
+  }
+
+  showSingleFileProgress(processed) {
+    const uploadFile = processed.file
+    this.showStatus(processed.transformed
+      ? this.i18nFormat("js.optimizing_complete_uploading", "Optimizing complete. Uploading %{name}…", { name: uploadFile.name })
+      : this.i18nFormat("revision.uploading_name", "Uploading %{name}…", { name: uploadFile.name }))
+  }
+
+  failUpload(message, tone) {
+    this.uploadFailed = true
+    this.resetSignedBlobFields()
+    this.showStatus(message, tone)
+  }
+
+  resetSignedBlobFields() {
+    this.element.querySelectorAll("[data-extra-signed-blob]").forEach((field) => field.remove())
+    if (this.hasSignedBlobInputTarget) this.signedBlobInputTarget.value = ""
+  }
+
+  assignSignedBlobIds(signedIds) {
+    const field = this.signedBlobInputTarget
+    field.name = this.signedBlobFieldNameValue
+    field.value = signedIds[0] || ""
+    let anchor = field
+    signedIds.slice(1).forEach((signedId) => {
+      const extra = field.cloneNode()
+      extra.removeAttribute("data-recording-studio-attachable--attachment-revision-upload-target")
+      extra.dataset.extraSignedBlob = "true"
+      extra.value = signedId
+      anchor.insertAdjacentElement("afterend", extra)
+      anchor = extra
+    })
   }
 
   handleSubmit(event) {

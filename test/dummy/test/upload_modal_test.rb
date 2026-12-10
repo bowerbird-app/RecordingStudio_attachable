@@ -139,6 +139,31 @@ class UploadModalTest < ActionDispatch::IntegrationTest
     assert_includes render_add_button(presentation: :page), "recording-studio-attachable--attachment-revision-upload"
   end
 
+  test "the add button stays one file unless multiple is turned on" do
+    single = render_add_button
+    assert_includes single, 'data-flat-pack--file-input-max-files-value="1"'
+    assert_not_includes single, 'multiple="multiple"'
+    assert_not_includes single, 'data-recording-studio-attachable--attachment-revision-upload-multiple-value="true"'
+
+    batch = render_add_button(multiple: true)
+    assert_includes batch, 'multiple="multiple"'
+    assert_not_includes batch, 'data-flat-pack--file-input-max-files-value='
+    assert_includes batch, 'data-recording-studio-attachable--attachment-revision-upload-multiple-value="true"'
+    assert_includes batch, 'data-recording-studio-attachable--attachment-revision-upload-max-file-count-value="20"'
+    assert_includes batch, "Uploading %{index} of %{total}"
+    assert_includes batch, "You can upload up to %{count} %{noun} at a time"
+  end
+
+  test "change stays one file when multiple is passed" do
+    html = render_add_button(multiple: true, attachment_recording: @root)
+
+    assert_includes html, "recording-studio-attachable--attachment-revision-upload"
+    assert_includes html, 'data-flat-pack--file-input-max-files-value="1"'
+    assert_not_includes html, 'multiple="multiple"'
+    assert_not_includes html, 'data-recording-studio-attachable--attachment-revision-upload-multiple-value="true"'
+    assert_includes html, ">Change<"
+  end
+
   test "change mode stays inline even when the modal is requested" do
     html = render_add_button(presentation: :modal, attachment_recording: @root)
 

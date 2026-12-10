@@ -186,6 +186,7 @@ en:
         upload_failed: "Upload failed"
       revision:
         uploading_name: "Uploading %{name}…"
+        uploading_count: "Uploading %{index} of %{total}"
         name_is_ready: "%{name} is ready."
         waiting: "Waiting for the replacement upload to finish…"
       tiptap:

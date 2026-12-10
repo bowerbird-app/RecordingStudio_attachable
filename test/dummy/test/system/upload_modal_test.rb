@@ -83,6 +83,41 @@ class UploadModalSystemTest < ApplicationSystemTestCase
     assert_no_text "capped-21.zip"
   end
 
+  test "a multiple add button uploads each file once and replace stays one file" do
+    ensure_page!
+    visit attachment_chromes_path
+
+    within "#page-file-button" do
+      assert_no_selector "input[type='file'][multiple]", visible: :all
+    end
+
+    within "#album-file-button" do
+      assert_selector "button", text: "Add"
+      assert_selector "input[type='file'][multiple]", visible: :all
+    end
+
+    drop_files_on_album(4)
+    assert_text "You can upload up to 3 files at a time"
+    album = album_recording!
+    assert_empty album.attachments(scope: :direct, per_page: 10).to_a
+
+    first_name = "batch-#{SecureRandom.hex(4)}.png"
+    second_name = "batch-#{SecureRandom.hex(4)}.png"
+    within "#album-file-button" do
+      attach_file [png_file(first_name), png_file(second_name)], make_visible: true
+    end
+
+    assert_current_path attachment_chromes_path, wait: 20
+    wait_for_attachment_named(album, File.basename(first_name, ".*"))
+    wait_for_attachment_named(album, File.basename(second_name, ".*"))
+    within "#album-file-button" do
+      assert_text File.basename(first_name, ".*")
+      assert_text File.basename(second_name, ".*")
+      assert_selector "button", text: "Change", wait: 10
+      assert_no_selector "input[type='file'][multiple]", visible: :all
+    end
+  end
+
   test "the file button uploads the chosen file and stays on the page" do
     page_recording = ensure_page!
     clear_attachments!(page_recording)
@@ -117,6 +152,41 @@ class UploadModalSystemTest < ApplicationSystemTestCase
   end
 
   private
+
+  def drop_files_on_album(count)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+    until album_input_connected?
+      raise "album file button did not connect" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.05
+    end
+
+    names = (1..count).map { |index| "too-many-#{index}.png" }
+    page.execute_script(<<~JS)
+      const names = #{names.to_json}
+      const zone = document.querySelector("#album-file-button [data-controller~='flat-pack--file-input']")
+      const dataTransfer = new DataTransfer()
+      names.forEach((name) => {
+        dataTransfer.items.add(new File(["hello"], name, { type: "image/png" }))
+      })
+      zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }))
+    JS
+  end
+
+  def album_input_connected?
+    page.evaluate_script(<<~JS)
+      (() => {
+        const zone = document.querySelector("#album-file-button [data-controller~='flat-pack--file-input']")
+        const stimulus = window.Stimulus
+        return Boolean(stimulus && zone && stimulus.getControllerForElementAndIdentifier(zone, "flat-pack--file-input"))
+      })()
+    JS
+  end
+
+  def album_recording!
+    album = Album.find_by!(title: "Batch")
+    RecordingStudio::Recording.unscoped.find_by!(recordable: album)
+  end
 
   def drop_disallowed_file
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10

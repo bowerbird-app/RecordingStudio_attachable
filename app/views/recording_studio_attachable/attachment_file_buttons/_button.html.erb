@@ -9,6 +9,7 @@
 <% form_url = attachment_recording.present? ? attachable_attachment_path(attachment_recording, **redirect_params) : attachable_attachment_imports_path(recording, **redirect_params) %>
 <% form_method = attachment_recording.present? ? :patch : :post %>
 <% accept_attribute = attachment_file_button_accept_attribute(allowed_content_types) %>
+<% multiple_upload = local_assigns.fetch(:multiple, false) && attachment_recording.blank? %>
 <% form_controller_values = {
   direct_upload_url: attachable_routes.recording_direct_uploads_path(recording),
   max_file_size: max_file_size,
@@ -38,6 +39,10 @@
   recording_studio_attachable__attachment_revision_upload_auto_submit_value: form_controller_values[:auto_submit],
   recording_studio_attachable__attachment_revision_upload_i18n_value: attachable_revision_js_i18n
 } %>
+<% if multiple_upload %>
+  <% revision_upload_data[:recording_studio_attachable__attachment_revision_upload_multiple_value] = true %>
+  <% revision_upload_data[:recording_studio_attachable__attachment_revision_upload_max_file_count_value] = max_file_count %>
+<% end %>
 <% form_data = revision_upload_data.merge(
   attachment_recording.blank? ? {
     recording_studio_attachable__attachment_revision_upload_signed_blob_field_name_value: "attachment_import[attachments][][signed_blob_id]"
@@ -61,7 +66,7 @@
     style: :secondary,
     size: :md,
     accept: accept_attribute.presence,
-    max_files: 1
+    **(multiple_upload ? { multiple: true } : { max_files: 1 })
   ) %>
   <p class="hidden text-sm text-(--surface-muted-content-color)" data-recording-studio-attachable--attachment-revision-upload-target="status"></p>
 <% end %>

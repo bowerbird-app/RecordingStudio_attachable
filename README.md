@@ -917,7 +917,7 @@ The engine ships with:
 - name search, pagination, and bulk remove from the attachment listing page
 - an upload page with a Flatpack file dropzone, direct uploads, previews, progress, and server-side batch validation
 - an attachment detail page for gallery/library metadata editing and download/trash actions
-- an attachment file button for single-file parents (`max_file_count: 1`) that stays on the parent page via `return_to`
+- an attachment file button that stays on the parent page via `return_to`. One file is the default. `multiple: true` lets Add take a batch up to `max_file_count`
 
 Host owns Turbo frames and Avatar. Attachable supplies the file button and a preview URL helper:
 
@@ -936,15 +936,21 @@ Host owns Turbo frames and Avatar. Attachable supplies the file button and a pre
 <%= turbo_frame_tag "page-file-button" do %>
   <%= render_attachment_file_button(@recording, return_to: page_path(@page)) %>
 <% end %>
+
+<%= turbo_frame_tag "album-files" do %>
+  <%= render_attachment_file_button(@album_recording, return_to: album_path(@album), multiple: true) %>
+<% end %>
 ```
 
-Optional `target:` sets `data-turbo-frame` on the form (host frame id, or `"_top"`). Default inherits the enclosing frame. Optional `presentation:` is `:page` or `:modal`. Leave it out and the button uses `config.upload_presentation`.
+`multiple:` defaults to `false` on `render_attachment_file_button` and `AttachmentFileButton.locals`. Pass `multiple: true` and Add opens a picker that can take several files, up to that parent's `max_file_count`. The button uploads each file, adds one hidden `attachment_import[attachments][][signed_blob_id]` per file, and submits once. The status line reads `Uploading 2 of 3`. More files than the limit shows "You can upload up to N files at a time" and the form does not submit. If a file fails its check or upload, the form does not submit. Change stays one file when `multiple: true` is passed.
+
+Optional `target:` sets `data-turbo-frame` on the form (host frame id, or `"_top"`). Default inherits the enclosing frame. Optional `presentation:` is `:page` or `:modal`. Leave it out and the button uses `config.upload_presentation`. The modal upload page already accepts a batch. `multiple:` changes the inline Add button.
 
 Replace never navigates to the attachment details screen. Keep `attachments#show` for gallery/library cases where the attachment itself is the record.
 
 ### Upload in a modal
 
-The upload page renders `FlatPack::FileInput` as the dropzone with `show_file_list: false`, so only Attachable's queue lists files. `max_files` caps one selection. Registered provider buttons render in the `actions` slot. `flat-pack:file-input:change` hands `{ files }` to Attachable, which direct-uploads them and keeps progress, retry, and image preprocessing. The single-file button is the same component with `variant: :button`.
+The upload page renders `FlatPack::FileInput` as the dropzone with `show_file_list: false`, so only Attachable's queue lists files. `max_files` caps one selection. Registered provider buttons render in the `actions` slot. `flat-pack:file-input:change` hands `{ files }` to Attachable, which direct-uploads them and keeps progress, retry, and image preprocessing. The file button is the same component with `variant: :button`. One file keeps `max_files: 1`. `multiple: true` sets the input `multiple` attribute and leaves Flatpack `max_files` unset, so a selection past `max_file_count` reaches the button script.
 
 Each queued file's size uses `js.file_size` (`%{size} KB`) from `attachable_upload_js_i18n`.
 

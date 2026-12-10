@@ -20,6 +20,7 @@ user.save! if user.changed?
 # Create the workspace recordable
 workspace = Workspace.find_or_create_by!(name: "Studio Workspace")
 page = Page.find_or_create_by!(title: "Home page")
+album = Album.find_or_create_by!(title: "Batch")
 chat_thread = ChatThread.find_or_create_by!(title: "Workspace conversation")
 chat_messages = [
   {
@@ -52,6 +53,12 @@ RecordingStudio::Recording.unscoped.find_or_create_by!(
   root_recording_id: root_recording.id,
   parent_recording_id: root_recording.id,
   recordable: page
+)
+
+RecordingStudio::Recording.unscoped.find_or_create_by!(
+  root_recording_id: root_recording.id,
+  parent_recording_id: root_recording.id,
+  recordable: album
 )
 
 chat_thread_recording = RecordingStudio::Recording.unscoped.find_or_create_by!(

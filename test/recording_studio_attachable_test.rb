@@ -4,13 +4,23 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.43.1", RecordingStudioAttachable::VERSION
+    assert_equal "0.44.0", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_ruby = File.read(File.expand_path("../.ruby-version", __dir__))
     dummy_ruby = File.read(File.expand_path("dummy/.ruby-version", __dir__))
 
+    assert_includes changelog, "## [0.44.0]"
+    assert changelog.index("## [0.44.0]") < changelog.index("## [0.43.1]")
+    assert_includes changelog, "compare/v0.43.1...v0.44.0"
+    notes_0440 = changelog[changelog.index("## [0.44.0]")...changelog.index("## [0.43.1]")]
+    assert_includes notes_0440, "multiple:"
+    assert_includes notes_0440, "render_attachment_file_button"
+    assert_includes notes_0440, "Uploading 2 of 3"
+    assert_includes notes_0440, "Change stays one file"
+    assert_includes notes_0440, "Bump to 0.44.0. Previous is 0.43.1. No migration."
+    assert_includes notes_0440, "No new environment variable."
     assert_includes changelog, "## [0.43.1]"
     assert changelog.index("## [0.43.1]") < changelog.index("## [0.43.0]")
     assert_includes changelog, "compare/v0.43.0...v0.43.1"
@@ -968,7 +978,7 @@ class RecordingStudioAttachableTest < Minitest::Test
       File.expand_path("../app/helpers/recording_studio_attachable/attachment_file_buttons_helper.rb", __dir__)
     )
 
-    assert_includes helper_source, "def render_attachment_file_button(recording, return_to:, target: nil, presentation: nil)"
+    assert_includes helper_source, "def render_attachment_file_button(recording, return_to:, target: nil, presentation: nil, multiple: false)"
     assert_includes helper_source, "def attachment_preview_url(recording, variant: :square_med)"
     assert_includes button_source, "recording-studio-attachable--attachment-revision-upload"
     assert_includes button_source, "flat-pack:file-input:change->recording-studio-attachable--attachment-revision-upload#fileSelected"
@@ -999,8 +1009,12 @@ class RecordingStudioAttachableTest < Minitest::Test
     controller_source = File.read(controller_path)
 
     assert_includes controller_source, "autoSubmit: { type: Boolean, default: false }"
+    assert_includes controller_source, "multiple: { type: Boolean, default: false }"
     assert_includes controller_source, "signedBlobFieldName"
-    assert_includes controller_source, "const [file] = event.detail?.files || []"
+    assert_includes controller_source, "this.multipleValue ? selected : selected.slice(0, 1)"
+    assert_includes controller_source, "revision.uploading_count"
+    assert_includes controller_source, "Uploading %{index} of %{total}" # rubocop:disable Style/FormatStringToken
+    assert_includes controller_source, "js.max_files_up_to"
     assert_includes controller_source, "this.releaseSourceFile(event)"
     assert_includes controller_source, 'input.value = ""'
     assert_not_includes controller_source, "browse()"

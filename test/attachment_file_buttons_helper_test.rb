@@ -34,6 +34,8 @@ module RecordingStudioAttachable
         assert_nil locals[:attachment_recording]
         assert_equal :page, locals[:presentation]
         assert_equal "page-avatar-attachment", locals[:turbo_frame_target]
+        assert_equal false, locals[:multiple]
+        assert_equal 20, locals[:max_file_count]
         assert_equal "Add", locals[:add_label]
         assert_equal "Change", locals[:change_label]
         assert_equal(
@@ -65,6 +67,40 @@ module RecordingStudioAttachable
       parent.define_singleton_method(:attachments) { |**| relation }
 
       assert_nil attachment_preview_url(parent)
+    end
+
+    def test_multiple_defaults_to_one_file_and_turns_on_when_asked
+      recording = FakeRecording.new(id: "parent-1", recordable_type: "Page")
+      relation = Object.new
+      relation.define_singleton_method(:first) { nil }
+      recording.define_singleton_method(:attachments) { |**| relation }
+
+      RecordingStudio.stub(:capability_options, { max_file_count: 3 }) do
+        one_file = AttachmentFileButton.locals(recording:, return_to: "/back")
+        batch = AttachmentFileButton.locals(recording:, return_to: "/back", multiple: true)
+
+        assert_equal false, one_file[:multiple]
+        assert_equal true, batch[:multiple]
+        assert_equal 3, one_file[:max_file_count]
+        assert_equal 3, batch[:max_file_count]
+      end
+    end
+
+    def test_render_attachment_file_button_passes_multiple_to_the_partial
+      recording = FakeRecording.new(id: "parent-1", recordable_type: "Page")
+      relation = Object.new
+      relation.define_singleton_method(:first) { nil }
+      recording.define_singleton_method(:attachments) { |**| relation }
+      rendered = nil
+      define_singleton_method(:render) { |**kwargs| rendered = kwargs }
+
+      RecordingStudio.stub(:capability_options, { max_file_count: 3 }) do
+        render_attachment_file_button(recording, return_to: "/back", multiple: true)
+      end
+
+      assert_equal "recording_studio_attachable/attachment_file_buttons/button", rendered[:partial]
+      assert_equal true, rendered[:locals][:multiple]
+      assert_equal 3, rendered[:locals][:max_file_count]
     end
   end
 end

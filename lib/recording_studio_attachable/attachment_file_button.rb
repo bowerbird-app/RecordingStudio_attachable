@@ -22,7 +22,8 @@ module RecordingStudioAttachable
     end
 
     def locals(recording:, return_to:, target: nil, # rubocop:disable Metrics/ParameterLists
-               add_label: DEFAULT_ADD_LABEL, change_label: DEFAULT_CHANGE_LABEL, presentation: nil)
+               add_label: DEFAULT_ADD_LABEL, change_label: DEFAULT_CHANGE_LABEL, presentation: nil,
+               multiple: false)
       configuration_locals(recording).merge(
         recording: recording,
         attachment_recording: attachment_recording_for(recording),
@@ -31,7 +32,7 @@ module RecordingStudioAttachable
         turbo_frame_target: target,
         add_label: add_label,
         change_label: change_label,
-        presentation: presentation_for(presentation)
+        presentation: presentation_for(presentation), multiple: multiple, max_file_count: file_count_limit(recording)
       )
     end
 
@@ -90,6 +91,13 @@ module RecordingStudioAttachable
       capability_options.fetch(option_name) do
         RecordingStudioAttachable.configuration.public_send(option_name)
       end
+    end
+
+    def file_count_limit(recording)
+      count = configured_option(recording, :max_file_count)
+      count = RecordingStudioAttachable.configuration.max_file_count if count.blank?
+
+      count.to_i
     end
   end
 end

@@ -20,6 +20,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes notes_0431, "Caption"
     assert_includes notes_0431, "Bump to 0.43.1. Previous is 0.43.0. No migration."
     assert_includes notes_0431, "No new environment variable."
+    assert_includes notes_0431, "addressable 2.10.0"
     assert_includes changelog, "## [0.43.0]"
     assert changelog.index("## [0.43.0]") < changelog.index("## [0.42.3]")
     assert_includes changelog, "compare/v0.42.3...v0.43.0"

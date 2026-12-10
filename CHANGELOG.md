@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump to 0.43.1. Previous is 0.43.0. No migration. No new environment variable.
 - Hosts that render the gem editor pick this up from the template. A copied `_editor.html.erb` should change that list preview wrapper from `w-full` to `w-auto`. Leave `sm:w-52` and `sm:max-w-52`. No Tailwind rebuild is required when `w-auto` is already compiled.
 - Below `sm` the row stays stacked. The preview is a flex item with `width: auto`, so it still stretches across the card.
+- Dummy lock resolves addressable 2.10.0. The previous lock was 2.9.2. This gem does not depend on addressable.
 
 ## [0.43.0] - 2026-12-07
 

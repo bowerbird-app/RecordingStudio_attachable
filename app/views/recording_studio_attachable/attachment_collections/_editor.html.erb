@@ -207,7 +207,7 @@
                       ) %>
                     <% end %>
 
-                    <div class="w-full sm:w-52 sm:max-w-52" <% if carousel %>data-recording-studio-attachable--collection-display-target="previewHome" <% if preview_on_slide %>hidden<% end %><% end %>>
+                    <div class="w-auto sm:w-52 sm:max-w-52" <% if carousel %>data-recording-studio-attachable--collection-display-target="previewHome" <% if preview_on_slide %>hidden<% end %><% end %>>
                       <% unless preview_on_slide %>
                         <%= render "recording_studio_attachable/attachment_collections/row_preview",
                               collection: collection,

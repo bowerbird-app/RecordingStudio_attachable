@@ -73,6 +73,22 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     refute_includes html, "200 KB"
   end
 
+  def test_list_preview_wrapper_uses_auto_width
+    html = render_editor(
+      [child("image-1", name: "Pier", caption: "Light", credit: "Ada")],
+      fields: %i[caption credit alt_text],
+      sortable: false,
+      return_to: "/attachment_editor"
+    )
+
+    assert_includes html, 'class="w-auto sm:w-52 sm:max-w-52"'
+    refute_includes html, "w-full sm:w-52"
+    assert_includes html, "sm:flex-row"
+    assert_includes html, ">Caption<"
+    assert_includes html, ">Credit<"
+    assert_includes html, ">Alt text<"
+  end
+
   def test_sortable_editor_posts_order_numbers_and_omits_them_when_sorting_is_off
     image = child("image-1", name: "Pier", caption: "Light")
     parent = orderable_parent([image])

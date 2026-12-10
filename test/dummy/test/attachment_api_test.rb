@@ -685,7 +685,7 @@ class AttachmentApiTest < ActionDispatch::IntegrationTest
     end.new(body: body, code: "200", headers: { "content-type" => content_type })
 
     with_stub(Resolv, :getaddresses, ->(_host) { addresses }) do
-      with_stub(Net::HTTP, :start, lambda { |host, _port, **_options, &http_block|
+      with_stub(Net::HTTP, :start, lambda { |host, _port, _p_addr = nil, *_rest, **_options, &http_block|
         flunk "HTTP was called for #{host}" if fail_if_called
         http = Object.new
         http.define_singleton_method(:request) do |_request, &request_block|

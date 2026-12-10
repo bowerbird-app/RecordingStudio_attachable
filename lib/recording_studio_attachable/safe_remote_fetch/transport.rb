@@ -46,7 +46,7 @@ module RecordingStudioAttachable
       def start_http(request, http_request)
         ipaddr = host_guard.public_ip(request.uri.host)
         options = SafeRemoteFetch.tls_start_options(ipaddr: ipaddr, remaining: deadline.remaining)
-        Net::HTTP.start(request.uri.host, request.uri.port, **options) do |http|
+        Net::HTTP.start(request.uri.host, request.uri.port, nil, **options) do |http|
           return dispatch(http, http_request, request)
         end
       end

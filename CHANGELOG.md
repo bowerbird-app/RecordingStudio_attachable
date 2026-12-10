@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.2] - 2026-12-10
+
+### Fixed
+
+- `SafeRemoteFetch` passes `p_addr = nil` to `Net::HTTP.start` so `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` cannot intercept the connection. The request still uses the pinned public IP.
+- Host names that are unusual IP literals are parsed as addresses before DNS. Decimal, hex, octal, and short IPv4 forms, plus IPv6 bracket and IPv4-mapped hosts, are refused when they are loopback or otherwise private.
+
+### Upgrade Notes
+
+- Bump to 0.43.2. Previous is 0.43.1. No migration. No new environment variable.
+- Hosts with `import_allowed_hosts = []` (any public HTTPS host) pick this up automatically. Environment HTTP proxies are ignored for these downloads. Unusual loopback URL forms such as `https://2130706433/` and `https://[::ffff:127.0.0.1]/` are refused.
+
 ## [0.43.1] - 2026-12-10
 
 ### Fixed
@@ -1338,7 +1350,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.2...HEAD
+[0.43.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.1...v0.43.2
 [0.43.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.3...v0.43.0
 [0.42.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.2...v0.42.3

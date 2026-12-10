@@ -2,6 +2,7 @@
 
 require "ipaddr"
 require "resolv"
+require "socket"
 
 module RecordingStudioAttachable
   class SafeRemoteFetch
@@ -110,16 +111,32 @@ module RecordingStudioAttachable
       end
 
       def addresses_for(host)
-        Resolv.getaddresses(host.to_s)
+        NumericHost.resolve(host)
       rescue Resolv::ResolvError, SocketError
         raise Error, "Remote download host could not be resolved"
       end
 
       def private_ip?(address)
         ip = IPAddr.new(address)
-        PRIVATE_NETWORKS.any? { |network| network.include?(ip) }
+        ips = ip.ipv4_mapped? ? [ip, ip.native] : [ip]
+        ips.any? { |candidate| PRIVATE_NETWORKS.any? { |network| network.include?(candidate) } }
       rescue IPAddr::InvalidAddressError
         true
+      end
+    end
+
+    class NumericHost
+      def self.resolve(host)
+        name = host.to_s
+        name = name[1...-1] if name.start_with?("[") && name.end_with?("]")
+        numeric = numeric_addresses(name)
+        numeric.any? ? numeric : Resolv.getaddresses(name)
+      end
+
+      def self.numeric_addresses(name)
+        Addrinfo.getaddrinfo(name, nil, nil, :STREAM, nil, Socket::AI_NUMERICHOST).map(&:ip_address)
+      rescue SocketError
+        []
       end
     end
   end

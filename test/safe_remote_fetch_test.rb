@@ -307,6 +307,34 @@ class SafeRemoteFetchTest < Minitest::Test
     assert_equal RecordingStudioAttachable::SafeRemoteFetch::SSL_TIMEOUT, captured[:ssl_timeout]
     assert_equal RecordingStudioAttachable::SafeRemoteFetch::WRITE_TIMEOUT, captured[:write_timeout]
     assert_equal "8.8.8.8", captured[:ipaddr]
+    assert_nil captured[:p_addr]
+  end
+
+  def test_environment_https_proxy_is_not_used_and_the_pinned_ip_is_kept
+    captured = {}
+    success = FakeResponse.new(body: "bytes", code: "200", headers: {}, success: true)
+    previous_https_proxy = ENV.fetch("HTTPS_PROXY", nil)
+    previous_http_proxy = ENV.fetch("HTTP_PROXY", nil)
+    previous_all_proxy = ENV.fetch("ALL_PROXY", nil)
+
+    ENV["HTTPS_PROXY"] = "http://proxy.example.test:8080"
+    ENV["HTTP_PROXY"] = "http://proxy.example.test:8080"
+    ENV["ALL_PROXY"] = "http://proxy.example.test:8080"
+    begin
+      with_public_dns do
+        stub_http(->(_host, _request) { success }, captured_start: captured) do
+          fetch(uri: "https://api.example.test/file", allowed_hosts: ["api.example.test"])
+        end
+      end
+    ensure
+      restore_env("HTTPS_PROXY", previous_https_proxy)
+      restore_env("HTTP_PROXY", previous_http_proxy)
+      restore_env("ALL_PROXY", previous_all_proxy)
+    end
+
+    assert_nil captured[:p_addr]
+    assert_equal "8.8.8.8", captured[:ipaddr]
+    assert_equal "api.example.test", captured[:host]
   end
 
   def test_overall_deadline_stops_a_trickling_download
@@ -389,6 +417,31 @@ class SafeRemoteFetchTest < Minitest::Test
         assert_equal "application/pdf", result.content_type
       end
     end
+  end
+
+  def test_empty_allow_list_refuses_unusual_loopback_ip_host_forms
+    started = []
+    %w[
+      https://2130706433/
+      https://0x7f000001/
+      https://0177.0.0.1/
+      https://127.1/
+      https://[::1]/
+      https://[::ffff:127.0.0.1]/
+    ].each do |uri|
+      Net::HTTP.stub(:start, lambda { |*|
+        started << uri
+        raise "should not connect"
+      }) do
+        error = assert_raises(RecordingStudioAttachable::SafeRemoteFetch::Error, uri) do
+          fetch(uri: uri, allowed_hosts: [])
+        end
+
+        assert_equal "Remote download host resolves to a private address", error.message, uri
+      end
+    end
+
+    assert_empty started
   end
 
   def test_empty_allow_list_still_refuses_unsafe_targets
@@ -495,8 +548,8 @@ class SafeRemoteFetchTest < Minitest::Test
   end
 
   def stub_http(responder, captured_start: nil, &)
-    Net::HTTP.stub(:start, lambda { |host, _port, **options, &http_block|
-      captured_start&.replace(options)
+    Net::HTTP.stub(:start, lambda { |host, _port, p_addr = :ENV, *_rest, **options, &http_block|
+      captured_start&.replace(options.merge(p_addr: p_addr, host: host))
       assert_equal true, options[:use_ssl]
       http = Object.new
       http.define_singleton_method(:request) do |request, &request_block|
@@ -505,5 +558,13 @@ class SafeRemoteFetchTest < Minitest::Test
       end
       http_block.call(http)
     }, &)
+  end
+
+  def restore_env(name, previous)
+    if previous.nil?
+      ENV.delete(name)
+    else
+      ENV[name] = previous
+    end
   end
 end

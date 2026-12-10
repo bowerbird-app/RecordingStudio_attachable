@@ -11,8 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Request-path remote imports no longer hold an Active Record connection while `SafeRemoteFetch` waits on the network. The flow is authorize through Accessible, `connection_pool.release_connection`, fetch, then persist. Rails 8.1 leases a sticky connection for the whole request, so `with_connection` would keep it. `release_connection` is the supported way to return it during I/O.
-- Web `ImportAttachmentPayloads` records local io and blob payloads in a transaction, then runs provider remote imports after that transaction. A remote download cannot sit in an open transaction.
+- Request-path remote imports no longer hold an Active Record connection while `SafeRemoteFetch` waits on the network. The flow is authorize through Accessible, `connection_pool.release_connection`, fetch, then persist. Rails 8.1 leases a sticky connection for the whole request, so `with_connection` would keep it. `release_connection` is the supported way to return it during I/O. If a transaction is already open, the connection stays checked out.
 - `create_upload` with `file` and `fetch_upload` use the same release around `SafeRemoteFetch`.
 
 ### Upgrade Notes

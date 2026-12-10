@@ -36,8 +36,8 @@ module RecordingStudioAttachable
             transaction_wrapper do
               import_io_payloads!(created)
               finalize_blob_payloads!(created)
+              import_remote_payloads!(created)
             end
-            import_remote_payloads!(created)
           rescue BatchFailure => e
             purge_created_attachments(created)
             return failure(e.message, errors: e.result_errors.presence || failures || [])

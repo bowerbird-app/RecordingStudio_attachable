@@ -31,9 +31,6 @@ class DummyRecordingStudioIntegrationTest < ActiveSupport::TestCase
     assert_not RecordingStudio.root_allowed?("Page")
     assert_equal ["Workspace"], RecordingStudio.declared_allowed_parent_types_for("Page")
 
-    assert_not RecordingStudio.root_allowed?("Album")
-    assert_equal ["Workspace"], RecordingStudio.declared_allowed_parent_types_for("Album")
-
     assert_not RecordingStudio.root_allowed?("ChatThread")
     assert_equal ["Workspace"], RecordingStudio.declared_allowed_parent_types_for("ChatThread")
 
@@ -55,7 +52,7 @@ class DummyRecordingStudioIntegrationTest < ActiveSupport::TestCase
     assert_equal ["RecordingStudioAttachable::Attachment"], registration.fetch(:child_recordables)
     assert_equal ["RecordingStudioAttachable::Attachment"], RecordingStudio.capability_child_recordables_for(:attachable)
     assert_equal(
-      %w[Album Page Workspace],
+      %w[Page Workspace],
       RecordingStudio.allowed_parent_types_for("RecordingStudioAttachable::Attachment")
     )
   end
@@ -74,7 +71,6 @@ class DummyRecordingStudioIntegrationTest < ActiveSupport::TestCase
       )
     )
     assert_equal 1, RecordingStudio.capability_options(:attachable, for: "Page")[:max_file_count]
-    assert_equal 3, RecordingStudio.capability_options(:attachable, for: "Album")[:max_file_count]
     assert_equal ["image/*"], RecordingStudio.capability_options(:attachable, for: "Page")[:allowed_content_types]
     assert_equal %i[image], RecordingStudio.capability_options(:attachable, for: "Page")[:enabled_attachment_kinds]
     refute RecordingStudio.capability_enabled?(:attachable, for: "User")
@@ -108,9 +104,7 @@ class DummyRecordingStudioIntegrationTest < ActiveSupport::TestCase
     load File.expand_path("dummy/app/models/workspace.rb", __dir__)
     RecordingStudio.configuration.recordable_types = %w[Workspace Page RecordingStudioAttachable::Attachment]
     load File.expand_path("dummy/app/models/page.rb", __dir__)
-    RecordingStudio.configuration.recordable_types = %w[Workspace Page Album RecordingStudioAttachable::Attachment]
-    load File.expand_path("dummy/app/models/album.rb", __dir__)
-    RecordingStudio.configuration.recordable_types = %w[Workspace Page Album ChatThread RecordingStudioAttachable::Attachment]
+    RecordingStudio.configuration.recordable_types = %w[Workspace Page ChatThread RecordingStudioAttachable::Attachment]
     load File.expand_path("dummy/app/models/chat_thread.rb", __dir__)
     RecordingStudio.configuration.recordable_types = recordable_types
     load_user_recordable!
@@ -131,7 +125,6 @@ class DummyRecordingStudioIntegrationTest < ActiveSupport::TestCase
     %w[
       Workspace
       Page
-      Album
       ChatThread
       ChatMessage
       RecordingStudioAttachable::Attachment

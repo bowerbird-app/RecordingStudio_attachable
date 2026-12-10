@@ -211,13 +211,16 @@ class AuthorizationTest < Minitest::Test
   end
 
   def stub_accessible!
-    return if defined?(RecordingStudioAccessible::Authorization)
-
-    accessible = Module.new
-    accessible.singleton_class.class_eval do
-      define_method(:allowed?) { |actor:, recording:, role:| actor || recording || role || true }
+    unless defined?(RecordingStudioAccessible::Authorization)
+      accessible = Module.new
+      Object.const_set(:RecordingStudioAccessible, Module.new) unless defined?(RecordingStudioAccessible)
+      RecordingStudioAccessible.const_set(:Authorization, accessible)
     end
-    Object.const_set(:RecordingStudioAccessible, Module.new) unless defined?(RecordingStudioAccessible)
-    RecordingStudioAccessible.const_set(:Authorization, accessible)
+
+    return if RecordingStudioAccessible::Authorization.respond_to?(:allowed?)
+
+    RecordingStudioAccessible::Authorization.define_singleton_method(:allowed?) do |actor:, recording:, role:|
+      actor || recording || role || true
+    end
   end
 end

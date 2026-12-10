@@ -18,6 +18,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes notes_0433, "release_connection"
     assert_includes notes_0433, "SafeRemoteFetch"
     assert_includes notes_0433, "Accessible"
+    assert_includes notes_0433, "not-authorized"
     assert_includes notes_0433, "Bump to 0.43.3. Previous is 0.43.2. No migration."
     assert_includes notes_0433, "No new environment variable."
     assert_includes changelog, "## [0.43.2]"

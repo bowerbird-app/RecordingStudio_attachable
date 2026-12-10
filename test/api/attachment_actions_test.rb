@@ -547,16 +547,23 @@ class AttachmentActionsTest < Minitest::Test
   end
 
   def test_import_does_not_fetch_when_not_authorized
+    @configuration.import_allowed_hosts = ["files.example.test"]
     fetched = false
     RecordingStudioAttachable::Authorization.stub(
       :authorize!,
       ->(**) { raise RecordingStudioAttachable::Authorization::NotAuthorizedError, "Not authorized to upload attachments for Workspace" }
     ) do
       RecordingStudioAttachable::SafeRemoteFetch.stub(:call, ->(*) { fetched = true }) do
-        error = assert_raises(RecordingStudioApi::AuthorizationError) do
+        allowed_host = assert_raises(RecordingStudioApi::AuthorizationError) do
           import.call(context_for(url: "https://files.example.test/door.png"))
         end
-        assert_match(/Not authorized/, error.message)
+        disallowed_host = assert_raises(RecordingStudioApi::AuthorizationError) do
+          import.call(context_for(url: "https://evil.example.test/secret.png"))
+        end
+        assert_match(/Not authorized/, allowed_host.message)
+        assert_match(/Not authorized/, disallowed_host.message)
+        refute_includes allowed_host.message, "not allowed"
+        refute_includes disallowed_host.message, "not allowed"
       end
     end
     assert_equal false, fetched

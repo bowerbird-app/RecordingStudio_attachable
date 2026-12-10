@@ -51,6 +51,34 @@ class ImportRemoteFilesTest < Minitest::Test
     assert io.closed?
   end
 
+  def test_does_not_fetch_when_not_authorized
+    parent = FakeRecording.new(id: "parent-1", recordable_type: "Workspace")
+    fetched = false
+    denied = RecordingStudioAttachable::Authorization::NotAuthorizedError.new(
+      "Not authorized to upload attachments for Workspace"
+    )
+    download = lambda {
+      RecordingStudioAttachable::SafeRemoteFetch.call("https://evil.example.test/secret.png", max_bytes: 1)
+      { io: StringIO.new("bytes"), filename: "secret.png", content_type: "image/png" }
+    }
+
+    result = RecordingStudioAttachable::Authorization.stub(:authorize!, ->(**) { raise denied }) do
+      RecordingStudioAttachable::SafeRemoteFetch.stub(:call, ->(*) { fetched = true }) do
+        RecordingStudioAttachable::Services::ImportRemoteFiles.call(
+          parent_recording: parent,
+          provider_key: :my_cloud,
+          actor: :actor,
+          payloads: [{ download: download, filename: "secret.png", content_type: "image/png" }]
+        )
+      end
+    end
+
+    refute result.success?
+    assert_match(/Not authorized/, result.error)
+    refute_includes result.error, "not allowed"
+    assert_equal false, fetched
+  end
+
   def test_rejects_oversized_declared_byte_size
     parent = FakeRecording.new(id: "parent-1", recordable_type: "Workspace")
     original_max = RecordingStudioAttachable.configuration.max_file_size

@@ -16,6 +16,7 @@ module RecordingStudioAttachable
       attr_reader :parent_recording, :payloads, :provider_key, :actor, :impersonator
 
       def perform
+        authorize!(action: :upload, actor: resolve_actor(actor), recording: parent_recording)
         downloaded = []
         attachments = payloads.map { |payload| materialize(payload, downloaded) }
         ImportAttachments.call(
@@ -48,7 +49,7 @@ module RecordingStudioAttachable
       def download(payload)
         source = payload[:download]
         if source.respond_to?(:call)
-          normalize_download(source.call, payload)
+          ConnectionLease.release_for_network { normalize_download(source.call, payload) }
         elsif payload[:io]
           { io: payload[:io], filename: payload[:filename], content_type: payload[:content_type] }
         else

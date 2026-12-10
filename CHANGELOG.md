@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.3] - 2026-12-10
+
+### Fixed
+
+- Request-path remote imports no longer hold an Active Record connection while `SafeRemoteFetch` waits on the network. The flow is authorize through Accessible, `connection_pool.release_connection`, fetch, then persist. Rails 8.1 leases a sticky connection for the whole request, so `with_connection` would keep it. `release_connection` is the supported way to return it during I/O.
+- Web `ImportAttachmentPayloads` records local io and blob payloads in a transaction, then runs provider remote imports after that transaction. A remote download cannot sit in an open transaction.
+- `create_upload` with `file` and `fetch_upload` use the same release around `SafeRemoteFetch`.
+
+### Upgrade Notes
+
+- Bump to 0.43.3. Previous is 0.43.2. No migration. No new environment variable.
+- Hosts with a small pool and Puma threads that call `import_attachment` (including MCP) pick this up automatically. SafeRemoteFetch timeouts and SSRF guards are unchanged.
+
 ## [0.43.2] - 2026-12-10
 
 ### Fixed
@@ -1351,7 +1364,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.3...HEAD
+[0.43.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.2...v0.43.3
 [0.43.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.1...v0.43.2
 [0.43.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.42.3...v0.43.0

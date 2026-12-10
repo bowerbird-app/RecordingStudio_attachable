@@ -314,8 +314,12 @@ class AttachmentApiTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a viewer cannot upload and a type that does not allow the action is omitted" do
+  test "a viewer cannot upload or import and a type that does not allow the action is omitted" do
     call(:post, "/workspaces/#{@root.id}/actions/create_upload", @viewer_token, upload_params("photo.png", "image/png", "x"))
+    assert_response :forbidden
+    assert_equal "forbidden", json.dig("error", "code")
+
+    call(:post, "/workspaces/#{@root.id}/actions/import_attachment", @viewer_token, url: "https://files.example.test/door.png")
     assert_response :forbidden
     assert_equal "forbidden", json.dig("error", "code")
 

@@ -25,12 +25,18 @@ module RecordingStudioAttachable
       downloaded = nil
       source = parsed(file, client: client)
       remote = remote_file.call(source.url, source.name)
-      downloaded = SafeRemoteFetch.call(remote, max_bytes: max_bytes)
+      downloaded = download(remote, max_bytes)
       yield downloaded.io, source.name, source.mime.presence || downloaded.content_type
     rescue StandardError => e
       raise without_secret(e, source, remote), cause: nil
     ensure
       SafeRemoteFetch.close_io(downloaded&.io)
+    end
+
+    def download(remote, max_bytes)
+      ConnectionLease.release_for_network do
+        SafeRemoteFetch.call(remote, max_bytes: max_bytes)
+      end
     end
 
     def parsed(file, client: nil)
@@ -99,7 +105,7 @@ module RecordingStudioAttachable
       needle = secret.to_s
       needle.empty? ? text : text.split(needle).join
     end
-    private_class_method :parsed, :download_url, :missing_download_url_message, :hash_values, :filename,
+    private_class_method :parsed, :download, :download_url, :missing_download_url_message, :hash_values, :filename,
                          :without_secret, :secret_in?, :leaked_path?, :scrubbed, :request_uri, :strip
   end
 end

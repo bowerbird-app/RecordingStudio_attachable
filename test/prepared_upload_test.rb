@@ -708,7 +708,7 @@ class PreparedUploadTest < Minitest::Test
   def with_http(body, content_type:, addresses: ["8.8.8.8"], fail_if_called: false, &)
     response = http_response(body, content_type)
     Resolv.stub(:getaddresses, ->(_host) { addresses }) do
-      Net::HTTP.stub(:start, lambda { |host, _port, **options, &http_block|
+      Net::HTTP.stub(:start, lambda { |host, _port, _p_addr = nil, *_rest, **options, &http_block|
         flunk "HTTP was called for #{host}" if fail_if_called
         assert_equal true, options[:use_ssl]
         http = Object.new

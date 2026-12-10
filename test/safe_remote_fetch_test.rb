@@ -419,6 +419,54 @@ class SafeRemoteFetchTest < Minitest::Test
     end
   end
 
+  def test_empty_allow_list_refuses_ipv4_compatible_ipv6_hosts
+    started = []
+    %w[
+      https://[::127.0.0.1]/
+      https://[::7f00:1]/
+      https://[::10.0.0.1]/
+      https://[::169.254.169.254]/
+    ].each do |uri|
+      Resolv.stub(:getaddresses, ->(_host) { raise "should not resolve #{uri}" }) do
+        Net::HTTP.stub(:start, lambda { |*|
+          started << uri
+          raise "should not connect"
+        }) do
+          error = assert_raises(RecordingStudioAttachable::SafeRemoteFetch::Error, uri) do
+            fetch(uri: uri, allowed_hosts: [])
+          end
+
+          assert_equal "Remote download host resolves to a private address", error.message, uri
+        end
+      end
+    end
+
+    assert_empty started
+  end
+
+  def test_empty_allow_list_refuses_unspecified_and_loopback_ipv6_hosts
+    started = []
+    %w[
+      https://[::]/
+      https://[::1]/
+    ].each do |uri|
+      Resolv.stub(:getaddresses, ->(_host) { raise "should not resolve #{uri}" }) do
+        Net::HTTP.stub(:start, lambda { |*|
+          started << uri
+          raise "should not connect"
+        }) do
+          error = assert_raises(RecordingStudioAttachable::SafeRemoteFetch::Error, uri) do
+            fetch(uri: uri, allowed_hosts: [])
+          end
+
+          assert_equal "Remote download host resolves to a private address", error.message, uri
+        end
+      end
+    end
+
+    assert_empty started
+  end
+
   def test_empty_allow_list_refuses_unusual_loopback_ip_host_forms
     started = []
     %w[

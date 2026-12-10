@@ -18,6 +18,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes notes_0432, "p_addr"
     assert_includes notes_0432, "HTTPS_PROXY"
     assert_includes notes_0432, "IPv4-mapped"
+    assert_includes notes_0432, "IPv4-compatible"
     assert_includes notes_0432, "Bump to 0.43.2. Previous is 0.43.1. No migration."
     assert_includes notes_0432, "No new environment variable."
     assert_includes changelog, "## [0.43.1]"

@@ -13,11 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `SafeRemoteFetch` passes `p_addr = nil` to `Net::HTTP.start` so `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` cannot intercept the connection. The request still uses the pinned public IP.
 - Host names that are unusual IP literals are parsed as addresses before DNS. Decimal, hex, octal, and short IPv4 forms, plus IPv6 bracket and IPv4-mapped hosts, are refused when they are loopback or otherwise private.
+- IPv4-compatible IPv6 hosts (`::/96`, including `[::127.0.0.1]` and `[::10.0.0.1]`) are refused.
 
 ### Upgrade Notes
 
 - Bump to 0.43.2. Previous is 0.43.1. No migration. No new environment variable.
-- Hosts with `import_allowed_hosts = []` (any public HTTPS host) pick this up automatically. Environment HTTP proxies are ignored for these downloads. Unusual loopback URL forms such as `https://2130706433/` and `https://[::ffff:127.0.0.1]/` are refused.
+- Hosts with `import_allowed_hosts = []` (any public HTTPS host) pick this up automatically. Environment HTTP proxies are ignored for these downloads. Unusual loopback URL forms such as `https://2130706433/` and `https://[::ffff:127.0.0.1]/` are refused. IPv4-compatible IPv6 hosts such as `https://[::127.0.0.1]/` are refused.
 
 ## [0.43.1] - 2026-12-10
 

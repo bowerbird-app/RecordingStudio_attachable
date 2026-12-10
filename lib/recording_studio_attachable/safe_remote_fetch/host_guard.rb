@@ -24,6 +24,7 @@ module RecordingStudioAttachable
         IPAddr.new("240.0.0.0/4"),
         IPAddr.new("::/128"),
         IPAddr.new("::1/128"),
+        IPAddr.new("::/96"),
         IPAddr.new("64:ff9b::/96"),
         IPAddr.new("fc00::/7"),
         IPAddr.new("fe80::/10"),
@@ -105,9 +106,7 @@ module RecordingStudioAttachable
 
       def blocked?(host)
         name = host.to_s.downcase.delete_suffix(".")
-        return true if BLOCKED_HOSTS.include?(name)
-
-        BLOCKED_SUFFIXES.any? { |suffix| name.end_with?(suffix) }
+        BLOCKED_HOSTS.include?(name) || BLOCKED_SUFFIXES.any? { |suffix| name.end_with?(suffix) }
       end
 
       def addresses_for(host)

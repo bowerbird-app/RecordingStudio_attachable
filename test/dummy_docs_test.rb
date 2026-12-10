@@ -218,7 +218,7 @@ class DummyDocsTest < Minitest::Test
     assert_includes controller_source,
                     "Use it when a host-app screen needs the bundled image picker inside a modal instead of sending editors to the full library page."
     assert_includes controller_source,
-                    "Embed a Flatpack Add/Change file button for single-file parents. Host owns Turbo frames and Avatar."
+                    "One file is the default. Pass multiple: true on Add to take several files, up to the parent's max_file_count. Change stays one file."
     assert_includes controller_source,
                     "Use render_attachment_file_button(recording, return_to:) and attachment_preview_url(recording) on parents with max_file_count: 1."
     assert_includes controller_source,

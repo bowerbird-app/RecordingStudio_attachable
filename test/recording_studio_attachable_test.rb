@@ -1013,7 +1013,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes controller_source, "signedBlobFieldName"
     assert_includes controller_source, "this.multipleValue ? selected : selected.slice(0, 1)"
     assert_includes controller_source, "revision.uploading_count"
-    assert_includes controller_source, "Uploading %{index} of %{total}"
+    assert_includes controller_source, "Uploading %{index} of %{total}" # rubocop:disable Style/FormatStringToken
     assert_includes controller_source, "js.max_files_up_to"
     assert_includes controller_source, "this.releaseSourceFile(event)"
     assert_includes controller_source, 'input.value = ""'

@@ -6,7 +6,7 @@ module RecordingStudioAttachable
 
     def for(context)
       return Current.actor if defined?(Current) && Current.respond_to?(:actor)
-      return context.current_user if context.respond_to?(:current_user, true)
+      return context.send(:current_user) if context.respond_to?(:current_user, true)
 
       nil
     end

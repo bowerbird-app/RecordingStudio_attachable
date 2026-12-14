@@ -823,6 +823,32 @@ The engine exposes a small set of route helpers that host apps typically use dir
 - `attachment_path(attachment_recording)` for the attachment detail page
 - `download_attachment_path(attachment_recording)` for authorized file downloads
 
+### File list
+
+`attachable_file_list` renders `RecordingStudioAttachable::FileListComponent` from a host view or from another component. The helper is already on the view and on `ViewComponent::Base`. Links use the mounted engine routes.
+
+```erb
+<%= attachable_file_list(@recording, return_to: page_path(@page)) %>
+
+<%= attachable_file_list(
+      @recording,
+      kind: :images,
+      view: :grid,
+      actions: %i[open download],
+      per_page: 12,
+      return_to: page_path(@page),
+      empty: "Nothing here yet"
+    ) %>
+```
+
+`kind:` is passed to `recording.attachments`. Leave `per_page:` unset and the list uses the library default of 24. `view:` is `:list` (Flatpack table) or `:grid` (the library card grid). `actions:` defaults to open, download, and remove. Open links to the file. Download and remove are shown only when `RecordingStudioAttachable::Authorization` allows `:download` and `:remove` for `current_attachable_actor`. A viewer who cannot `:view` the recording gets no rows. Pass `empty:` or the `empty` slot for that case.
+
+Links come from the mounted engine (`recording_studio_attachable`) when that helper exists, and from `RecordingStudioAttachable::Engine.routes.url_helpers` otherwise. Remove posts to the existing destroy route. `Services::RemoveAttachment` trashes the file when Trashable is on that recording and destroys the recording otherwise. Trashable is only needed for restore.
+
+The component calls `prepare_stored_variant_urls` once for the page of rows. Each thumbnail uses `stored_attachment_variant_url` and falls back to `authorized_attachment_preview_path`.
+
+The library pages still render `_list` and `_grid`. Those partials and the component share that markup.
+
 For parent-recording lookups outside the UI, use `RecordingStudioAttachable::Queries::WithAttachments` to filter a `RecordingStudio::Recording` scope down to records that currently have attachments:
 
 ```ruby

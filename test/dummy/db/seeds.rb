@@ -77,6 +77,21 @@ begin
     actor: user
   )
   raise grant_result.error if grant_result.failure?
+
+  viewer = User.find_or_initialize_by(email: "viewer@example.com")
+  unless viewer.persisted? && viewer.valid_password?(admin_password)
+    viewer.password = admin_password
+    viewer.password_confirmation = admin_password
+  end
+  viewer.name = "Viewer" if viewer.name.blank?
+  viewer.save! if viewer.changed?
+  viewer_grant = RecordingStudioAccessible.grant_access(
+    recording: root_recording,
+    actor: viewer,
+    role: :view,
+    manager_actor: user
+  )
+  raise viewer_grant.error if viewer_grant.failure?
 ensure
   RecordingStudioAccessible.configuration.access_management_authorizer = original_access_authorizer
 end
@@ -163,6 +178,7 @@ puts "Seeded: #{admin_email} / #{admin_password}"
 puts "Seeded: Workspace '#{workspace.name}' with root recording ##{root_recording.id}"
 puts "Seeded: Page '#{page.title}' beneath the workspace root recording"
 puts "Seeded: User '#{user.name}' as the signed-in actor with workspace admin access"
+puts "Seeded: viewer@example.com / #{admin_password} with view access"
 puts "Seeded: Chat thread '#{chat_thread.title}' with #{chat_messages.count} recorded messages"
 puts "Seeded: Kiln canister press kit (#{press_kit.size} images) on the workspace"
 puts "Upload page: /recording_studio_attachable/recordings/#{root_recording.id}/attachments/upload"

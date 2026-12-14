@@ -2,7 +2,10 @@ class PagesController < ApplicationController
   before_action :set_page
   before_action :set_attachment_picker_paths
 
-  def show; end
+  def show
+    @file_view = params[:file_view].to_s == "grid" ? :grid : :list
+    @files_recording = files_recording
+  end
 
   def edit; end
 
@@ -35,5 +38,12 @@ class PagesController < ApplicationController
 
   def page_params
     params.require(:page).permit(:title, :body)
+  end
+
+  def files_recording
+    return if @page_recording.blank?
+    return @page_recording.root_recording if @page_recording.root_recording_id.present?
+
+    @page_recording
   end
 end

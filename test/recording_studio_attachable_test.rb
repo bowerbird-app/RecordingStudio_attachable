@@ -4,8 +4,16 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.43.3", RecordingStudioAttachable::VERSION
+    assert_equal "0.45.0", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
+    assert_includes changelog, "## [0.45.0]"
+    assert changelog.index("## [0.45.0]") < changelog.index("## [0.43.3]")
+    notes_0450 = changelog[changelog.index("## [0.45.0]")...changelog.index("## [0.43.3]")]
+    assert_includes notes_0450, "FileListComponent"
+    assert_includes notes_0450, "attachable_file_list"
+    assert_includes notes_0450, "Trashable is only needed for restore"
+    assert_includes notes_0450, "Bump to 0.45.0. Previous released version is 0.43.3."
+    assert_includes notes_0450, "No migration."
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_ruby = File.read(File.expand_path("../.ruby-version", __dir__))
@@ -788,8 +796,8 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes attachments_page_source, "view: view_mode"
     assert_includes grid_partial_source, 'FlatPack::Grid::Component.new(cols: 2, class: "items-stretch gap-6 lg:grid-cols-5", data: { pagination_content: true })'
     assert_includes grid_partial_source, 'card.media aspect_ratio: "4/3", padding: :none, class: "relative bg-(--surface-muted-background-color)"'
-    assert_includes grid_partial_source, "clickable: true"
-    assert_includes grid_partial_source, "href: attachment_path(attachment_recording, navigation_params)"
+    assert_includes grid_partial_source, "clickable: show_open"
+    assert_includes grid_partial_source, "href: show_open ? routes.attachment_path(attachment_recording, navigation_params) : nil"
     assert_not_includes grid_partial_source, "card.body do"
     assert_includes grid_partial_source, 'class: "absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-200"'
     assert_includes grid_partial_source, 'data-recording-studio-attachable--image-fallback-target="skeleton"'

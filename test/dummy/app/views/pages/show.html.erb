@@ -20,6 +20,26 @@
   </div>
 </div>
 
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-4">
+  <% if @files_recording.present? %>
+    <div class="flex gap-2">
+      <%= render FlatPack::Button::Component.new(
+        text: "List",
+        href: page_path(@page),
+        style: @file_view == :list ? :primary : :ghost,
+        size: :sm
+      ) %>
+      <%= render FlatPack::Button::Component.new(
+        text: "Grid",
+        href: page_path(@page, file_view: :grid),
+        style: @file_view == :grid ? :primary : :ghost,
+        size: :sm
+      ) %>
+    </div>
+    <%= attachable_file_list(@files_recording, view: @file_view, return_to: page_path(@page), per_page: 8) %>
+  <% end %>
+</div>
+
 <style>
   .page-inline-content img[data-display="small"] {
     width: 33% !important;

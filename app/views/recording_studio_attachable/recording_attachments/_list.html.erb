@@ -1,4 +1,10 @@
 <% navigation_params = local_assigns.fetch(:navigation_params) %>
+<% routes = local_assigns.fetch(:routes) { self } %>
+<% actions = Array(local_assigns.fetch(:actions) { %i[open download remove] }).map(&:to_sym) %>
+<% destroy_params = local_assigns.fetch(:destroy_params) { {} } %>
+<% show_open = actions.include?(:open) %>
+<% show_download = actions.include?(:download) %>
+<% show_remove = actions.include?(:remove) %>
 <% preview_column = lambda do |attachment_recording|
      attachment = attachment_recording.recordable
      file_extension = File.extname(attachment.original_filename.to_s).delete(".").upcase.presence || t("recording_studio.attachable.attachments.file_fallback")
@@ -6,8 +12,7 @@
      preview_path = authorized_attachment_preview_path(attachment_recording, :square_small) if stored_preview.blank?
      preview_path = stored_preview || preview_path
 
-  link_to attachment_path(attachment_recording, navigation_params), class: "inline-flex rounded-lg focus:outline-none focus:ring-2 focus:ring-(--brand-color)", data: { turbo_frame: "_top" } do
-       if preview_path.present?
+     preview = if preview_path.present?
          tag.div(class: "relative h-12 w-12 overflow-hidden rounded-lg bg-(--surface-muted-background-color)", data: { controller: "recording-studio-attachable--image-fallback" }) do
            image = image_tag(preview_path, alt: attachment.name, class: "h-full w-full object-cover", data: { recording_studio_attachable__image_fallback_target: "image", action: "error->recording-studio-attachable--image-fallback#showFallback" })
            fallback = tag.div(class: "absolute inset-0 hidden items-center justify-center bg-(--surface-background-color)", data: { "recording-studio-attachable--image-fallback-target": "fallback" }) do
@@ -21,6 +26,10 @@
            tag.span(file_extension, class: "text-[10px] font-semibold uppercase tracking-[0.18em] text-(--surface-muted-content-color)")
          end
        end
+     next preview unless show_open
+
+     link_to routes.attachment_path(attachment_recording, navigation_params), class: "inline-flex rounded-lg focus:outline-none focus:ring-2 focus:ring-(--brand-color)", data: { turbo_frame: "_top" } do
+       preview
      end
    end %>
 <% name_column = lambda do |attachment_recording|
@@ -28,40 +37,52 @@
      display_content_type = attachment.content_type.to_s.split("/", 2).last.presence || attachment.content_type
      display_size = number_to_human_size(attachment.byte_size, strip_insignificant_zeros: true).downcase.delete(" ")
 
-     safe_join([
+     name = if show_open
        render(FlatPack::Link::Component.new(
-         href: attachment_path(attachment_recording, navigation_params),
+         href: routes.attachment_path(attachment_recording, navigation_params),
          class: "block max-w-[12rem] truncate font-medium sm:max-w-[18rem]",
          data: { turbo_frame: "_top" }
-       )) { attachment.name },
+       )) { attachment.name }
+     else
+       tag.span(attachment.name, class: "block max-w-[12rem] truncate font-medium sm:max-w-[18rem]")
+     end
+
+     safe_join([
+       name,
        tag.div("#{display_content_type} #{display_size}", class: "text-xs text-(--surface-muted-content-color)")
      ])
    end %>
 <% actions_column = lambda do |attachment_recording|
-     actions = [
-       render(FlatPack::Tooltip::Component.new(text: t("recording_studio.attachable.attachments.download"))) do
+     buttons = []
+     if show_download
+       buttons << render(FlatPack::Tooltip::Component.new(text: t("recording_studio.attachable.attachments.download"))) do
          render FlatPack::Button::Component.new(
            icon: "arrow-down-tray",
            icon_only: true,
            style: :ghost,
            size: :md,
            aria: { label: t("recording_studio.attachable.attachments.download_aria") },
-           href: download_attachment_path(attachment_recording),
+           href: routes.download_attachment_path(attachment_recording),
            data: { turbo_frame: "_top" }
          )
        end
-     ]
+     end
 
-     unless attachment_recording.respond_to?(:trashed_at) && attachment_recording.trashed_at.present?
-       actions << render(FlatPack::Tooltip::Component.new(text: t("recording_studio.attachable.attachments.trash"))) do
-         form_with url: destroy_attachment_path(attachment_recording), method: :delete, class: "inline-flex" do
+     if show_remove && !(attachment_recording.respond_to?(:trashed_at) && attachment_recording.trashed_at.present?)
+       destroy_url = if destroy_params.present?
+         routes.destroy_attachment_path(attachment_recording, destroy_params)
+       else
+         routes.destroy_attachment_path(attachment_recording)
+       end
+       buttons << render(FlatPack::Tooltip::Component.new(text: t("recording_studio.attachable.attachments.trash"))) do
+         form_with url: destroy_url, method: :delete, class: "inline-flex" do
            render FlatPack::Button::Component.new(icon: "trash", icon_only: true, style: :ghost, size: :md, type: "submit", aria: { label: t("recording_studio.attachable.attachments.trash_aria") })
          end
        end
      end
 
      tag.div(class: "flex gap-2") do
-       safe_join(actions)
+       safe_join(buttons)
      end
    end %>
 <%= render FlatPack::Table::Component.new(

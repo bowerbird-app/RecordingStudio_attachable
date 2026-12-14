@@ -1,10 +1,13 @@
 <% navigation_params = local_assigns.fetch(:navigation_params) %>
+<% routes = local_assigns.fetch(:routes) { self } %>
+<% actions = Array(local_assigns.fetch(:actions) { %i[open] }).map(&:to_sym) %>
+<% show_open = actions.include?(:open) %>
 <%= render FlatPack::Grid::Component.new(cols: 2, class: "items-stretch gap-6 lg:grid-cols-5", data: { pagination_content: true }) do %>
   <% attachments.each do |attachment_recording| %>
     <% attachment = attachment_recording.recordable %>
     <%= render FlatPack::Card::Component.new(
-      clickable: true,
-      href: attachment_path(attachment_recording, navigation_params),
+      clickable: show_open,
+      href: show_open ? routes.attachment_path(attachment_recording, navigation_params) : nil,
       class: "rounded-xl focus:outline-none focus:ring-2 focus:ring-(--brand-color)",
       data: { turbo_frame: "_top" }
     ) do |card| %>

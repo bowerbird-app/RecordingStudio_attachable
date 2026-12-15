@@ -10,6 +10,11 @@ module RecordingStudioAttachable
     include AttachmentFileButtonsHelper
     include AttachmentCollectionsHelper
     include ProvidersHelper
+    include FileListHelper
+
+    def current_attachable_actor
+      RecordingStudioAttachable::CurrentActor.for(self)
+    end
 
     def authorized_attachment_preview_path(recording, variant_name)
       attachment = recording&.recordable

@@ -37,7 +37,8 @@
     - Keep the Rails signature on the blob redirect and the disk token. You can also require a login. The redrawn redirect's signed id expires 48 hours after the start of the UTC day, so the link stays the same all day. Pass `expires_in:` when you need a different lifetime. `config.active_storage.urls_expire_in` still applies to direct upload URLs and any signature this gem does not build. A variation key is a digest of the transform and works on every blob. It is not a secret.
     - `config.warn_on_active_storage_routes` (default true) logs a boot warning when `direct_uploads` is still drawn. Set it to false to silence the log.
     - `PurgeUnattachedBlobsJob` only deletes blobs this gem tagged. Schedule your own purge for old unattached blobs that lack the `recording_studio_attachable` tag.
-13. For contributor validation, mirror CI:
+13. To show a recording's files on a host page, call `attachable_file_list(recording)` from the view or from another component. You do not include Attachable helpers and you do not proxy engine routes. `view: :list` is the table. `view: :grid` is the card grid. Download and remove follow `Authorization`. Trashable is only needed for restore. Remove destroys the recording when Trashable is absent.
+14. For contributor validation, mirror CI:
    - run `bundle install` inside `test/dummy`
    - run `bundle exec rake db:migrate RAILS_ENV=test` inside `test/dummy`
    - return to the repo root and run `bundle exec rubocop` and `bundle exec rake test`

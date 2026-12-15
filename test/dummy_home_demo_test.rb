@@ -224,7 +224,10 @@ class DummyHomeDemoTest < Minitest::Test
     assert_includes routes, "resources :pages, only: %i[show edit update]"
     assert_includes controller, "class PagesController < ApplicationController"
     assert_includes controller, "@page = Page.find(params[:id])"
-    assert_includes controller, "def show; end"
+    assert_includes controller, "def show"
+    assert_includes controller, '@file_view = params[:file_view].to_s == "grid" ? :grid : :list'
+    assert_includes controller, "@files_recording = files_recording"
+    assert_includes show_view, "attachable_file_list(@files_recording"
     assert_includes controller, "@page_recording = RecordingStudio::Recording.unscoped.find_by(recordable: @page)"
     assert_includes controller,
                     "@page_attachment_picker_path = recording_studio_attachable.recording_attachment_picker_path(@page_recording)"
@@ -529,7 +532,7 @@ class DummyHomeDemoTest < Minitest::Test
     assert_includes listing_view, 't("recording_studio.attachable.library.empty_title")'
     assert_includes listing_view, 'icon: "magnifying-glass"'
     assert_includes listing_view, "FlatPack::EmptyState::Component.new("
-    assert_includes grid_partial, "href: attachment_path(attachment_recording, navigation_params)"
+    assert_includes grid_partial, "href: show_open ? routes.attachment_path(attachment_recording, navigation_params) : nil"
     assert_includes grid_partial, 'data-controller="recording-studio-attachable--image-fallback"'
     assert_includes grid_partial, 'data-recording-studio-attachable--image-fallback-target="skeleton"'
     assert_includes attachments_page, "view_mode = local_assigns.fetch(:view_mode)"
@@ -562,7 +565,7 @@ class DummyHomeDemoTest < Minitest::Test
     assert_includes list_partial, 't("recording_studio.attachable.attachments.download")'
     assert_includes list_partial, 'icon: "arrow-down-tray"'
     assert_includes list_partial, "icon_only: true"
-    assert_includes list_partial, "href: download_attachment_path(attachment_recording)"
+    assert_includes list_partial, "href: routes.download_attachment_path(attachment_recording)"
     assert_includes list_partial, 't("recording_studio.attachable.attachments.trash")'
     assert_includes list_partial, "destroy_attachment_path(attachment_recording)"
     assert_includes list_partial, 'icon: "trash", icon_only: true'

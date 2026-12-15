@@ -90,6 +90,8 @@ require "recording_studio_attachable/remote_file"
 require "recording_studio_attachable/safe_remote_fetch"
 require "recording_studio_attachable/connection_lease"
 require "recording_studio_attachable/authorization"
+require "recording_studio_attachable/current_actor"
+require "recording_studio_attachable/file_list_helper"
 require "recording_studio_attachable/stored_variant_urls"
 require "recording_studio_attachable/preview_paths"
 require "recording_studio_attachable/direct_upload"
@@ -107,6 +109,10 @@ require "recording_studio/capabilities/attachable"
 
 ActiveSupport.on_load(:active_record) do
   RecordingStudioAttachable::ImageLimits.block_untrusted_loaders!
+end
+
+ActiveSupport.on_load(:view_component) do
+  include RecordingStudioAttachable::FileListHelper
 end
 
 ActiveSupport.run_load_hooks(:recording_studio_attachable, RecordingStudioAttachable)

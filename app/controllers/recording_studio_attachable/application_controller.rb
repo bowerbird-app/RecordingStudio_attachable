@@ -38,10 +38,7 @@ module RecordingStudioAttachable
     private
 
     def current_attachable_actor
-      return Current.actor if defined?(Current) && Current.respond_to?(:actor)
-      return current_user if respond_to?(:current_user, true)
-
-      nil
+      RecordingStudioAttachable::CurrentActor.for(self)
     end
 
     def current_attachable_impersonator

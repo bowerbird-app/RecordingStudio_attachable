@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-14
+
+### Added
+
+- `RecordingStudioAttachable::FileListComponent` lists a recording's files for a host view or another component. `attachable_file_list(recording, **opts)` renders it. The helper is on every view and on `ViewComponent::Base`. Links use the mounted engine routes (`attachment_path`, `download_attachment_path`, `destroy_attachment_path`).
+- `kind:` is passed to `recording.attachments`. `per_page:` limits the page. `view: :list` is the Flatpack table. `view: :grid` is the same card grid as the library. `actions:` chooses open, download, and remove. `return_to:` is sent on the open link and the remove form.
+- The component calls `prepare_stored_variant_urls` once for the rows. Thumbnails use `stored_attachment_variant_url`, then `authorized_attachment_preview_path`.
+- View uses `Authorization` for `:view`. Download is shown only when `:download` is allowed. Remove is shown only when `:remove` is allowed. A denied viewer gets no rows. Pass `empty:` or the `empty` slot for that case. Grants stay on Accessible.
+
+### Upgrade Notes
+
+- Bump to 0.45.0. Previous released version is 0.43.3. Open PR #113 claims 0.44.0 and has not shipped, so this release skips 0.44.0. No migration. No new environment variable.
+- Call `attachable_file_list(recording)` from a host page or from another component. Links use the mounted engine routes. Remove posts to the existing destroy route and `Services::RemoveAttachment`. That trashes the file when Trashable is present and destroys the recording otherwise. Trashable is only needed for restore.
+- The library pages still render `_list` and `_grid`. They pick up engine-scoped route calls and keep the same buttons.
+
 ## [0.43.3] - 2026-12-10
 
 ### Fixed
@@ -1364,7 +1379,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.3...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.0...HEAD
+[0.45.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.3...v0.45.0
 [0.43.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.2...v0.43.3
 [0.43.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.1...v0.43.2
 [0.43.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.0...v0.43.1

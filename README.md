@@ -1031,6 +1031,8 @@ attachment_collection_editor(
 )
 ```
 
+When the editor sits in a FlatPack modal, pass `modal_id:` (or render the editor inside the navigable `{modal_id}-screen` turbo frame). A successful list Save then returns `turbo_stream.flat_pack_modal_close` with a success toast. That helper ships in FlatPack 0.5. A save with no modal id still redirects. A failed save inside a modal does not close it.
+
 Leave `displays` out and the helper renders the list only, with no switch. That is the same screen as before. `displays` is the set, in switch order. `:list` is the rows side by side with their fields. `:carousel` slides the cards in the Flatpack carousel. `:grid` tiles the pictures and keeps each file's proportions. The switch labels are List, Slides, and Grid.
 
 Each image sits in a card. On Slides, the picture moves into that card and the fields stay with the slide. Above those fields, the card shows the file name, then the type, the pixel size, and the file size when those are known. The tray around the cards has no border and no fill. Image thumbs sit under the carousel, one per card, and use the same preview. A gap separates one card from the next. The picture sits flush with the card edges, and the fields span the card beneath it. The next card peeks in when `side_preview` is on.

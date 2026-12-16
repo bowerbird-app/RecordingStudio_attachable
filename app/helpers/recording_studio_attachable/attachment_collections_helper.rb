@@ -23,7 +23,8 @@ module RecordingStudioAttachable
       upload_button: nil,
       remove_label: nil,
       remove_path: nil,
-      orderable_message: nil
+      orderable_message: nil,
+      modal_id: nil
     )
       collection = AttachmentCollection.for(
         recording:, association:, fields:, sortable:, preview:, displays:, default_display:,
@@ -31,7 +32,7 @@ module RecordingStudioAttachable
         remove_label:, remove_path:, orderable_message:
       )
       editor = render partial: "recording_studio_attachable/attachment_collections/editor",
-                      locals: editor_locals(collection, recording, url, return_to)
+                      locals: editor_locals(collection, recording, url, return_to, modal_id)
       with_attachment_collection_upload_button(editor, recording, upload_button, return_to:)
     end
 
@@ -80,6 +81,20 @@ module RecordingStudioAttachable
       attachable_attachment_collection_path(recording)
     end
 
+    def attachment_collection_modal_fields(modal_id)
+      return "".html_safe if modal_id.blank?
+
+      hidden_field_tag(:modal_id, modal_id)
+    end
+
+    def attachment_collection_list_form_data(interactive:, modal_id:)
+      data = { controller: "flat-pack--unsaved-changes" }
+      data[:recording_studio_attachable__collection_display_target] = "list" if interactive
+      return data if modal_id.blank?
+
+      data.merge(turbo_stream: true, turbo_frame: "_top")
+    end
+
     private
 
     def collection_upload_button_locals(recording, options, return_to)
@@ -92,12 +107,20 @@ module RecordingStudioAttachable
       ).merge(attachment_recording: nil)
     end
 
-    def editor_locals(collection, recording, url, return_to)
+    def editor_locals(collection, recording, url, return_to, modal_id)
       {
         collection: collection,
         url: attachment_collection_save_path(collection, recording, url),
-        return_to: return_to
+        return_to: return_to,
+        modal_id: collection_editor_modal_id(modal_id)
       }
+    end
+
+    def collection_editor_modal_id(explicit)
+      FlatPackModal.id_from(
+        params: { modal_id: explicit },
+        headers: respond_to?(:request) && request ? request.headers : {}
+      )
     end
   end
 end

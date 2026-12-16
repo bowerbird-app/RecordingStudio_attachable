@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-16
+
+### Added
+
+- A successful collection save from a FlatPack modal returns `turbo_stream.flat_pack_modal_close` with a success toast. The editor reads `modal_id` from the form, or from the navigable turbo frame `{modal_id}-screen`. Pass `modal_id:` to `attachment_collection_editor` when the save is retargeted to `_top`. Saves outside a modal still redirect. A failed save inside a modal does not close it.
+
+### Upgrade Notes
+
+- Bump to 0.45.1. Previous is 0.45.0. No migration. No new environment variable.
+- Hosts that already ship FlatPack `flat_pack_modal_close` (Presskits on FlatPack 0.5) pick this up. Pass `modal_id:` when the collection editor sits in a modal whose save does not keep the `{modal_id}-screen` turbo frame.
+- This gem still requires `flat_pack >= 0.2.22`. `flat_pack_modal_close` is on FlatPack 0.5. A host on 0.2.22 that never sends `modal_id` is unchanged.
+
 ## [0.45.0] - 2026-12-14
 
 ### Added
@@ -1379,7 +1391,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.1...HEAD
+[0.45.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.0...v0.45.1
 [0.45.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.3...v0.45.0
 [0.43.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.2...v0.43.3
 [0.43.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.1...v0.43.2

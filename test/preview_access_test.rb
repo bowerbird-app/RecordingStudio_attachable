@@ -36,6 +36,18 @@ class PreviewAccessTest < Minitest::Test
     assert_equal [@actor], calls
   end
 
+  def test_with_accessible_does_not_leave_authorization_without_allowed
+    had_authorization = defined?(RecordingStudioAccessible::Authorization)
+
+    with_accessible([]) { nil }
+
+    if had_authorization
+      assert RecordingStudioAccessible::Authorization.respond_to?(:allowed?)
+    else
+      refute defined?(RecordingStudioAccessible::Authorization)
+    end
+  end
+
   def test_a_signed_in_preview_is_public_when_the_anonymous_role_is_allowed
     calls = []
     adapter = lambda do |action:, actor:, recording:, role:|
@@ -133,6 +145,8 @@ class PreviewAccessTest < Minitest::Test
   end
 
   def with_accessible(calls)
+    created_accessible = !defined?(RecordingStudioAccessible)
+    created_authorization = !defined?(RecordingStudioAccessible::Authorization)
     install_accessible!
     original = RecordingStudioAccessible::Authorization.method(:allowed?) if
       RecordingStudioAccessible::Authorization.respond_to?(:allowed?)
@@ -142,7 +156,11 @@ class PreviewAccessTest < Minitest::Test
     end
     yield
   ensure
-    restore_accessible!(original)
+    restore_accessible!(
+      original,
+      created_authorization: created_authorization,
+      created_accessible: created_accessible
+    )
   end
 
   def install_accessible!
@@ -152,12 +170,12 @@ class PreviewAccessTest < Minitest::Test
     RecordingStudioAccessible.const_set(:Authorization, Module.new)
   end
 
-  def restore_accessible!(original)
-    authorization = RecordingStudioAccessible::Authorization
-    if original
-      authorization.define_singleton_method(:allowed?, original)
-    elsif authorization.respond_to?(:allowed?)
-      authorization.singleton_class.send(:remove_method, :allowed?)
+  def restore_accessible!(original, created_authorization:, created_accessible:)
+    if created_authorization && defined?(RecordingStudioAccessible::Authorization)
+      RecordingStudioAccessible.send(:remove_const, :Authorization)
+      Object.send(:remove_const, :RecordingStudioAccessible) if created_accessible
+    elsif original
+      RecordingStudioAccessible::Authorization.define_singleton_method(:allowed?, original)
     end
   end
 end

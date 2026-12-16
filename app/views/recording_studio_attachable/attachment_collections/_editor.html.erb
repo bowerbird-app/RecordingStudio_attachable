@@ -98,6 +98,7 @@
               <% RecordingStudioAttachable::AttachmentFileButton.redirect_params(return_to: return_to).each do |key, value| %>
                 <%= hidden_field_tag key, value %>
               <% end %>
+              <%= attachment_collection_modal_fields(modal_id) %>
               <%= render FlatPack::Card::Component.new(
                     class: "w-full",
                     data: {
@@ -164,22 +165,22 @@
             collection: collection,
             url: url,
             return_to: return_to,
+            modal_id: modal_id,
             open_grid: open_grid %>
     <% end %>
 
     <% if list %>
-      <% list_data = { controller: "flat-pack--unsaved-changes" } %>
-      <% list_data[:recording_studio_attachable__collection_display_target] = "list" if interactive %>
       <%= form_with url: url,
                     method: :patch,
                     id: collection.form_id,
                     class: "flex w-full flex-col gap-4",
-                    data: list_data,
+                    data: attachment_collection_list_form_data(interactive: interactive, modal_id: modal_id),
                     html: ((interactive && collection.default_display != :list) ? { hidden: true } : {}) do %>
         <%= hidden_field_tag "attachment_collection[signed_editor]", collection.signed_editor %>
         <% RecordingStudioAttachable::AttachmentFileButton.redirect_params(return_to: return_to).each do |key, value| %>
           <%= hidden_field_tag key, value %>
         <% end %>
+        <%= attachment_collection_modal_fields(modal_id) %>
 
         <ol class="flex flex-col gap-4" <% if collection.sortable? %>data-controller="recording-studio-attachable--collection-order"<% end %>>
           <% collection.rows.each do |row| %>

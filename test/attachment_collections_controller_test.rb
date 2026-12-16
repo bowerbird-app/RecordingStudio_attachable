@@ -169,6 +169,84 @@ module RecordingStudioAttachable
       assert_equal({ "saved" => false, "error" => "Caption is too long" }, JSON.parse(@response.body))
     end
 
+    def test_update_from_a_modal_closes_that_modal_with_a_success_toast
+      parent = FakeRecording.new(id: "parent-1", recordable_type: "Workspace")
+      result = Services::BaseService::Result.new(success: true, value: parent)
+      close = nil
+
+      patch_collection_update(parent, result, params: {
+                                recording_id: parent.id,
+                                modal_id: "pk-editor-xl",
+                                redirect_mode: "return_to",
+                                return_to: "/press_kit",
+                                attachment_collection: { signed_editor: "token", rows: [] }
+                              }, close_into: ->(id, toast) { close = [id, toast] })
+
+      assert_response :ok
+      assert_equal ["pk-editor-xl", { text: "Saved.", style: :success }], close
+      assert_includes @response.body, 'action="flat_pack_modal_close"'
+      assert_includes @response.body, 'target="pk-editor-xl"'
+      assert_nil flash[:notice]
+    end
+
+    def test_update_from_a_navigable_modal_frame_closes_that_modal
+      parent = FakeRecording.new(id: "parent-1", recordable_type: "Workspace")
+      result = Services::BaseService::Result.new(success: true, value: parent)
+      close = nil
+
+      patch_collection_update(
+        parent,
+        result,
+        params: {
+          recording_id: parent.id,
+          redirect_mode: "return_to",
+          return_to: "/press_kit",
+          attachment_collection: { signed_editor: "token", rows: [] }
+        },
+        headers: { "Turbo-Frame" => "pk-editor-xl-screen" },
+        close_into: ->(id, toast) { close = [id, toast] }
+      )
+
+      assert_response :ok
+      assert_equal "pk-editor-xl", close[0]
+      assert_equal :success, close[1][:style]
+      assert_includes @response.body, 'target="pk-editor-xl"'
+    end
+
+    def test_update_outside_a_modal_still_redirects
+      parent = FakeRecording.new(id: "parent-1", recordable_type: "Workspace")
+      result = Services::BaseService::Result.new(success: true, value: parent)
+
+      patch_collection_update(parent, result, params: {
+                                recording_id: parent.id,
+                                redirect_mode: "return_to",
+                                return_to: "/attachment_editor",
+                                attachment_collection: { signed_editor: "token", rows: [] }
+                              })
+
+      assert_redirected_to "/attachment_editor"
+      assert_equal 303, @response.status
+      assert_equal "Saved.", flash[:notice]
+      refute_includes @response.body, "flat_pack_modal_close"
+    end
+
+    def test_failed_update_inside_a_modal_does_not_close_it
+      parent = FakeRecording.new(id: "parent-1", recordable_type: "Workspace")
+      result = Services::BaseService::Result.new(success: false, error: "Caption is too long")
+      close = nil
+
+      patch_collection_update(parent, result, params: {
+                                recording_id: parent.id,
+                                modal_id: "pk-editor-xl",
+                                attachment_collection: { signed_editor: "token", rows: [] }
+                              }, close_into: ->(id, toast) { close = [id, toast] })
+
+      assert_response :unprocessable_entity
+      assert_nil close
+      refute_includes @response.body, "flat_pack_modal_close"
+      refute_equal 303, @response.status
+    end
+
     def test_update_without_return_to_goes_to_the_attachment_index
       parent = FakeRecording.new(id: "parent-1", recordable_type: "Workspace")
       result = Services::BaseService::Result.new(success: true, value: parent)
@@ -342,6 +420,33 @@ module RecordingStudioAttachable
             ensure_sheet_attachment!
             RecordingStudioAttachable::Attachment.stub(:build_from_blob, method(:built_sheet)) do
               RecordingStudio.stub(:record!, method(:capture_sheet_event), &)
+            end
+          end
+        end
+      end
+    end
+
+    def patch_collection_update(parent, result, params:, headers: {}, close_into: nil)
+      streams = Object.new
+      streams.define_singleton_method(:flat_pack_modal_close) do |id, toast:|
+        close_into&.call(id, toast)
+        %(<turbo-stream action="flat_pack_modal_close" target="#{id}"></turbo-stream>).html_safe
+      end
+
+      with_routing do |set|
+        set.draw do
+          patch "/recordings/:recording_id/attachment_collection",
+                to: "recording_studio_attachable/attachment_collections#update"
+        end
+        @routes = set
+        RecordingStudio::Recording.stub(:find, parent) do
+          @controller.stub(:authorize_attachment_action!, true) do
+            Services::ReviseAttachmentCollection.stub(:call, ->(**) { result }) do
+              @controller.stub(:protect_against_forgery?, false) do
+                @controller.define_singleton_method(:turbo_stream) { streams } if close_into
+                headers.each { |key, value| @request.headers[key] = value }
+                patch :update, params: params
+              end
             end
           end
         end

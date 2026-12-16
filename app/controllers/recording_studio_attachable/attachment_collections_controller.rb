@@ -7,6 +7,7 @@ module RecordingStudioAttachable
       authorize_attachment_action!(:revise, recording, capability_options: capability_options_for(recording))
       result = revise_collection(recording)
       return render_slide_save(result) if stay_on_slide?
+      return render_modal_save(result) if collection_modal_id
 
       redirect_to collection_destination(recording), **collection_flash(result)
     end
@@ -34,6 +35,22 @@ module RecordingStudioAttachable
 
     def stay_on_slide?
       params[:stay] == "slide" && request.xhr? && request.format.json?
+    end
+
+    def collection_modal_id
+      @collection_modal_id ||= FlatPackModal.id_from(params: params, headers: request.headers)
+    end
+
+    def render_modal_save(result)
+      unless result.success?
+        head :unprocessable_entity
+        return
+      end
+
+      render html: turbo_stream.flat_pack_modal_close(
+        collection_modal_id,
+        toast: { text: Copy.t("flashes.saved", default: "Saved."), style: :success }
+      ), content_type: Mime[:turbo_stream]
     end
 
     def render_slide_save(result)

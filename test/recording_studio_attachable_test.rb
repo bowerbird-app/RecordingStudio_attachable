@@ -4,8 +4,16 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.46.0", RecordingStudioAttachable::VERSION
+    assert_equal "0.46.1", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
+    assert_includes changelog, "## [0.46.1]"
+    assert changelog.index("## [0.46.1]") < changelog.index("## [0.46.0]")
+    notes_0461 = changelog[changelog.index("## [0.46.1]")...changelog.index("## [0.46.0]")]
+    assert_includes notes_0461, "Trash"
+    assert_includes notes_0461, "medium button size"
+    assert_includes notes_0461, "Bump to 0.46.1. Previous is 0.46.0."
+    assert_includes notes_0461, "No migration."
+    assert_includes notes_0461, "No breaking changes."
     assert_includes changelog, "## [0.46.0]"
     assert changelog.index("## [0.46.0]") < changelog.index("## [0.45.1]")
     notes_0460 = changelog[changelog.index("## [0.46.0]")...changelog.index("## [0.45.1]")]

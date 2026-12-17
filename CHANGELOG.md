@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-17
+
+### Fixed
+
+- The attachment page Trash button in the top nav uses the medium button size.
+
+### Upgrade Notes
+
+- Bump to 0.46.1. Previous is 0.46.0. No migration. No breaking changes. No new environment variable.
+
 ## [0.46.0] - 2026-12-17
 
 ### Added
@@ -1410,7 +1420,9 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.1...HEAD
+[0.46.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.0...v0.46.1
+[0.46.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.1...v0.46.0
 [0.45.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.0...v0.45.1
 [0.45.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.3...v0.45.0
 [0.43.3]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.43.2...v0.43.3

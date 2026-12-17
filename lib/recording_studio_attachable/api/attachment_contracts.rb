@@ -12,15 +12,19 @@ module RecordingStudioAttachable
       module_function
 
       def create_upload
-        { reject_unknown: false, fields: AttachmentCopy::Fields.create_upload }
+        { reject_unknown: false, fields: AttachmentCopy::Fields.create_upload.merge(AttachmentCopy::Fields::SLOT) }
       end
 
       def attach
-        { reject_unknown: false, fields: AttachmentCopy::Fields::ATTACH }
+        { reject_unknown: false, fields: AttachmentCopy::Fields::ATTACH.merge(AttachmentCopy::Fields::SLOT) }
       end
 
       def import_attachment
-        { reject_unknown: false, fields: AttachmentCopy::Fields::IMPORT }
+        { reject_unknown: false, fields: AttachmentCopy::Fields::IMPORT.merge(AttachmentCopy::Fields::SLOT) }
+      end
+
+      def list_attachments
+        { reject_unknown: false, fields: AttachmentCopy::Fields::LIST }
       end
     end
   end

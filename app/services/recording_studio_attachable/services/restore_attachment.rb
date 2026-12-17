@@ -24,6 +24,7 @@ module RecordingStudioAttachable
         resolved_actor = resolve_actor(actor)
         capability_options = capability_options_for(owner_recording)
         authorize!(action: :restore, actor: resolved_actor, recording: owner_recording, capability_options: capability_options)
+        refuse_occupied_slot!(owner_recording)
 
         attachment_recording.recording_studio_trashable_restore!(actor: resolved_actor, impersonator: impersonator)
         attachment_recording.log_event!(
@@ -42,6 +43,18 @@ module RecordingStudioAttachable
         )
 
         success(attachment_recording)
+      end
+
+      def refuse_occupied_slot!(owner_recording)
+        current = attachment_recording.recordable
+        stored = current.respond_to?(:slot) ? current.slot.to_s.presence : nil
+        return if stored.blank?
+        return unless RecordingStudioAttachable::Slots.one?(capability_options_for(owner_recording), slot: stored)
+
+        occupant = active_slot_recording(owner_recording, stored)
+        return if occupant.nil? || occupant.id == attachment_recording.id
+
+        raise ArgumentError, "This slot already has a file. Remove it before restoring this one."
       end
     end
   end

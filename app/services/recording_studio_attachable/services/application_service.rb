@@ -41,8 +41,65 @@ module RecordingStudioAttachable
       end
     end
 
+    module SlotGuard
+      private
+
+      def resolve_slot!(recording, slot:)
+        options = capability_options_for(recording)
+        [options, RecordingStudioAttachable::Slots.resolve_write(options, slot: slot)]
+      end
+
+      def slot_validation_options(capability_options, slot = nil)
+        options = capability_options.to_h.symbolize_keys
+        return { slots: options[:slots] } if options.key?(:slots)
+        return { reject_slot: true } if slot.present?
+
+        {}
+      end
+
+      def active_slot_recording(parent, slot)
+        RecordingStudioAttachable::Queries::ForRecording.new(
+          recording: parent, scope: :direct, slot: slot, per_page: 1
+        ).call.first
+      end
+
+      def enforce_one_file!(resolved, count)
+        return unless resolved[:cardinality] == :one && count > 1
+
+        raise ArgumentError, "This slot accepts one file at a time"
+      end
+
+      def validate_blob!(blob, capability_options: {})
+        config = RecordingStudioAttachable.configuration
+        validation_options = capability_validation_options(capability_options)
+        allowed_content_types = validation_options[:allowed_content_types] || config.allowed_content_types
+        refuse_type!(blob, config, allowed_content_types)
+        refuse_size!(blob, capability_options)
+        RecordingStudioAttachable::ImageLimits.refuse!(blob, capability_options: capability_options)
+      end
+
+      def refuse_type!(blob, config, allowed_content_types)
+        return if config.allowed_content_type?(blob.content_type, allowed_content_types: allowed_content_types)
+
+        raise ArgumentError,
+              "Blob content type #{blob.content_type.inspect} is not allowed. Allowed types: #{allowed_content_types.join(', ')}"
+      end
+
+      def refuse_size!(blob, capability_options)
+        max_file_size = configured_capability_option(capability_options, :max_file_size)
+        return if max_file_size.blank? || blob.byte_size <= max_file_size
+
+        raise ArgumentError, "Blob exceeds maximum file size"
+      end
+
+      def capability_validation_options(capability_options)
+        capability_options.to_h.slice(:allowed_content_types, :enabled_attachment_kinds)
+      end
+    end
+
     class ApplicationService < BaseService
       include AroundAttachHook
+      include SlotGuard
 
       private
 
@@ -116,8 +173,8 @@ module RecordingStudioAttachable
         }.compact
       end
 
-      def signed_blob!(signed_blob_id, capability_options:, recording:, actor:)
-        blob = DirectUpload.accept!(signed_blob_id, recording: recording, actor: actor)
+      def signed_blob!(signed_blob_id, capability_options:, recording:, actor:, slot: nil)
+        blob = DirectUpload.accept!(signed_blob_id, recording: recording, actor: actor, slot: slot)
         validate_blob!(blob, capability_options: capability_options)
         DirectUpload.sniff!(blob, capability_options)
         blob
@@ -131,32 +188,14 @@ module RecordingStudioAttachable
         }.compact)
       end
 
-      def build_attachment!(blob:, name:, description:, capability_options:, root_recording:, **presentation)
+      def build_attachment!(blob:, name:, description:, capability_options:, root_recording:, slot: nil,
+                            declared_options: nil, **presentation)
+        source = declared_options || capability_options
         RecordingStudioAttachable::Attachment.build_from_blob(
-          blob:, name:, description:, root_recording:,
+          blob:, name:, description:, root_recording:, slot:,
           caption: presentation[:caption], credit: presentation[:credit], alt_text: presentation[:alt_text],
-          validation_options: capability_validation_options(capability_options)
+          validation_options: capability_validation_options(capability_options).merge(slot_validation_options(source, slot))
         )
-      end
-
-      def validate_blob!(blob, capability_options: {})
-        config = RecordingStudioAttachable.configuration
-        validation_options = capability_validation_options(capability_options)
-        allowed_content_types = validation_options[:allowed_content_types] || config.allowed_content_types
-        unless config.allowed_content_type?(blob.content_type, allowed_content_types: allowed_content_types)
-          raise ArgumentError,
-                "Blob content type #{blob.content_type.inspect} is not allowed. " \
-                "Allowed types: #{allowed_content_types.join(', ')}"
-        end
-
-        max_file_size = configured_capability_option(capability_options, :max_file_size)
-        raise ArgumentError, "Blob exceeds maximum file size" if max_file_size.present? && blob.byte_size > max_file_size
-
-        RecordingStudioAttachable::ImageLimits.refuse!(blob, capability_options: capability_options)
-      end
-
-      def capability_validation_options(capability_options)
-        capability_options.to_h.slice(:allowed_content_types, :enabled_attachment_kinds)
       end
 
       def transaction_wrapper(&)

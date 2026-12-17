@@ -11,7 +11,8 @@ module RecordingStudioAttachable
         parent_recording: recording,
         attachment_ids: params[:attachment_ids],
         actor: current_attachable_actor,
-        impersonator: current_attachable_impersonator
+        impersonator: current_attachable_impersonator,
+        slot: params[:slot]
       )
 
       redirect_to recording_attachments_path(recording, listing_redirect_params),
@@ -31,7 +32,8 @@ module RecordingStudioAttachable
       result = RecordingStudioAttachable::Services::RemoveAttachment.call(
         attachment_recording: attachment_recording,
         actor: current_attachable_actor,
-        impersonator: current_attachable_impersonator
+        impersonator: current_attachable_impersonator,
+        slot: params[:slot]
       )
 
       redirect_to destroy_destination(attachment_recording),
@@ -77,7 +79,7 @@ module RecordingStudioAttachable
     end
 
     def listing_redirect_params
-      params.permit(:scope, :kind, :q, :page, :include_trashed).to_h.compact_blank
+      params.permit(:scope, :kind, :q, :page, :include_trashed, :slot).to_h.compact_blank
     end
   end
 end

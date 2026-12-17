@@ -7,24 +7,26 @@ module RecordingStudioAttachable
     class RecordAttachmentUploads < ApplicationService
       class BatchFailure < StandardError; end
 
-      def initialize(parent_recording:, attachments:, actor: nil, impersonator: nil, default_source: "direct_upload")
+      def initialize(parent_recording:, attachments:, actor: nil, impersonator: nil, default_source: "direct_upload", slot: nil)
         @parent_recording = parent_recording
         @attachments = attachments
         @actor = actor
         @impersonator = impersonator
         @default_source = default_source
+        @slot = slot
       end
 
       private
 
-      attr_reader :parent_recording, :attachments, :actor, :impersonator, :default_source
+      attr_reader :parent_recording, :attachments, :actor, :impersonator, :default_source, :slot
 
       def perform
-        capability_options = capability_options_for(parent_recording)
-        validate_attachment_count!(capability_options)
+        _declared, resolved = resolve_slot!(parent_recording, slot: slot)
+        enforce_one_file!(resolved, Array(attachments).size)
+        validate_attachment_count!(resolved[:options])
         resolved_actor = resolve_actor(actor)
-        resolved = resolve_uploads(capability_options)
-        blobs = resolved.map(&:last)
+        staged = resolve_uploads(resolved)
+        blobs = staged.map(&:last)
         root_recording = root_recording_for(parent_recording)
         incoming = RecordingStudioAttachable::StorageLimit::IncomingBytes.for(root_recording, blobs)
 
@@ -36,7 +38,7 @@ module RecordingStudioAttachable
           with_around_attach(parent_recording: parent_recording, actor: resolved_actor, blobs: blobs) do
             RecordingStudioAttachable::StorageLimit.with_storage_capacity!(root_recording, incoming) do
               transaction_wrapper do
-                resolved.each do |payload,|
+                staged.each do |payload,|
                   result = RecordAttachmentUpload.call(
                     parent_recording: parent_recording,
                     signed_blob_id: payload.fetch(:signed_blob_id),
@@ -48,7 +50,8 @@ module RecordingStudioAttachable
                     actor: actor,
                     impersonator: impersonator,
                     batch_id: batch_id,
-                    metadata: payload_metadata(payload)
+                    metadata: payload_metadata(payload),
+                    slot: slot
                   )
 
                   if result.failure?
@@ -68,14 +71,15 @@ module RecordingStudioAttachable
         success(created)
       end
 
-      def resolve_uploads(capability_options)
+      def resolve_uploads(resolved)
         resolved_actor = resolve_actor(actor)
         Array(attachments).map do |payload|
           blob = signed_blob!(
             payload.fetch(:signed_blob_id),
-            capability_options: capability_options,
+            capability_options: resolved[:options],
             recording: parent_recording,
-            actor: resolved_actor
+            actor: resolved_actor,
+            slot: resolved[:slot]
           )
           [payload, blob]
         end

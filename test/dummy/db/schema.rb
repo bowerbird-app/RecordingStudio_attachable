@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -69,6 +69,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_040000) do
   end
 
   create_table "chat_threads", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "title", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "title", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -276,7 +282,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_040000) do
     t.text "alt_text"
     t.datetime "rights_confirmed_at"
     t.string "rights_confirmed_by"
+    t.string "slot"
     t.index ["attachment_kind", "content_type"], name: "idx_rs_attachable_kind_type"
+    t.index ["slot"], name: "index_rs_attachable_attachments_on_slot"
     t.index ["attachment_kind"], name: "idx_on_attachment_kind_d683071625"
     t.index ["root_recording_id"], name: "index_rs_attachable_attachments_on_root_recording_id"
   end

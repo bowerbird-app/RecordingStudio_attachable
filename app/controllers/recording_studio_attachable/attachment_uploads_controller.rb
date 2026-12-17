@@ -1,28 +1,23 @@
 # frozen_string_literal: true
 
 module RecordingStudioAttachable
-  class AttachmentUploadsController < ApplicationController
+  class AttachmentUploadsController < ApplicationController # rubocop:disable Metrics/ClassLength
     def new
       @recording = find_recording
       capability_options = capability_options_for(@recording)
+      resolved = RecordingStudioAttachable::Slots.resolve_write(capability_options, slot: params[:slot])
+      @slot = resolved[:slot]
       @upload_redirect_params = attachment_redirect_params(fallback_return_to: request.referer)
 
       authorize_attachment_action!(:upload, @recording, capability_options: capability_options)
-      @allowed_content_types = configured_attachable_option(@recording, :allowed_content_types)
-      @max_file_size = configured_attachable_option(@recording, :max_file_size)
-      @max_file_count = configured_attachable_option(@recording, :max_file_count)
-      @image_processing_enabled = configured_attachable_option(@recording, :image_processing_enabled)
-      @image_processing_max_width = configured_attachable_option(@recording, :image_processing_max_width)
-      @image_processing_max_height = configured_attachable_option(@recording, :image_processing_max_height)
-      @image_processing_quality = configured_attachable_option(@recording, :image_processing_quality)
-      @max_image_pixels = configured_attachable_option(@recording, :max_image_pixels)
-      @max_image_longest_side = configured_attachable_option(@recording, :max_image_longest_side)
-      @image_too_large_message = image_too_large_message
+      assign_upload_limits(resolved)
       @upload_providers = configured_upload_providers(@recording)
-      @create_path = recording_attachment_imports_path(@recording, @upload_redirect_params)
+      @create_path = recording_attachment_imports_path(@recording, @upload_redirect_params.merge(slot: @slot).compact)
       @upload_modal = upload_modal_request?
       @upload_frame_id = upload_modal_frame_id if @upload_modal
       render layout: false if @upload_modal
+    rescue ArgumentError => e
+      redirect_to recording_attachments_path(@recording), alert: e.message
     end
 
     def create
@@ -34,7 +29,8 @@ module RecordingStudioAttachable
         parent_recording: @recording,
         actor: current_attachable_actor,
         impersonator: current_attachable_impersonator,
-        attachments: attachment_payloads
+        attachments: attachment_payloads,
+        slot: params[:slot]
       )
 
       respond_to do |format|
@@ -67,6 +63,24 @@ module RecordingStudioAttachable
 
     # The upload modal loads this action into a lazy turbo frame. That request
     # only needs the uploader, wrapped in the frame that asked for it.
+    def assign_upload_limits(resolved)
+      limits = resolved[:options]
+      @allowed_content_types = limit_option(limits, :allowed_content_types)
+      @max_file_size = limit_option(limits, :max_file_size)
+      @max_file_count = resolved[:cardinality] == :one ? 1 : limit_option(limits, :max_file_count)
+      @image_processing_enabled = limit_option(limits, :image_processing_enabled)
+      @image_processing_max_width = limit_option(limits, :image_processing_max_width)
+      @image_processing_max_height = limit_option(limits, :image_processing_max_height)
+      @image_processing_quality = limit_option(limits, :image_processing_quality)
+      @max_image_pixels = limit_option(limits, :max_image_pixels)
+      @max_image_longest_side = limit_option(limits, :max_image_longest_side)
+      @image_too_large_message = image_too_large_message
+    end
+
+    def limit_option(limits, name)
+      limits.fetch(name) { RecordingStudioAttachable.configuration.public_send(name) }
+    end
+
     def upload_modal_request?
       params[:embed].to_s == RecordingStudioAttachable::AttachmentFileButton::UPLOAD_MODAL_EMBED
     end

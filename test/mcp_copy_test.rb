@@ -3,8 +3,8 @@
 require "test_helper"
 
 class McpCopyTest < Minitest::Test
-  def test_actions_are_the_three_attachable_writes
-    assert_equal %i[create_upload attach import_attachment], RecordingStudioAttachable::McpCopy::ACTIONS
+  def test_actions_are_the_attachable_writes_and_the_list
+    assert_equal %i[create_upload attach import_attachment list_attachments], RecordingStudioAttachable::McpCopy::ACTIONS
   end
 
   def test_tool_names_follow_attachable_types
@@ -15,7 +15,7 @@ class McpCopyTest < Minitest::Test
     refute_includes names, "attach"
     refute_includes names, "import_attachment"
     names.each do |name|
-      assert_match(/\A[a-z0-9_]+_(create_upload|attach|import_attachment)\z/, name)
+      assert_match(/\A[a-z0-9_]+_(create_upload|attach|import_attachment|list_attachments)\z/, name)
     end
   end
 

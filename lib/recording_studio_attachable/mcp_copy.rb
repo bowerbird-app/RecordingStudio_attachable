@@ -7,7 +7,7 @@ require_relative "mcp_copy/text"
 
 module RecordingStudioAttachable
   module McpCopy # rubocop:disable Metrics/ModuleLength
-    ACTIONS = %i[create_upload attach import_attachment].freeze
+    ACTIONS = %i[create_upload attach import_attachment list_attachments].freeze
     ID_INPUT = {
       description: "Recording id of the parent record."
     }.freeze

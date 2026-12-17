@@ -2,9 +2,10 @@ import { Controller } from "@hotwired/stimulus"
 
 // Opens the standard upload page inside a FlatPack modal.
 // The modal body is a lazy turbo frame. Its src is set on the first open so
-// nothing loads until someone asks to upload. After the uploader announces
-// attachable:uploaded, this reloads a host Turbo frame when one was named,
-// otherwise the current page.
+// nothing loads until someone asks to upload. FlatPack then moves the open
+// modal onto document.body, so attachable:uploaded does not bubble back to
+// this wrapper. Listen on document and match the modal this button owns.
+// After the upload, reload the named host Turbo frame, or the current page.
 export default class extends Controller {
   static targets = ["frame"]
   static values = {
@@ -12,15 +13,25 @@ export default class extends Controller {
     refreshFrame: String
   }
 
-  load() {
-    if (!this.hasFrameTarget || !this.srcValue) return
-    if (this.frameTarget.getAttribute("src")) return
+  connect() {
+    this.onUploaded = (event) => this.uploaded(event)
+    document.addEventListener("attachable:uploaded", this.onUploaded)
+  }
 
-    this.frameTarget.setAttribute("src", this.srcValue)
+  disconnect() {
+    document.removeEventListener("attachable:uploaded", this.onUploaded)
+  }
+
+  load() {
+    const frame = this.frameElement()
+    if (!frame || !this.srcValue) return
+    if (frame.getAttribute("src")) return
+
+    frame.setAttribute("src", this.srcValue)
   }
 
   uploaded(event) {
-    if (event.target.closest("[data-controller~='recording-studio-attachable--upload-modal']") !== this.element) return
+    if (!this.ownsUpload(event)) return
 
     event.stopPropagation()
     // finishUpload still clears the queue and closes the modal on this turn.
@@ -31,12 +42,34 @@ export default class extends Controller {
     })
   }
 
-  resetFrame() {
-    if (!this.hasFrameTarget) return
+  ownsUpload(event) {
+    const modal = event.target?.closest?.("[data-controller~='flat-pack--modal']")
+    if (!modal?.id) return false
 
-    const placeholder = this.frameTarget.dataset.placeholderHtml || ""
-    this.frameTarget.removeAttribute("src")
-    this.frameTarget.innerHTML = placeholder
+    return modal.id === this.modalId()
+  }
+
+  modalId() {
+    const modal = this.element.querySelector("[data-controller~='flat-pack--modal']")
+    if (modal?.id) return modal.id
+
+    return this.element.querySelector("[data-fp-modal-slot]")?.getAttribute("data-fp-modal-slot") || ""
+  }
+
+  frameElement() {
+    if (this.hasFrameTarget) return this.frameTarget
+
+    const modal = document.getElementById(this.modalId())
+    return modal?.querySelector("[data-recording-studio-attachable--upload-modal-target='frame']") || null
+  }
+
+  resetFrame() {
+    const frame = this.frameElement()
+    if (!frame) return
+
+    const placeholder = frame.dataset.placeholderHtml || ""
+    frame.removeAttribute("src")
+    frame.innerHTML = placeholder
   }
 
   refreshHost() {

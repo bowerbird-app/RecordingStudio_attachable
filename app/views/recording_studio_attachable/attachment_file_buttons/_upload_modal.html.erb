@@ -1,16 +1,16 @@
 <%# Add opens the standard upload page in a FlatPack modal. Change stays inline. %>
-<% modal_id = RecordingStudioAttachable::AttachmentFileButton.upload_modal_id(recording) %>
-<% frame_id = RecordingStudioAttachable::AttachmentFileButton.upload_modal_frame_id(recording) %>
+<% slot = local_assigns[:slot] %>
+<% modal_id = RecordingStudioAttachable::AttachmentFileButton.upload_modal_id(recording, slot: slot) %>
+<% frame_id = RecordingStudioAttachable::AttachmentFileButton.upload_modal_frame_id(recording, slot: slot) %>
 <% frame_src = attachable_recording_attachment_upload_path(
   recording,
-  **RecordingStudioAttachable::AttachmentFileButton.upload_modal_params(recording, return_to: return_to)
+  **RecordingStudioAttachable::AttachmentFileButton.upload_modal_params(recording, return_to: return_to, slot: slot)
 ) %>
 <% placeholder_html = tag.p(t("recording_studio.attachable.upload.loading"), class: "p-6 text-sm text-(--surface-muted-content-color)") %>
 <div class="inline-flex"
      data-controller="recording-studio-attachable--upload-modal"
      data-recording-studio-attachable--upload-modal-src-value="<%= frame_src %>"
-     data-recording-studio-attachable--upload-modal-refresh-frame-value="<%= turbo_frame_target %>"
-     data-action="attachable:uploaded->recording-studio-attachable--upload-modal#uploaded">
+     data-recording-studio-attachable--upload-modal-refresh-frame-value="<%= turbo_frame_target %>">
   <%= render FlatPack::Button::Component.new(
     text: add_label,
     icon: "upload",

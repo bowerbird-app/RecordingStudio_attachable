@@ -8,7 +8,8 @@ module RecordingStudioAttachable
       GENERIC = {
         create_upload: AttachmentActions::CREATE_UPLOAD_OPENAPI,
         attach: AttachmentActions::ATTACH_OPENAPI,
-        import_attachment: AttachmentActions::IMPORT_ATTACHMENT_OPENAPI
+        import_attachment: AttachmentActions::IMPORT_ATTACHMENT_OPENAPI,
+        list_attachments: AttachmentActions::LIST_ATTACHMENTS_OPENAPI
       }.freeze
 
       class << self

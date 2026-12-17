@@ -37,7 +37,7 @@ module RecordingStudioAttachable
       private_class_method :put_sentence, :without_put
     end
 
-    module Text
+    module Text # rubocop:disable Metrics/ModuleLength
       module_function
 
       def type_description(type)
@@ -49,6 +49,7 @@ module RecordingStudioAttachable
                when :create_upload then upload_text(names, limits, identity_create_upload: identity_create_upload)
                when :attach then attach_text(names, limits)
                when :import_attachment then import_text(names, limits)
+               when :list_attachments then list_text(names, limits)
                else raise ArgumentError, "Unknown Attachable MCP action #{action.inspect}"
                end
         return body if next_step.blank?
@@ -142,6 +143,17 @@ module RecordingStudioAttachable
         "Call #{upload} when you have the bytes."
       end
 
+      def list_text(names, limits)
+        list = names[:list_attachments]
+        sentences = []
+        sentences << "Call #{list} to list the files already on this record." if list
+        sentences << "Pass slot when the record declares slots, such as avatar or gallery."
+        sentences << "A one-file slot has one active file. Uploading again replaces that file and keeps its history."
+        sentences << "The list is the active files. Each entry has id, kind, name, urls.file, and urls.signed_file_url."
+        sentences << limits
+        sentences.compact.join(" ")
+      end
+
       def import_limits(limits)
         [
           "The parent record must already exist.",
@@ -152,7 +164,7 @@ module RecordingStudioAttachable
           limits
         ]
       end
-      private_class_method :upload_text, :upload_ticket, :attach_text, :import_text, :create_upload_first,
+      private_class_method :upload_text, :upload_ticket, :attach_text, :import_text, :list_text, :create_upload_first,
                            :attach_routes, :attach_results, :import_routes, :import_bytes_sentence, :import_limits
     end
   end

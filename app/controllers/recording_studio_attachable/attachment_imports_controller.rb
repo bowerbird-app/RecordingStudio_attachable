@@ -28,7 +28,8 @@ module RecordingStudioAttachable
         actor: current_attachable_actor,
         impersonator: current_attachable_impersonator,
         attachments: attachment_payloads,
-        context: self
+        context: self,
+        slot: params[:slot]
       )
     rescue ArgumentError => e
       RecordingStudioAttachable::Services::BaseService::Result.new(success: false, error: e.message)

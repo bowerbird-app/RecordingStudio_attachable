@@ -25,7 +25,8 @@ module RecordingStudioAttachable
         filename: permitted[:filename],
         byte_size: permitted[:byte_size],
         checksum: permitted[:checksum],
-        content_type: permitted[:content_type]
+        content_type: permitted[:content_type],
+        slot: params[:slot].presence
       }
     end
 

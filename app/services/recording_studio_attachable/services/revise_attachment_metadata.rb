@@ -37,7 +37,10 @@ module RecordingStudioAttachable
           caption: written_text(caption, attachment.caption),
           credit: written_text(credit, attachment.credit),
           alt_text: written_text(alt_text, attachment.alt_text),
-          validation_options: capability_validation_options(capability_options),
+          validation_options: capability_validation_options(capability_options).merge(
+            slot_validation_options(capability_options, attachment.respond_to?(:slot) ? attachment.slot : nil)
+          ),
+          slot: attachment.respond_to?(:slot) ? attachment.slot : nil,
           root_recording: root_recording,
           rights_confirmed_at: attachment.try(:rights_confirmed_at),
           rights_confirmed_by: attachment.try(:rights_confirmed_by)

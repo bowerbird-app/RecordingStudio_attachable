@@ -4,8 +4,13 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.45.1", RecordingStudioAttachable::VERSION
+    assert_equal "0.46.0", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
+    assert_includes changelog, "## [0.46.0]"
+    assert changelog.index("## [0.46.0]") < changelog.index("## [0.45.1]")
+    notes_0460 = changelog[changelog.index("## [0.46.0]")...changelog.index("## [0.45.1]")]
+    assert_includes notes_0460, "slots"
+    assert_includes notes_0460, "recording_studio_attachable:install:migrations"
     assert_includes changelog, "## [0.45.1]"
     assert changelog.index("## [0.45.1]") < changelog.index("## [0.45.0]")
     notes_0451 = changelog[changelog.index("## [0.45.1]")...changelog.index("## [0.45.0]")]
@@ -920,7 +925,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes view_source, 'data-recording-studio-attachable--image-fallback-target="fallback"'
     assert_includes view_source, 't("recording_studio.attachable.attachments.preview_unavailable")'
     assert_includes view_source, 't("recording_studio.attachable.attachments.trash")'
-    assert_includes view_source, "destroy_attachment_path(@attachment_recording)"
+    assert_includes view_source, "destroy_attachment_path(@attachment_recording, slot: @attachment.slot)"
     assert_includes view_source, 'type: "submit"'
     assert_includes view_source, 't("recording_studio.attachable.attachments.save")'
     assert_not_includes view_source, 'text: "Save revision"'
@@ -1003,8 +1008,8 @@ class RecordingStudioAttachableTest < Minitest::Test
       File.expand_path("../app/helpers/recording_studio_attachable/attachment_file_buttons_helper.rb", __dir__)
     )
 
-    assert_includes helper_source, "def render_attachment_file_button(recording, return_to:, target: nil, presentation: nil)"
-    assert_includes helper_source, "def attachment_preview_url(recording, variant: :square_med)"
+    assert_includes helper_source, "def render_attachment_file_button(recording, return_to:, target: nil, presentation: nil, slot: nil)"
+    assert_includes helper_source, "def attachment_preview_url(recording, variant: :square_med, slot: nil)"
     assert_includes button_source, "recording-studio-attachable--attachment-revision-upload"
     assert_includes button_source, "flat-pack:file-input:change->recording-studio-attachable--attachment-revision-upload#fileSelected"
     assert_includes button_source, "FlatPack::FileInput::Component.new("
@@ -1016,7 +1021,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_not_includes button_source, "icon_only: true"
     assert_not_includes button_source, "attachment-revision-upload#browse"
     assert_not_includes button_source, "FlatPack::Button::Component.new("
-    assert_includes button_source, "attachable_routes.recording_direct_uploads_path(recording)"
+    assert_includes button_source, "attachable_routes.recording_direct_uploads_path(recording, slot: slot)"
     assert_includes button_source, "attachable_attachment_path(attachment_recording"
     assert_includes button_source, "form_method = attachment_recording.present? ? :patch : :post"
     assert_includes button_source, "attachable_attachment_imports_path"

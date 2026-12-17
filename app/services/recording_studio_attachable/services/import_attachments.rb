@@ -14,24 +14,26 @@ module RecordingStudioAttachable
         end
       end
 
-      def initialize(parent_recording:, attachments:, actor: nil, impersonator: nil, source: "provider_import")
+      def initialize(parent_recording:, attachments:, actor: nil, impersonator: nil, source: "provider_import", slot: nil)
         @parent_recording = parent_recording
         @attachments = attachments
         @actor = actor
         @impersonator = impersonator
         @source = source
+        @slot = slot
         @staged_blobs = []
         @created = []
       end
 
       private
 
-      attr_reader :parent_recording, :attachments, :actor, :impersonator, :source
+      attr_reader :parent_recording, :attachments, :actor, :impersonator, :source, :slot
 
       def perform
-        capability_options = capability_options_for(parent_recording)
-        validate_attachment_count!(capability_options)
-        success(import_staged(stage_attachments(capability_options)))
+        _declared, resolved = resolve_slot!(parent_recording, slot: slot)
+        enforce_one_file!(resolved, Array(attachments).size)
+        validate_attachment_count!(resolved[:options])
+        success(import_staged(stage_attachments(resolved)))
       rescue ArgumentError => e
         RecordingStudioAttachable::StorageLimit.discard_unattached!(@staged_blobs)
         failure(e.message)
@@ -59,7 +61,7 @@ module RecordingStudioAttachable
           result = RecordAttachmentUpload.call(
             parent_recording: parent_recording, signed_blob_id: DirectUpload.sign(entry[:blob]), actor: actor,
             impersonator: impersonator, name: entry[:name], description: entry[:description],
-            batch_id: batch_id, metadata: entry[:metadata].merge(batch_id: batch_id)
+            batch_id: batch_id, metadata: entry[:metadata].merge(batch_id: batch_id), slot: slot
           )
           failure = [entry[:payload].except(:io).merge(error: result.error)]
           raise BatchFailure.new(batch_failure_message(entry[:payload], result.error), details: failure) if result.failure?
@@ -68,21 +70,23 @@ module RecordingStudioAttachable
         end
       end
 
-      def stage_attachments(capability_options)
+      def stage_attachments(resolved)
         Array(attachments).each_with_object([]) do |attachment, staged|
-          staged << stage_attachment(attachment, capability_options, staged)
+          staged << stage_attachment(attachment, resolved, staged)
         end
       end
 
-      def stage_attachment(attachment, capability_options, staged)
+      def stage_attachment(attachment, resolved, staged)
         blob = create_imported_blob!(
           io: attachment.fetch(:io),
           filename: attachment.fetch(:filename),
           content_type: attachment.fetch(:content_type),
           service_name: attachment[:service_name],
-          metadata: DirectUpload.metadata_for(recording: parent_recording, actor: resolve_actor(actor))
+          metadata: DirectUpload.metadata_for(
+            recording: parent_recording, actor: resolve_actor(actor), slot: resolved[:slot]
+          )
         )
-        validate_blob!(blob, capability_options: capability_options)
+        validate_blob!(blob, capability_options: resolved[:options])
         {
           blob: blob, payload: attachment, name: resolved_import_name(attachment),
           description: attachment[:description],

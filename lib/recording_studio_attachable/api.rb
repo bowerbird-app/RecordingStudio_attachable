@@ -36,7 +36,11 @@ module RecordingStudioAttachable
 
     def role_for(action)
       roles = RecordingStudioAttachable.configuration.auth_roles
-      key = action.to_sym == :import_attachment && roles.key?(:import) ? :import : :upload
+      key = case action.to_sym
+            when :import_attachment then roles.key?(:import) ? :import : :upload
+            when :list_attachments then :view
+            else :upload
+            end
       RecordingStudioAttachable.configuration.auth_role_for(key)
     end
   end

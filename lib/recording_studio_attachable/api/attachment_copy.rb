@@ -32,6 +32,10 @@ module RecordingStudioAttachable
                                "GET it with no session cookie."
                 }
               }
+            },
+            slot: {
+              type: "string",
+              description: "Slot name when this file is in a named slot. Omitted when the record has no slots."
             }
           }
         }.freeze
@@ -161,6 +165,25 @@ module RecordingStudioAttachable
           attachments: {
             type: :array, required: false,
             description: "#{ATTACHMENTS_LEAD}#{RECORD_LIMIT_NOTE}".freeze
+          }
+        }.freeze
+        SLOT = {
+          slot: {
+            type: :string, required: false, allow_blank: true,
+            description: "Slot name when this record declares slots, such as avatar or gallery. " \
+                         "Send it on upload, attach, import, and list. Required when slots are declared. " \
+                         "Rejected when this record has no slots. A one-file slot replaces the current file."
+          }
+        }.freeze
+        LIST = {
+          **SLOT,
+          page: {
+            type: :integer, required: false,
+            description: "Page of active files to return. The first page is 1."
+          },
+          per_page: {
+            type: :integer, required: false,
+            description: "How many files to return on this page. The library default is 24 and the cap is 100."
           }
         }.freeze
         IMPORT = {

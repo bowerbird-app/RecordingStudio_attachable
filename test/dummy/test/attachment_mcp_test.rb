@@ -114,7 +114,7 @@ class AttachmentMcpTest < ActionDispatch::IntegrationTest
       refute_includes RecordingStudioAttachable::McpCopy.tool_names, name
       refute by_name.key?(name), "#{name} is on the public server, whose API does not register SiteSetting"
     end
-    %w[create_upload attach import_attachment].each do |name|
+    %w[create_upload attach import_attachment list_attachments].each do |name|
       refute by_name.key?(name), "typeless #{name} is still listed"
     end
     %w[chat_thread_create_upload chat_thread_attach chat_thread_import_attachment].each do |name|
@@ -143,14 +143,14 @@ class AttachmentMcpTest < ActionDispatch::IntegrationTest
       refute schema.fetch("properties").key?("type"), tool.fetch("name")
       assert schema.fetch("properties").key?("id"), tool.fetch("name")
     end
-    %w[id filename byte_size checksum content_type data file].each { |key| assert upload_props.key?(key), key }
+    %w[id filename byte_size checksum content_type data file slot].each { |key| assert upload_props.key?(key), key }
     refute upload_props.key?("url")
     assert_equal "object", upload_props.dig("file", "type")
     assert upload_props.dig("file", "properties", "download_url", "description").present?
-    %w[id signed_blob_id attachments name description caption credit alt_text].each do |key|
+    %w[id signed_blob_id attachments name description caption credit alt_text slot].each do |key|
       assert attach_props.key?(key), key
     end
-    %w[id url name description].each { |key| assert import_props.key?(key), key }
+    %w[id url name description slot].each { |key| assert import_props.key?(key), key }
     assert_includes upload.fetch("description"), "workspace_create_upload"
     assert_includes upload.fetch("description"), "UNREGISTERED_FILE_REFERENCE"
     assert_includes upload.fetch("description"), RecordingStudioAttachable::McpCopy::Text::PASS_SIGNED_BLOB

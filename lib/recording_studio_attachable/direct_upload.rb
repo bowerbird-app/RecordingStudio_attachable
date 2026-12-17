@@ -17,14 +17,15 @@ module RecordingStudioAttachable
 
     module_function
 
-    def prepare!(recording:, actor:, filename:, byte_size:, checksum:, content_type:, rights: nil)
+    def prepare!(recording:, actor:, filename:, byte_size:, checksum:, content_type:, rights: nil, slot: nil)
       raise ArgumentError, "Actor is required" if actor.blank?
 
+      resolved = resolved_slot(recording, slot)
       size = byte_count(byte_size)
-      reject_type!(recording, content_type)
-      reject_size!(recording, size)
+      reject_type!(resolved, content_type)
+      reject_size!(resolved, size)
       reject_pending!(recording, actor)
-      reserve!(recording, create_blob!(recording, actor, filename, size, checksum, content_type, rights))
+      reserve!(recording, create_blob!(recording, actor, filename, size, checksum, content_type, rights, resolved[:slot]))
     end
 
     def ensure_pending!(recording, actor)
@@ -33,19 +34,20 @@ module RecordingStudioAttachable
       reject_pending!(recording, actor)
     end
 
-    def prepare_from_io!(recording:, actor:, io:, filename:, declared_type:, rights: nil)
+    def prepare_from_io!(recording:, actor:, io:, filename:, declared_type:, rights: nil, slot: nil)
       raise ArgumentError, "Actor is required" if actor.blank?
       raise ArgumentError, "filename is required" if filename.blank?
 
+      resolved = resolved_slot(recording, slot)
       stored_type = import_content_type(io, filename: filename, declared: declared_type)
-      reject_type!(recording, stored_type)
-      reject_size!(recording, io_bytesize(io))
+      reject_type!(resolved, stored_type)
+      reject_size!(resolved, io_bytesize(io))
       reject_pending!(recording, actor)
-      reserve!(recording, uploaded_blob!(recording, actor, io, filename, stored_type, rights))
+      reserve!(recording, uploaded_blob!(recording, actor, io, filename, stored_type, rights, resolved[:slot]))
     end
 
-    def max_file_size_for(recording)
-      recording_option(recording, :max_file_size)
+    def max_file_size_for(recording, slot: nil)
+      option_from(resolved_slot(recording, slot), :max_file_size)
     end
 
     def ticket(blob)
@@ -74,11 +76,11 @@ module RecordingStudioAttachable
       blob.signed_id(purpose: PURPOSE, expires_in: expires_in)
     end
 
-    def accept!(signed_id, recording:, actor:)
+    def accept!(signed_id, recording:, actor:, slot: nil)
       blob = signed_blob(signed_id)
       raise ArgumentError, "Blob is already attached" if attached?(blob)
 
-      verify_binding!(blob, recording, actor)
+      verify_binding!(blob, recording, actor, slot: slot)
       blob
     end
 
@@ -103,7 +105,7 @@ module RecordingStudioAttachable
       raise ArgumentError, CHECKSUM_MISMATCH
     end
 
-    def metadata_for(recording:, actor:, rights: nil)
+    def metadata_for(recording:, actor:, rights: nil, slot: nil)
       tagged = {
         TAG => "1",
         "parent_recording_id" => recording.id.to_s,
@@ -111,6 +113,7 @@ module RecordingStudioAttachable
         "actor_type" => actor_type(actor),
         "actor_id" => actor_id(actor)
       }
+      tagged["slot"] = slot.to_s if slot.present?
       extra = rights.to_h.stringify_keys
       extra.empty? ? tagged : tagged.merge(extra)
     end
@@ -179,15 +182,15 @@ module RecordingStudioAttachable
         defined?(ActiveStorage::IntegrityError) ? [ActiveStorage::IntegrityError] : []
       end
 
-      def reject_type!(recording, content_type)
-        return if type_allowed_for?(recording, content_type)
+      def reject_type!(resolved, content_type)
+        return if type_allowed_for?(resolved, content_type)
 
         raise ArgumentError, "Content type #{content_type} is not allowed"
       end
 
-      def reject_size!(recording, size)
+      def reject_size!(resolved, size)
         raise ArgumentError, "byte_size must be zero or more" if size.negative?
-        return if size_allowed?(recording, size)
+        return if size_allowed?(resolved, size)
 
         raise ArgumentError, "File exceeds maximum file size"
       end
@@ -199,24 +202,24 @@ module RecordingStudioAttachable
         raise ArgumentError, "Too many pending uploads"
       end
 
-      def create_blob!(recording, actor, filename, size, checksum, content_type, rights)
+      def create_blob!(recording, actor, filename, size, checksum, content_type, rights, slot)
         ActiveStorage::Blob.create_before_direct_upload!(
           filename: filename,
           byte_size: size,
           checksum: checksum,
           content_type: content_type,
-          metadata: metadata_for(recording: recording, actor: actor, rights: rights)
+          metadata: metadata_for(recording: recording, actor: actor, rights: rights, slot: slot)
         )
       end
 
-      def uploaded_blob!(recording, actor, io, filename, content_type, rights)
+      def uploaded_blob!(recording, actor, io, filename, content_type, rights, slot)
         rewind_io(io)
         ActiveStorage::Blob.create_and_upload!(
           io: io,
           filename: filename,
           content_type: content_type,
           identify: false,
-          metadata: metadata_for(recording: recording, actor: actor, rights: rights)
+          metadata: metadata_for(recording: recording, actor: actor, rights: rights, slot: slot)
         )
       end
 
@@ -246,11 +249,18 @@ module RecordingStudioAttachable
         nil
       end
 
-      def verify_binding!(blob, recording, actor)
+      def verify_binding!(blob, recording, actor, slot:)
         meta = blob.metadata.to_h.stringify_keys
         issued_for_upload!(meta)
         issued_for_recording!(meta, recording)
         issued_for_actor!(meta, actor)
+        issued_for_slot!(meta, slot)
+      end
+
+      def issued_for_slot!(meta, slot)
+        return if meta["slot"].to_s == slot.to_s
+
+        raise ArgumentError, "Blob was not issued for this slot"
       end
 
       def issued_for_upload!(meta)
@@ -301,24 +311,28 @@ module RecordingStudioAttachable
         configuration.allowed_content_type?(type, allowed_content_types: option(capability_options, :allowed_content_types))
       end
 
-      def type_allowed_for?(recording, content_type)
-        configuration.allowed_content_type?(content_type, allowed_content_types: recording_option(recording, :allowed_content_types))
+      def type_allowed_for?(resolved, content_type)
+        configuration.allowed_content_type?(content_type, allowed_content_types: option_from(resolved, :allowed_content_types))
       end
 
-      def size_allowed?(recording, size)
-        max = recording_option(recording, :max_file_size)
+      def size_allowed?(resolved, size)
+        max = option_from(resolved, :max_file_size)
         max.blank? || size <= max
       end
 
-      def option(capability_options, name)
-        options = capability_options.to_h.symbolize_keys
+      def option_from(resolved, name)
+        options = resolved[:options].to_h.symbolize_keys
         return options[name] if options.key?(name)
 
         configuration.public_send(name)
       end
 
-      def recording_option(recording, name)
-        options = capability_options_for(recording)
+      def resolved_slot(recording, slot)
+        Slots.resolve_write(capability_options_for(recording), slot: slot)
+      end
+
+      def option(capability_options, name)
+        options = capability_options.to_h.symbolize_keys
         return options[name] if options.key?(name)
 
         configuration.public_send(name)

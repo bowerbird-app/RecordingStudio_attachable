@@ -11,14 +11,15 @@ module RecordingStudioAttachable
       authorize_attachment_owner_action!(:view, @attachment_recording)
 
       @attachment = @attachment_recording.recordable
-      @replace_allowed_content_types = configured_attachable_option(@attachment_recording, :allowed_content_types)
-      @replace_max_file_size = configured_attachable_option(@attachment_recording, :max_file_size)
-      @image_processing_enabled = configured_attachable_option(@attachment_recording, :image_processing_enabled)
-      @image_processing_max_width = configured_attachable_option(@attachment_recording, :image_processing_max_width)
-      @image_processing_max_height = configured_attachable_option(@attachment_recording, :image_processing_max_height)
-      @image_processing_quality = configured_attachable_option(@attachment_recording, :image_processing_quality)
-      @max_image_pixels = configured_attachable_option(@attachment_recording, :max_image_pixels)
-      @max_image_longest_side = configured_attachable_option(@attachment_recording, :max_image_longest_side)
+      limits = replacement_limits(@attachment_recording, @attachment)
+      @replace_allowed_content_types = limits.fetch(:allowed_content_types)
+      @replace_max_file_size = limits.fetch(:max_file_size)
+      @image_processing_enabled = limits.fetch(:image_processing_enabled)
+      @image_processing_max_width = limits.fetch(:image_processing_max_width)
+      @image_processing_max_height = limits.fetch(:image_processing_max_height)
+      @image_processing_quality = limits.fetch(:image_processing_quality)
+      @max_image_pixels = limits.fetch(:max_image_pixels)
+      @max_image_longest_side = limits.fetch(:max_image_longest_side)
       @image_too_large_message = image_too_large_message
       @place_labels = RecordingStudioAttachable.configuration.attachment_place_labels_for(@attachment_recording)
     end
@@ -34,7 +35,8 @@ module RecordingStudioAttachable
                    impersonator: current_attachable_impersonator,
                    signed_blob_id: attachment_params[:signed_blob_id],
                    name: attachment_params[:name],
-                   description: attachment_params[:description]
+                   description: attachment_params[:description],
+                   slot: params[:slot]
                  )
                else
                  RecordingStudioAttachable::Services::ReviseAttachmentMetadata.call(
@@ -102,6 +104,18 @@ module RecordingStudioAttachable
     end
 
     private
+
+    def replacement_limits(recording, attachment)
+      names = %i[
+        allowed_content_types max_file_size image_processing_enabled image_processing_max_width
+        image_processing_max_height image_processing_quality max_image_pixels max_image_longest_side
+      ]
+      slot = attachment.respond_to?(:slot) ? attachment.slot.presence : nil
+      return names.index_with { |name| configured_attachable_option(recording, name) } if slot.blank?
+
+      limits = RecordingStudioAttachable::Slots.resolve_write(capability_options_for(recording), slot: slot)[:options]
+      names.index_with { |name| limits.fetch(name) { RecordingStudioAttachable.configuration.public_send(name) } }
+    end
 
     def attachment_params
       params.expect(attachment: %i[name description caption credit alt_text signed_blob_id])

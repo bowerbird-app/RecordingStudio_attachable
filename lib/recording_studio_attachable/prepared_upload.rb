@@ -15,7 +15,7 @@ module RecordingStudioAttachable
 
     module_function
 
-    def fetch(recording:, actor:, url: nil, filename: nil, file: nil, rights_confirmed: nil, client: nil) # rubocop:disable Metrics/ParameterLists
+    def fetch(recording:, actor:, url: nil, filename: nil, file: nil, rights_confirmed: nil, client: nil, slot: nil) # rubocop:disable Metrics/ParameterLists
       raise ArgumentError, "Send url or file, not both" if url.present? && file.present?
       raise ArgumentError, "url or file is required" if url.blank? && file.blank?
 
@@ -23,24 +23,24 @@ module RecordingStudioAttachable
       AttachedFile.assert_shape!(file, client: client) if file.present?
       UploadRights.require!(rights_confirmed)
       DirectUpload.ensure_pending!(recording, actor)
-      return fetch_url(recording, actor, url, filename) if file.blank?
+      return fetch_url(recording, actor, url, filename, slot) if file.blank?
 
-      fetch_attached(recording, actor, file, client: client)
+      fetch_attached(recording, actor, file, client: client, slot: slot)
     end
 
-    def inline(recording:, actor:, data:, filename:, rights_confirmed: nil)
+    def inline(recording:, actor:, data:, filename:, rights_confirmed: nil, slot: nil) # rubocop:disable Metrics/ParameterLists
       raise ArgumentError, "filename is required" if filename.blank?
 
       authorize!(recording, actor)
       UploadRights.require!(rights_confirmed)
       DirectUpload.ensure_pending!(recording, actor)
-      ticket_for(recording, actor, StringIO.new(decoded(data, recording)), filename, "application/octet-stream")
+      ticket_for(recording, actor, StringIO.new(decoded(data, recording, slot)), filename, "application/octet-stream", slot)
     end
 
-    def ticket_for(recording, actor, io, filename, declared_type)
+    def ticket_for(recording, actor, io, filename, declared_type, slot = nil) # rubocop:disable Metrics/ParameterLists
       blob = DirectUpload.prepare_from_io!(
         recording: recording, actor: actor, io: io, filename: filename, declared_type: declared_type,
-        rights: UploadRights.stamp(actor)
+        rights: UploadRights.stamp(actor), slot: slot
       )
       DirectUpload.ticket(blob)
     end
@@ -59,23 +59,23 @@ module RecordingStudioAttachable
       "Not authorized to upload attachments for #{type}"
     end
 
-    def fetch_url(recording, actor, url, filename)
+    def fetch_url(recording, actor, url, filename, slot)
       fetched = nil
       remote = remote_file(url, filename)
-      cap = file_cap(recording)
+      cap = file_cap(recording, slot)
       fetched = ConnectionLease.release_for_network do
         SafeRemoteFetch.call(remote, max_bytes: cap)
       end
-      ticket_for(recording, actor, fetched.io, remote.filename, fetched.content_type)
+      ticket_for(recording, actor, fetched.io, remote.filename, fetched.content_type, slot)
     ensure
       SafeRemoteFetch.close_io(fetched&.io)
     end
 
-    def fetch_attached(recording, actor, file, client: nil)
+    def fetch_attached(recording, actor, file, client: nil, slot: nil)
       AttachedFile.fetch(
-        file, max_bytes: file_cap(recording), remote_file: method(:remote_file), client: client
+        file, max_bytes: file_cap(recording, slot), remote_file: method(:remote_file), client: client
       ) do |io, name, declared|
-        ticket_for(recording, actor, io, name, declared)
+        ticket_for(recording, actor, io, name, declared, slot)
       end
     end
 
@@ -102,16 +102,16 @@ module RecordingStudioAttachable
       filename.to_s.strip.presence || File.basename(uri.path.presence || "download")
     end
 
-    def decoded(data, recording)
-      InlineBytes.decode(data, cap: inline_cap(recording), inline_max: configuration.inline_upload_max_bytes)
+    def decoded(data, recording, slot = nil)
+      InlineBytes.decode(data, cap: inline_cap(recording, slot), inline_max: configuration.inline_upload_max_bytes)
     end
 
-    def file_cap(recording)
-      DirectUpload.max_file_size_for(recording)
+    def file_cap(recording, slot = nil)
+      DirectUpload.max_file_size_for(recording, slot: slot)
     end
 
-    def inline_cap(recording)
-      file_max = file_cap(recording)
+    def inline_cap(recording, slot = nil)
+      file_max = file_cap(recording, slot)
       configured = configuration.inline_upload_max_bytes
       file_max.blank? ? configured : [configured, file_max].min
     end

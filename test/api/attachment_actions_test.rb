@@ -270,7 +270,7 @@ class AttachmentActionsTest < Minitest::Test
     schema = RecordingStudioAttachable::Api::AttachmentActions::IMPORT_ATTACHMENT_OPENAPI.dig(:responses, "200", :content, "application/json", :schema)
     properties = schema.fetch(:properties)
 
-    assert_equal %i[id kind name urls], properties.keys
+    assert_equal %i[id kind name urls slot], properties.keys
     assert properties.dig(:urls, :properties).key?(:file)
   end
 

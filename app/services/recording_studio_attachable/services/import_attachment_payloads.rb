@@ -2,7 +2,7 @@
 
 module RecordingStudioAttachable
   module Services
-    class ImportAttachmentPayloads < ApplicationService
+    class ImportAttachmentPayloads < ApplicationService # rubocop:disable Metrics/ClassLength
       class BatchFailure < StandardError
         attr_reader :result_errors
 
@@ -12,21 +12,23 @@ module RecordingStudioAttachable
         end
       end
 
-      def initialize(parent_recording:, attachments:, actor: nil, impersonator: nil, context: nil)
+      def initialize(parent_recording:, attachments:, actor: nil, impersonator: nil, context: nil, slot: nil)
         @parent_recording = parent_recording
         @attachments = attachments
         @actor = actor
         @impersonator = impersonator
         @context = context
+        @slot = slot
       end
 
       private
 
-      attr_reader :parent_recording, :attachments, :actor, :impersonator, :context
+      attr_reader :parent_recording, :attachments, :actor, :impersonator, :context, :slot
 
       def perform
-        capability_options = capability_options_for(parent_recording)
-        validate_attachment_count!(capability_options)
+        _declared, resolved = resolve_slot!(parent_recording, slot: slot)
+        enforce_one_file!(resolved, Array(attachments).size)
+        validate_attachment_count!(resolved[:options])
 
         created = []
         failures = nil
@@ -59,7 +61,8 @@ module RecordingStudioAttachable
           actor: actor,
           impersonator: impersonator,
           attachments: io_payloads,
-          source: source_for(io_payloads.first, fallback: "provider_import")
+          source: source_for(io_payloads.first, fallback: "provider_import"),
+          slot: slot
         )
 
         handle_result!(result, fallback_error: "One or more attachments failed to import")
@@ -75,7 +78,8 @@ module RecordingStudioAttachable
           actor: actor,
           impersonator: impersonator,
           attachments: blob_payloads,
-          default_source: source_for(blob_payloads.first, fallback: "direct_upload")
+          default_source: source_for(blob_payloads.first, fallback: "direct_upload"),
+          slot: slot
         )
 
         handle_result!(result, fallback_error: "One or more attachments failed to finalize")

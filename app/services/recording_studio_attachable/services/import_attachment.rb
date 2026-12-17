@@ -4,7 +4,7 @@ module RecordingStudioAttachable
   module Services
     class ImportAttachment < ApplicationService
       def initialize(parent_recording:, io:, filename:, content_type:, actor: nil, impersonator: nil, name: nil,
-                     description: nil, metadata: {}, source: "provider_import", service_name: nil, rights: nil)
+                     description: nil, metadata: {}, source: "provider_import", service_name: nil, rights: nil, slot: nil)
         @parent_recording = parent_recording
         @io = io
         @filename = filename
@@ -17,21 +17,23 @@ module RecordingStudioAttachable
         @source = source
         @service_name = service_name
         @rights = rights
+        @slot = slot
       end
 
       private
 
       attr_reader :parent_recording, :io, :filename, :content_type, :actor, :impersonator, :name, :description,
-                  :metadata, :source, :service_name, :rights
+                  :metadata, :source, :service_name, :rights, :slot
 
       def perform
-        capability_options = capability_options_for(parent_recording)
+        declared, resolved = resolve_slot!(parent_recording, slot: slot)
         resolved_actor = resolve_actor(actor)
-        authorize!(action: :upload, actor: resolved_actor, recording: parent_recording, capability_options: capability_options)
+        authorize!(action: :upload, actor: resolved_actor, recording: parent_recording, capability_options: declared)
+        enforce_one_file!(resolved, 1)
 
-        blob = create_blob!
+        blob = create_blob!(resolved)
         begin
-          validate_blob!(blob, capability_options: capability_options)
+          validate_blob!(blob, capability_options: resolved[:options])
         rescue ArgumentError => e
           RecordingStudioAttachable::StorageLimit.discard_unattached!([blob])
           return failure(e.message)
@@ -45,7 +47,8 @@ module RecordingStudioAttachable
             impersonator: impersonator,
             name: resolved_name,
             description: description,
-            metadata: import_metadata
+            metadata: import_metadata,
+            slot: resolved[:slot]
           )
           raise ArgumentError, result.error if result.failure?
 
@@ -53,14 +56,14 @@ module RecordingStudioAttachable
         end
       end
 
-      def create_blob!
+      def create_blob!(resolved)
         create_imported_blob!(
           io: io,
           filename: filename,
           content_type: content_type,
           service_name: service_name,
           metadata: DirectUpload.metadata_for(
-            recording: parent_recording, actor: resolve_actor(actor), rights: rights
+            recording: parent_recording, actor: resolve_actor(actor), rights: rights, slot: resolved[:slot]
           )
         )
       end

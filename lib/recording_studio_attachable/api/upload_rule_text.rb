@@ -2,7 +2,7 @@
 
 module RecordingStudioAttachable
   module Api
-    module UploadRuleText
+    module UploadRuleText # rubocop:disable Metrics/ModuleLength
       EXAMPLE = "such as a PDF, an image, or a document"
       EXAMPLES = {
         "image/*" => "an image",
@@ -43,8 +43,33 @@ module RecordingStudioAttachable
           size_sentence(UploadRules.value(type, :max_file_size)),
           batch_sentence(UploadRules.value(type, :max_file_count)),
           "Allowed kinds are #{phrase(kinds_for(type))}.",
-          pixel_sentence
+          pixel_sentence,
+          slots_sentence(type)
         ].compact.join(" ")
+      end
+
+      def slots_sentence(type)
+        options = UploadRules.options_for(type)
+        return unless RecordingStudioAttachable::Slots.declared?(options)
+
+        phrases = RecordingStudioAttachable::Slots.index(options).map { |name, config| slot_phrase(name, config) }
+        "Declared slots: #{phrases.join(' ')} Send slot on upload, attach, import, and list."
+      end
+
+      def slot_phrase(name, config)
+        "#{name} takes #{slot_kind(config)}#{slot_detail(config)}."
+      end
+
+      def slot_kind(config)
+        config.fetch(:cardinality, :many).to_sym == :one ? "one file, and a new upload replaces it" : "many files"
+      end
+
+      def slot_detail(config)
+        extra = []
+        extra << phrase(config[:allowed_content_types]) if config[:allowed_content_types].present?
+        extra << "up to #{size_label(config[:max_file_size])}" if config[:max_file_size].present?
+        extra << "up to #{config[:max_file_count]} files in one batch" if config[:max_file_count].present?
+        extra.empty? ? "" : ", #{extra.join(', ')}"
       end
 
       def types_for(type)

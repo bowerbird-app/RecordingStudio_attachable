@@ -1,0 +1,54 @@
+<% content_for :title, @profile_recording.recordable.title %>
+<% content_for :subtitle, "Avatar and background each keep one file. A new upload replaces the current one." %>
+<% flat_pack_page_nav(
+  round: true,
+  style: :default,
+  back_tooltip: "Go back",
+  anchor_href: root_path,
+  anchor_tooltip: "Close"
+) %>
+<div id="attachment-slots-demo" class="flex w-full flex-col gap-10">
+  <section id="avatar-slot" class="flex flex-col gap-3">
+    <%= render FlatPack::SectionTitle::Component.new(title: "Avatar", anchor_link: true) %>
+    <%= turbo_frame_tag "profile-avatar" do %>
+      <div class="inline-flex items-end gap-3">
+        <%= render FlatPack::Avatar::Component.new(
+          src: attachment_preview_url(@profile_recording, slot: :avatar),
+          alt: @profile_recording.recordable.title,
+          size: :"2xl",
+          shape: :circle,
+          show_tooltip: false
+        ) %>
+        <%= render_attachment_file_button(
+          @profile_recording,
+          return_to: @return_to,
+          target: "profile-avatar",
+          presentation: :modal,
+          slot: :avatar
+        ) %>
+      </div>
+    <% end %>
+  </section>
+
+  <section id="background-slot" class="flex flex-col gap-3">
+    <%= render FlatPack::SectionTitle::Component.new(title: "Background", anchor_link: true) %>
+    <%= turbo_frame_tag "profile-background" do %>
+      <div class="inline-flex items-end gap-3">
+        <%= render FlatPack::Avatar::Component.new(
+          src: attachment_preview_url(@profile_recording, slot: :background),
+          alt: "Background",
+          size: :"2xl",
+          shape: :square,
+          show_tooltip: false
+        ) %>
+        <%= render_attachment_file_button(
+          @profile_recording,
+          return_to: @return_to,
+          target: "profile-background",
+          presentation: :modal,
+          slot: :background
+        ) %>
+      </div>
+    <% end %>
+  </section>
+</div>

@@ -45,15 +45,15 @@ module RecordingStudioAttachable
       StoredVariantUrls.for(recordings, variant_name, authorized: authorized)
     end
 
-    def fetch_upload(recording:, actor:, url:, filename: nil, rights_confirmed: nil)
+    def fetch_upload(recording:, actor:, url:, filename: nil, rights_confirmed: nil, slot: nil) # rubocop:disable Metrics/ParameterLists
       PreparedUpload.fetch(
-        recording: recording, actor: actor, url: url, filename: filename, rights_confirmed: rights_confirmed
+        recording: recording, actor: actor, url: url, filename: filename, rights_confirmed: rights_confirmed, slot: slot
       )
     end
 
-    def inline_upload(recording:, actor:, data:, filename:, rights_confirmed: nil)
+    def inline_upload(recording:, actor:, data:, filename:, rights_confirmed: nil, slot: nil) # rubocop:disable Metrics/ParameterLists
       PreparedUpload.inline(
-        recording: recording, actor: actor, data: data, filename: filename, rights_confirmed: rights_confirmed
+        recording: recording, actor: actor, data: data, filename: filename, rights_confirmed: rights_confirmed, slot: slot
       )
     end
   end
@@ -95,6 +95,7 @@ require "recording_studio_attachable/current_actor"
 require "recording_studio_attachable/file_list_helper"
 require "recording_studio_attachable/stored_variant_urls"
 require "recording_studio_attachable/preview_paths"
+require "recording_studio_attachable/slots"
 require "recording_studio_attachable/direct_upload"
 require "recording_studio_attachable/upload_rights"
 require "recording_studio_attachable/prepared_upload"

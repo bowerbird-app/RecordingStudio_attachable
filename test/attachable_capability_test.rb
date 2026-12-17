@@ -55,6 +55,19 @@ class AttachableCapabilityTest < Minitest::Test
     refute RecordingStudio.capability_enabled?(:attachable, for: Probe::OtherType)
   end
 
+  def test_to_rejects_a_blank_slot_name_and_a_bad_cardinality
+    error = assert_raises(ArgumentError) do
+      RecordingStudio::Capabilities::Attachable.to(slots: { "" => { cardinality: :one } })
+    end
+    assert_includes error.message, "slot name is blank"
+
+    error = assert_raises(ArgumentError) do
+      RecordingStudio::Capabilities::Attachable.to(slots: { avatar: { cardinality: :several } })
+    end
+    assert_includes error.message, "must be :one or :many"
+    refute RecordingStudio.capability_enabled?(:attachable, for: Probe::HostType)
+  end
+
   def test_installing_the_gem_does_not_enable_attachable
     RecordingStudioAttachable::Engine.register_recording_studio_integration
 

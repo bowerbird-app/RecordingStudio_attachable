@@ -4,6 +4,7 @@ module RecordingStudio
   module Capabilities
     module Attachable
       def self.to(**options)
+        RecordingStudioAttachable::Slots.validate_declaration!(options[:slots]) if options.key?(:slots)
         RecordingStudio::Capabilities.include_for(:attachable, **options)
       end
 
@@ -14,22 +15,26 @@ module RecordingStudio
           assert_attachable_capability!
           RecordingStudioAttachable::Queries::ForRecording.new(
             recording: self,
-            **options
+            **normalize_attachment_slot(options)
           ).call
         end
 
-        def images(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil, include_files: true) # rubocop:disable Metrics/ParameterLists
-          attachments(scope: scope, kind: :images, include_trashed: include_trashed, search: search, page: page,
-                      per_page: per_page, include_files: include_files)
+        def attachment(slot:)
+          assert_attachable_capability!
+          resolved = RecordingStudioAttachable::Slots.resolve_write(attachable_capability_options, slot: slot)
+          attachments(scope: :direct, slot: resolved[:slot], per_page: 1).first
         end
 
-        def files(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil, include_files: true) # rubocop:disable Metrics/ParameterLists
-          attachments(scope: scope, kind: :files, include_trashed: include_trashed, search: search, page: page,
-                      per_page: per_page, include_files: include_files)
+        def images(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil, include_files: true, slot: nil) # rubocop:disable Metrics/ParameterLists
+          attachments(**attachment_filters(scope:, kind: :images, include_trashed:, search:, page:, per_page:, include_files:, slot:))
         end
 
-        def has_attachments?(scope: nil, kind: nil, include_trashed: false, include_files: true)
-          attachments(scope: scope, kind: kind, include_trashed: include_trashed, include_files: include_files).exists?
+        def files(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil, include_files: true, slot: nil) # rubocop:disable Metrics/ParameterLists
+          attachments(**attachment_filters(scope:, kind: :files, include_trashed:, search:, page:, per_page:, include_files:, slot:))
+        end
+
+        def has_attachments?(scope: nil, kind: nil, include_trashed: false, include_files: true, slot: nil)
+          attachments(**attachment_filters(scope:, kind:, include_trashed:, include_files:, slot:)).exists?
         end
 
         def record_attachment_upload(**options)
@@ -105,6 +110,26 @@ module RecordingStudio
           options.merge(
             attachments: Array(signed_blob_ids).compact_blank.map { |signed_blob_id| { signed_blob_id: signed_blob_id } }
           )
+        end
+
+        def attachment_filters(**filters)
+          filters.delete(:slot) if filters[:slot].blank?
+          filters.compact
+        end
+
+        def normalize_attachment_slot(options)
+          return options unless options.key?(:slot)
+          return options.except(:slot) if options[:slot].blank?
+
+          resolved = RecordingStudioAttachable::Slots.resolve_read(attachable_capability_options, slot: options[:slot])
+          options.merge(slot: resolved[:slot])
+        end
+
+        def attachable_capability_options
+          type = respond_to?(:recordable_type) ? recordable_type : nil
+          return {} if type.blank? || !defined?(RecordingStudio) || !RecordingStudio.respond_to?(:capability_options)
+
+          (RecordingStudio.capability_options(:attachable, for_type: type) || {}).to_h
         end
       end
     end

@@ -52,7 +52,7 @@ class DummyRecordingStudioIntegrationTest < ActiveSupport::TestCase
     assert_equal ["RecordingStudioAttachable::Attachment"], registration.fetch(:child_recordables)
     assert_equal ["RecordingStudioAttachable::Attachment"], RecordingStudio.capability_child_recordables_for(:attachable)
     assert_equal(
-      %w[Page Workspace],
+      %w[Page Profile Workspace],
       RecordingStudio.allowed_parent_types_for("RecordingStudioAttachable::Attachment")
     )
   end
@@ -104,7 +104,9 @@ class DummyRecordingStudioIntegrationTest < ActiveSupport::TestCase
     load File.expand_path("dummy/app/models/workspace.rb", __dir__)
     RecordingStudio.configuration.recordable_types = %w[Workspace Page RecordingStudioAttachable::Attachment]
     load File.expand_path("dummy/app/models/page.rb", __dir__)
-    RecordingStudio.configuration.recordable_types = %w[Workspace Page ChatThread RecordingStudioAttachable::Attachment]
+    RecordingStudio.configuration.recordable_types = %w[Workspace Page Profile RecordingStudioAttachable::Attachment]
+    load File.expand_path("dummy/app/models/profile.rb", __dir__)
+    RecordingStudio.configuration.recordable_types = %w[Workspace Page Profile ChatThread RecordingStudioAttachable::Attachment]
     load File.expand_path("dummy/app/models/chat_thread.rb", __dir__)
     RecordingStudio.configuration.recordable_types = recordable_types
     load_user_recordable!
@@ -125,6 +127,7 @@ class DummyRecordingStudioIntegrationTest < ActiveSupport::TestCase
     %w[
       Workspace
       Page
+      Profile
       ChatThread
       ChatMessage
       RecordingStudioAttachable::Attachment

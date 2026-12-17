@@ -22,16 +22,12 @@ module RecordingStudioAttachable
     end
 
     def locals(recording:, return_to:, target: nil, # rubocop:disable Metrics/ParameterLists
-               add_label: DEFAULT_ADD_LABEL, change_label: DEFAULT_CHANGE_LABEL, presentation: nil)
-      configuration_locals(recording).merge(
-        recording: recording,
-        attachment_recording: attachment_recording_for(recording),
-        return_to: return_to,
-        redirect_params: redirect_params(return_to:),
-        turbo_frame_target: target,
-        add_label: add_label,
-        change_label: change_label,
-        presentation: presentation_for(presentation)
+               add_label: DEFAULT_ADD_LABEL, change_label: DEFAULT_CHANGE_LABEL, presentation: nil, slot: nil)
+      slot_name = RecordingStudioAttachable::Slots.normalize_name(slot)
+      configuration_locals(recording, slot: slot_name).merge(
+        recording: recording, attachment_recording: attachment_recording_for(recording, slot: slot_name),
+        return_to: return_to, redirect_params: redirect_params(return_to:), turbo_frame_target: target,
+        add_label: add_label, change_label: change_label, presentation: presentation_for(presentation), slot: slot_name
       )
     end
 
@@ -43,53 +39,62 @@ module RecordingStudioAttachable
       configuration.normalize_upload_presentation(value)
     end
 
-    def upload_modal_id(recording)
-      "attachable-upload-modal-#{recording.id}"
+    def upload_modal_id(recording, slot: nil)
+      id = "attachable-upload-modal-#{recording.id}"
+      token = RecordingStudioAttachable::Slots.normalize_name(slot)
+      token ? "#{id}-#{token}" : id
     end
 
-    def upload_modal_frame_id(recording)
-      "#{upload_modal_id(recording)}-frame"
+    def upload_modal_frame_id(recording, slot: nil)
+      "#{upload_modal_id(recording, slot: slot)}-frame"
     end
 
-    def upload_modal_params(recording, return_to:)
-      redirect_params(return_to:).merge(embed: UPLOAD_MODAL_EMBED, frame_id: upload_modal_frame_id(recording))
+    def upload_modal_params(recording, return_to:, slot: nil)
+      redirect_params(return_to:).merge(
+        embed: UPLOAD_MODAL_EMBED,
+        frame_id: upload_modal_frame_id(recording, slot: slot),
+        slot: RecordingStudioAttachable::Slots.normalize_name(slot)
+      ).compact_blank
     end
 
-    def configuration_locals(recording)
-      {
-        allowed_content_types: configured_option(recording, :allowed_content_types),
-        max_file_size: configured_option(recording, :max_file_size),
-        image_processing_enabled: configured_option(recording, :image_processing_enabled),
-        image_processing_max_width: configured_option(recording, :image_processing_max_width),
-        image_processing_max_height: configured_option(recording, :image_processing_max_height),
-        image_processing_quality: configured_option(recording, :image_processing_quality),
-        max_image_pixels: configured_option(recording, :max_image_pixels),
-        max_image_longest_side: configured_option(recording, :max_image_longest_side)
-      }
+    LIMIT_NAMES = %i[
+      allowed_content_types max_file_size image_processing_enabled image_processing_max_width
+      image_processing_max_height image_processing_quality max_image_pixels max_image_longest_side
+    ].freeze
+
+    def configuration_locals(recording, slot: nil)
+      LIMIT_NAMES.index_with { |name| configured_option(recording, name, slot: slot) }
     end
 
     def accept_attribute(allowed_content_types)
       Array(allowed_content_types).join(",")
     end
 
-    def attachment_recording_for(recording)
+    def attachment_recording_for(recording, slot: nil)
       return unless recording.respond_to?(:attachments)
+      return recording.attachment(slot: slot) if slot.present? && recording.respond_to?(:attachment)
 
       recording.attachments(scope: :direct, per_page: 1).first
     end
 
-    def configured_option(recording, option_name)
-      owner_type = recording.recordable_type
-      capability_options =
-        if defined?(RecordingStudio) && owner_type.present?
-          RecordingStudio.capability_options(:attachable, for_type: owner_type) || {}
-        else
-          {}
-        end
-
-      capability_options.fetch(option_name) do
+    def configured_option(recording, option_name, slot: nil)
+      slot_limits(recording, slot).fetch(option_name) do
         RecordingStudioAttachable.configuration.public_send(option_name)
       end
+    end
+
+    def slot_limits(recording, slot)
+      options = capability_options_for(recording)
+      return options if slot.blank?
+
+      RecordingStudioAttachable::Slots.resolve_write(options, slot: slot)[:options]
+    end
+
+    def capability_options_for(recording)
+      owner_type = recording.recordable_type
+      return {} unless defined?(RecordingStudio) && owner_type.present?
+
+      RecordingStudio.capability_options(:attachable, for_type: owner_type) || {}
     end
   end
 end

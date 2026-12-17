@@ -308,7 +308,7 @@ RecordingStudioMcp.register_server(:public, api: :public) do
 end
 ```
 
-Each Attachable type gets the tools its API registration supports among `<type>_create_upload`, `<type>_attach`, and `<type>_import_attachment`. The token is the same one Recording Studio MCP already uses for that type's other tools, such as `show_<token>`. `Workspace` is `workspace_create_upload`. Identity `create_upload` is also `workspace_create_upload`; Identity `attach` and `import_attachment` stay `identity_attach` and `identity_import_attachment`. Identity's API `public_name` does not change. Send `id`. Do not send `type`. The tool refuses a record of another type. A type without Attachable gets none of these tools. There is no typeless `create_upload`, `attach`, or `import_attachment` tool. Include generic `list` and `show` (or another typed tool) and `register_type` for each parent. An operations server needs `allow_sensitive: true` when that named API marks the writes sensitive. Call `<type>_create_upload`, PUT the bytes, then pass the returned `signed_blob_id` to the tool that owns the record's image or file. Do not assume `<type>_attach` is on that API. Identity `create_upload` (`workspace_create_upload`) is one case: pass the upload to `workspace_set_image`. MCP and API upload and import calls must send `rights_confirmed: true` after the user answers yes to `Do you confirm you have the right to upload this image or file?`. Browser uploads do not send that field. A caller that cannot PUT can send `file` or `data` and `filename` on `<type>_create_upload`. Those store the bytes and return `signed_blob_id`. For a file the user attached in ChatGPT, use `file`. For clients that can send bytes, use `data` plus `filename`. Use `<type>_import_attachment` for a public web link. That call attaches the file and returns `id`, `kind`, `name`, and `urls.file`. `create_upload` does not take `url`. Public HTTPS hosts are allowed for imports. Set `config.import_allowed_hosts` to a list to limit hosts, or to `:none` to turn imports off. Do not include `capability_action` for these writes. Do not include the Metrics `attachments-*` tools from this gem; Metrics still owns those. `describe`, `tools/list`, and the docs groups list these tools on that type.
+Each Attachable type gets the tools its API registration supports among `<type>_create_upload`, `<type>_attach`, `<type>_import_attachment`, and `<type>_list_attachments`. The token is the same one Recording Studio MCP already uses for that type's other tools, such as `show_<token>`. `Workspace` is `workspace_create_upload`. Identity `create_upload` is also `workspace_create_upload`; Identity `attach` and `import_attachment` stay `identity_attach` and `identity_import_attachment`. Identity's API `public_name` does not change. Send `id`. Do not send `type`. The tool refuses a record of another type. A type without Attachable gets none of these tools. There is no typeless `create_upload`, `attach`, or `import_attachment` tool. Include generic `list` and `show` (or another typed tool) and `register_type` for each parent. An operations server needs `allow_sensitive: true` when that named API marks the writes sensitive. Call `<type>_create_upload`, PUT the bytes, then pass the returned `signed_blob_id` to the tool that owns the record's image or file. Do not assume `<type>_attach` is on that API. Identity `create_upload` (`workspace_create_upload`) is one case: pass the upload to `workspace_set_image`. MCP and API upload and import calls must send `rights_confirmed: true` after the user answers yes to `Do you confirm you have the right to upload this image or file?`. Browser uploads do not send that field. A caller that cannot PUT can send `file` or `data` and `filename` on `<type>_create_upload`. Those store the bytes and return `signed_blob_id`. For a file the user attached in ChatGPT, use `file`. For clients that can send bytes, use `data` plus `filename`. Use `<type>_import_attachment` for a public web link. That call attaches the file and returns `id`, `kind`, `name`, and `urls.file`. `create_upload` does not take `url`. Public HTTPS hosts are allowed for imports. Set `config.import_allowed_hosts` to a list to limit hosts, or to `:none` to turn imports off. Do not include `capability_action` for these writes. Do not include the Metrics `attachments-*` tools from this gem; Metrics still owns those. `describe`, `tools/list`, and the docs groups list these tools on that type.
 
 3. Allow the actions on each parent type. Registration alone does not expose them.
 
@@ -316,7 +316,7 @@ Each Attachable type gets the tools its API registration supports among `<type>_
 RecordingStudioApi.register_recordable_type_api(
   "Workspace",
   operations: %i[index show],
-  capability_actions: %i[create_upload attach import_attachment]
+  capability_actions: %i[create_upload attach import_attachment list_attachments]
 )
 ```
 
@@ -326,19 +326,19 @@ A press kit gem does the same on its image and file sections:
 RecordingStudioApi.register_recordable_type_api(
   "RecordingStudioPresskits::Images",
   operations: %i[index show],
-  capability_actions: %i[update_image reorder_images remove_image create_upload attach import_attachment]
+  capability_actions: %i[update_image reorder_images remove_image create_upload attach import_attachment list_attachments]
 )
 
 RecordingStudioApi.register_recordable_type_api(
   "RecordingStudioPresskits::Files",
   operations: %i[index show],
-  capability_actions: %i[update_file reorder_files remove_file create_upload attach import_attachment]
+  capability_actions: %i[update_file reorder_files remove_file create_upload attach import_attachment list_attachments]
 )
 ```
 
 A type that leaves those names off `capability_actions` does not show the actions in OpenAPI. Calling one returns the Recording Studio API's unsupported-action response.
 
-The three actions are different steps. `create_upload` prepares a direct upload and returns an upload URL plus a `signed_blob_id`. It adds nothing to the record yet. Pass that `signed_blob_id` to the tool or action that owns the record's image or file. `attach` links already-uploaded blobs to the record and comes from RecordingStudio Attachable, but a public MCP may omit it. `import_attachment` fetches a file from a public web link and attaches it. The parent record must already exist. OpenAPI titles are type-neutral (`Upload`, `Attach`, `Import`). Each action has a short summary and a longer description for API developers. MCP tool text is separate, in `RecordingStudioAttachable::McpCopy`, and names only the tools that type has. `config.mcp_next_step(type, text)` appends one host-supplied next step, such as `then call image_section_add`. Core does not name that tool. The API description says what the action does, when to call it, each input and where the value comes from, the fields it returns, and the limits. `content_type`, `byte_size`, and the limits paragraph come from that recordable type's Attachable options (`allowed_content_types`, `max_file_size`, `max_file_count`, and `enabled_attachment_kinds`). A missing option uses the global config. A type with none of those options keeps the global default text (`image/*` and `application/pdf`, 25 MB, 20 files per batch). `image/*` does not include `image/svg+xml` unless that type is named. The text does not name another product's tools. `attach` and `import_attachment` link a file to the parent as a child attachment. On an image section that is a gallery image. On a file section that is a listed file. On a parent that holds one attachment, the host's rules decide whether a new file replaces the existing one or is refused.
+`list_attachments` returns the active files on the record. Pass `slot` when the record declares slots. A one-file slot has one active file, and a new upload replaces it. The upload, attach, and import actions are different steps. `create_upload` prepares a direct upload and returns an upload URL plus a `signed_blob_id`. It adds nothing to the record yet. Pass that `signed_blob_id` to the tool or action that owns the record's image or file. `attach` links already-uploaded blobs to the record and comes from RecordingStudio Attachable, but a public MCP may omit it. `import_attachment` fetches a file from a public web link and attaches it. The parent record must already exist. OpenAPI titles are type-neutral (`Upload`, `Attach`, `Import`). Each action has a short summary and a longer description for API developers. MCP tool text is separate, in `RecordingStudioAttachable::McpCopy`, and names only the tools that type has. `config.mcp_next_step(type, text)` appends one host-supplied next step, such as `then call image_section_add`. Core does not name that tool. The API description says what the action does, when to call it, each input and where the value comes from, the fields it returns, and the limits. `content_type`, `byte_size`, and the limits paragraph come from that recordable type's Attachable options (`allowed_content_types`, `max_file_size`, `max_file_count`, and `enabled_attachment_kinds`). A missing option uses the global config. A type with none of those options keeps the global default text (`image/*` and `application/pdf`, 25 MB, 20 files per batch). `image/*` does not include `image/svg+xml` unless that type is named. The text does not name another product's tools. `attach` and `import_attachment` link a file to the parent as a child attachment. On an image section that is a gallery image. On a file section that is a listed file. On a parent that holds one attachment, the host's rules decide whether a new file replaces the existing one or is refused.
 
 A host gem can set title, summary, and description for one recordable type without changing other types or the generic summary and description strings (`CREATE_UPLOAD_SUMMARY`, `CREATE_UPLOAD_COPY`, `ATTACH_SUMMARY`, `ATTACH_COPY`, `IMPORT_ATTACHMENT_SUMMARY`, `IMPORT_ATTACHMENT_COPY`):
 
@@ -811,6 +811,59 @@ The most important per-recordable options are:
 - `enabled_attachment_kinds`
 - `auth_roles`
 - `authorize_with`
+- `slots` for named places on that recordable
+
+### Slots
+
+`slots:` is a hash of slot name to limits. A slot inherits the options on `Attachable.to` and the global config. A key on the slot replaces the inherited value. `cardinality` defaults to `:many`. `:one` keeps a single active file: a later upload or import replaces that file and keeps the recording id, the revision history, and the slot. A batch of more than one file into a `:one` slot is refused. `:many` adds another active file. `max_file_count` is still the cap for one batch, not the number of files the slot may hold over time.
+
+```ruby
+include RecordingStudio::Capabilities::Attachable.to(
+  allowed_content_types: ["image/*", "application/pdf"],
+  max_file_size: 25.megabytes,
+  slots: {
+    avatar: {
+      cardinality: :one,
+      allowed_content_types: %w[image/png image/jpeg image/webp],
+      max_file_size: 5.megabytes
+    },
+    background: {
+      cardinality: :one,
+      allowed_content_types: %w[image/png image/jpeg image/webp],
+      max_file_size: 10.megabytes
+    },
+    gallery: { cardinality: :many, max_file_count: 10 }
+  }
+)
+```
+
+Slot names are letters, digits, `_`, and `-`, and they start with a letter. A blank name or a cardinality other than `:one` or `:many` is refused when the recordable is declared.
+
+A parent with `slots:` requires a declared slot on upload, import, attach, and list. Omitting `slot` is refused, so a caller cannot skip a tighter type or size limit. A parent without `slots:` rejects any slot. Existing untyped attachments stay `slot: nil`.
+
+```ruby
+recording.attachment(slot: :avatar)          # the active file, or nil
+recording.attachments(slot: :gallery)        # active files in that slot
+recording.images(slot: :gallery)
+recording.files(slot: :gallery)
+recording.has_attachments?(slot: :avatar)
+```
+
+A blank `slot:` on those reads does not filter. `attachment` always names a slot.
+
+Trash does not occupy a `:one` slot, so a new upload creates a new attachment. Restoring a trashed file into a `:one` slot that already has an active file is refused until that file is removed.
+
+The file button takes the same name. Give each button its own turbo frame so a replace refreshes that slot:
+
+```erb
+<%= turbo_frame_tag "profile-avatar" do %>
+  <%= render_attachment_file_button(@recording, return_to: profile_path, target: "profile-avatar", presentation: :modal, slot: :avatar) %>
+<% end %>
+```
+
+The upload modal id is `attachable-upload-modal-<recording id>` and, when a slot is set, `-<slot>`. Direct upload, import, removal, and the library accept `slot` as a query parameter. The direct-upload blob stores the slot, and attach checks it again.
+
+API and MCP `create_upload`, `attach`, `import_attachment`, and `list_attachments` take `slot`. Send it when the record declares slots. `list_attachments` returns the active files, limited to that slot when slots are declared. A response includes `slot` only when the file has one.
 
 ## Helpers and queries
 

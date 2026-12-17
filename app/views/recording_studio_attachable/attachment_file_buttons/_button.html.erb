@@ -1,16 +1,18 @@
+<% slot = local_assigns[:slot] %>
 <% if local_assigns[:presentation] == :modal && attachment_recording.blank? %>
   <%= render "recording_studio_attachable/attachment_file_buttons/upload_modal",
              recording: recording,
              add_label: add_label,
              return_to: return_to,
-             turbo_frame_target: turbo_frame_target %>
+             turbo_frame_target: turbo_frame_target,
+             slot: slot %>
 <% else %>
 <% pick_button_text = attachment_recording.present? ? change_label : add_label %>
-<% form_url = attachment_recording.present? ? attachable_attachment_path(attachment_recording, **redirect_params) : attachable_attachment_imports_path(recording, **redirect_params) %>
+<% form_url = attachment_recording.present? ? attachable_attachment_path(attachment_recording, **redirect_params, slot: slot) : attachable_attachment_imports_path(recording, **redirect_params, slot: slot) %>
 <% form_method = attachment_recording.present? ? :patch : :post %>
 <% accept_attribute = attachment_file_button_accept_attribute(allowed_content_types) %>
 <% form_controller_values = {
-  direct_upload_url: attachable_routes.recording_direct_uploads_path(recording),
+  direct_upload_url: attachable_routes.recording_direct_uploads_path(recording, slot: slot),
   max_file_size: max_file_size,
   image_processing_enabled: image_processing_enabled,
   image_processing_max_width: image_processing_max_width,

@@ -26,7 +26,8 @@ module RecordingStudioAttachable
       end
 
       def customized?(type)
-        RULE_KEYS.any? { |key| options_for(type).key?(key) }
+        options = options_for(type)
+        RULE_KEYS.any? { |key| options.key?(key) } || RecordingStudioAttachable::Slots.declared?(options)
       end
 
       def field_overlay(type, action)

@@ -4,6 +4,7 @@ RecordingStudio.configure do |config|
   config.recordable_types = [
     "Workspace",
     "Page",
+    "Profile",
     "ChatThread",
     "ChatMessage",
     "RecordingStudioSiteSettings::SiteSetting",

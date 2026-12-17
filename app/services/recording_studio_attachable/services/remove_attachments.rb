@@ -6,24 +6,25 @@ module RecordingStudioAttachable
       class BatchFailure < StandardError; end
 
       def initialize(parent_recording:, attachment_ids: nil, attachment_recordings: nil, actor: nil, impersonator: nil,
-                     metadata: {})
+                     metadata: {}, slot: nil)
         @parent_recording = parent_recording
         @attachment_ids = attachment_ids
         @attachment_recordings = attachment_recordings
         @actor = actor
         @impersonator = impersonator
         @metadata = metadata
+        @slot = slot
       end
 
       private
 
-      attr_reader :parent_recording, :attachment_ids, :attachment_recordings, :actor, :impersonator, :metadata
+      attr_reader :parent_recording, :attachment_ids, :attachment_recordings, :actor, :impersonator, :metadata, :slot
 
       def perform
         require_recording_studio!
         resolved_actor = resolve_actor(actor)
-        capability_options = capability_options_for(parent_recording)
-        authorize!(action: :remove, actor: resolved_actor, recording: parent_recording, capability_options: capability_options)
+        declared, resolved = resolve_slot!(parent_recording, slot: slot)
+        authorize!(action: :remove, actor: resolved_actor, recording: parent_recording, capability_options: declared)
 
         selected_attachments = selected_attachment_recordings
         removed = []
@@ -36,7 +37,8 @@ module RecordingStudioAttachable
                 attachment_recording: attachment_recording,
                 actor: resolved_actor,
                 impersonator: impersonator,
-                metadata: metadata.merge(source: "bulk_remove", parent_recording_id: parent_recording.id)
+                metadata: metadata.merge(source: "bulk_remove", parent_recording_id: parent_recording.id),
+                slot: resolved[:slot]
               )
 
               if result.failure?

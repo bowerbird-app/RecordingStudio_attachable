@@ -4,7 +4,7 @@ require_relative "attachment_contracts"
 
 module RecordingStudioAttachable
   module Api
-    module AttachmentActions
+    module AttachmentActions # rubocop:disable Metrics/ModuleLength
       module_function
 
       ATTACHMENT_ONE_SCHEMA = AttachmentContracts::ATTACHMENT_ONE_SCHEMA
@@ -48,6 +48,24 @@ module RecordingStudioAttachable
       }.freeze
       IMPORT_ATTACHMENT_SUMMARY = AttachmentCopy::Text::IMPORT_SUMMARY
       IMPORT_ATTACHMENT_COPY = AttachmentCopy::Text::IMPORT
+      LIST_ATTACHMENTS_SUMMARY = "List the files already on this record."
+      LIST_ATTACHMENTS_COPY =
+        "Returns the active files on this record. Pass slot when the record declares slots. " \
+        "Each entry has id, kind, name, urls.file, and urls.signed_file_url. " \
+        "A named slot limits the list to that slot."
+      LIST_ATTACHMENTS_OPENAPI = {
+        title: "List",
+        summary: LIST_ATTACHMENTS_SUMMARY,
+        description: LIST_ATTACHMENTS_COPY,
+        responses: {
+          "200" => {
+            description: "The active files. Each entry has id, kind, name, urls.file, and urls.signed_file_url.",
+            content: {
+              "application/json" => { schema: ATTACHMENT_MANY_SCHEMA }
+            }
+          }
+        }
+      }.freeze
       IMPORT_ATTACHMENT_OPENAPI = {
         title: "Import",
         summary: IMPORT_ATTACHMENT_SUMMARY,
@@ -67,6 +85,7 @@ module RecordingStudioAttachable
         register(api, :create_upload, CreateUpload, AttachmentContracts.create_upload, CREATE_UPLOAD_OPENAPI)
         register(api, :attach, Attach, AttachmentContracts.attach, ATTACH_OPENAPI)
         register(api, :import_attachment, ImportAttachment, AttachmentContracts.import_attachment, IMPORT_ATTACHMENT_OPENAPI)
+        register(api, :list_attachments, ListAttachments, AttachmentContracts.list_attachments, LIST_ATTACHMENTS_OPENAPI)
       end
 
       class CreateUpload
@@ -111,7 +130,8 @@ module RecordingStudioAttachable
             actor: context.actor,
             data: params[:data],
             filename: params[:filename],
-            rights_confirmed: params[:rights_confirmed]
+            rights_confirmed: params[:rights_confirmed],
+            slot: params[:slot]
           )
         end
 
@@ -121,21 +141,22 @@ module RecordingStudioAttachable
             actor: context.actor,
             file: params[:file],
             rights_confirmed: params[:rights_confirmed],
-            client: context
+            client: context,
+            slot: params[:slot]
           )
         end
 
         def prepare
           require_direct_fields!
-          DirectUpload.prepare!(
-            recording: context.recording,
-            actor: context.actor,
-            filename: params[:filename],
-            byte_size: params[:byte_size],
-            checksum: params[:checksum],
-            content_type: params[:content_type],
-            rights: UploadRights.stamp(context.actor)
-          )
+          DirectUpload.prepare!(**prepare_attributes)
+        end
+
+        def prepare_attributes
+          {
+            recording: context.recording, actor: context.actor, filename: params[:filename],
+            byte_size: params[:byte_size], checksum: params[:checksum], content_type: params[:content_type],
+            rights: UploadRights.stamp(context.actor), slot: params[:slot]
+          }
         end
 
         def check_file_object!
@@ -206,7 +227,7 @@ module RecordingStudioAttachable
         end
 
         def shared
-          { parent_recording: context.recording, actor: context.actor }
+          { parent_recording: context.recording, actor: context.actor, slot: params[:slot] }
         end
 
         def items
@@ -253,7 +274,7 @@ module RecordingStudioAttachable
         end
 
         def fetch
-          max_bytes = Limits.max_file_size(context.recording)
+          max_bytes = Limits.max_file_size(context.recording, slot: params[:slot])
           remote = remote_file
           ConnectionLease.release_for_network do
             SafeRemoteFetch.call(remote, max_bytes: max_bytes)
@@ -266,14 +287,9 @@ module RecordingStudioAttachable
 
         def import_arguments
           {
-            parent_recording: context.recording,
-            io: fetched.io,
-            filename: filename,
+            parent_recording: context.recording, io: fetched.io, filename: filename, actor: context.actor,
             content_type: fetched.content_type.presence || "application/octet-stream",
-            actor: context.actor,
-            name: params[:name],
-            description: params[:description],
-            source: "api_import"
+            name: params[:name], description: params[:description], source: "api_import", slot: params[:slot]
           }
         end
 
@@ -296,6 +312,46 @@ module RecordingStudioAttachable
 
         def filename
           File.basename(parsed_url.path.presence || "download")
+        end
+      end
+
+      class ListAttachments
+        def self.call(context)
+          Errors.wrap { new(context).call }
+        end
+
+        def initialize(context)
+          @context = context
+          @params = context.params
+        end
+
+        def call
+          Authorization.authorize!(action: :view, actor: context.actor, recording: context.recording)
+          Payload.many(context.recording.attachments(**list_options), actor: context.actor)
+        end
+
+        def list_options
+          options = { scope: :direct }
+          options[:page] = params[:page] if params[:page].present?
+          options[:per_page] = params[:per_page] if params[:per_page].present?
+          options[:slot] = listed_slot if listed_slot_required?
+          options
+        end
+
+        def listed_slot_required?
+          params[:slot].present? || RecordingStudioAttachable::Slots.declared?(capability_options)
+        end
+
+        def listed_slot
+          RecordingStudioAttachable::Slots.resolve_write(capability_options, slot: params[:slot])[:slot]
+        end
+
+        private
+
+        attr_reader :context, :params
+
+        def capability_options
+          Limits.capability_options(context.recording)
         end
       end
 
@@ -347,8 +403,8 @@ module RecordingStudioAttachable
       module Limits
         module_function
 
-        def max_file_size(recording)
-          option(recording, :max_file_size)
+        def max_file_size(recording, slot: nil)
+          DirectUpload.max_file_size_for(recording, slot: slot)
         end
 
         def option(recording, name)
@@ -370,7 +426,9 @@ module RecordingStudioAttachable
         module_function
 
         def one(recording, actor:)
-          RecordingStudioAttachable.attachment_payload(recording, actor: actor)
+          payload = RecordingStudioAttachable.attachment_payload(recording, actor: actor)
+          slot = recording.recordable.slot if recording.respond_to?(:recordable) && recording.recordable.respond_to?(:slot)
+          slot.present? ? payload.merge(slot: slot) : payload
         end
 
         def many(recordings, actor:)

@@ -2,7 +2,7 @@
 
 module RecordingStudioAttachable
   module Queries
-    class ForRecording
+    class ForRecording # rubocop:disable Metrics/ClassLength
       DEFAULT_PER_PAGE = 24
       MAX_PER_PAGE = 100
       SCOPES = %i[direct subtree].freeze
@@ -84,13 +84,14 @@ module RecordingStudioAttachable
 
       private
 
-      attr_reader :recording, :scope, :kind, :include_trashed, :include_files
+      attr_reader :recording, :scope, :kind, :include_trashed, :include_files, :slot
 
       def assign_filters(options)
         @scope = self.class.normalize_scope(options[:scope])
         @kind = self.class.normalize_kind(options[:kind])
         @include_trashed = options.fetch(:include_trashed, false)
         @include_files = options.fetch(:include_files, true)
+        @slot = options[:slot].presence&.to_s
         @search = self.class.normalize_search(options[:search])
       end
 
@@ -118,10 +119,11 @@ module RecordingStudioAttachable
       def recordable_includes = (include_files ? { recordable: [{ file_attachment: :blob }] } : :recordable)
 
       def recordable_filters
+        filters = {}
         kind_value = KIND_FILTERS.fetch(kind, nil)
-        return {} if kind_value.blank?
-
-        { attachment_kind: kind_value }
+        filters[:attachment_kind] = kind_value if kind_value.present?
+        filters[:slot] = slot if slot.present?
+        filters
       end
 
       def matching_attachment_ids

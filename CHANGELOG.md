@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-17
+
+### Added
+
+- Named attachment slots. `RecordingStudio::Capabilities::Attachable.to(slots:)` declares a place such as `avatar`, `background`, or `gallery`. Each slot inherits the parent limits and can override `allowed_content_types`, `max_file_size`, `max_file_count`, image dimension limits, and `enabled_attachment_kinds`. `cardinality` is `:many` when omitted, or `:one`.
+- A `:one` slot keeps one active file. Uploading or importing again replaces that file in place and keeps the revision history and the slot. A batch of more than one file into a `:one` slot is refused. A trashed file does not occupy the slot. Restoring a trashed file into a `:one` slot that already has an active file is refused.
+- `recording.attachments`, `images`, `files`, and `has_attachments?` take `slot:`. `recording.attachment(slot:)` returns the active file in that slot, or nil. A blank slot on a read does not filter.
+- Uploads, imports, removal, and file replacement take `slot:`. The direct-upload blob stores the slot and the attach step checks it again.
+- The file button, upload modal, and library take `slot:`. Modal ids include the slot, so two single-file buttons on one page stay separate.
+- API and MCP `create_upload`, `attach`, `import_attachment`, and `list_attachments` take an optional `slot`. `list_attachments` returns the active files. Hosts that allowlist `capability_actions` add `list_attachments` when they want that action.
+
+### Upgrade Notes
+
+- Bump to 0.46.0. Previous is 0.45.1. Run `bin/rails recording_studio_attachable:install:migrations` and migrate. That adds a nullable `slot` string on `recording_studio_attachable_attachments`, plus an index. Existing rows stay `slot: nil`.
+- A recordable with no `slots:` is unchanged. Sending a slot to one is refused. A recordable with `slots:` requires a declared slot on every upload, import, attach, and list. Omitting `slot` does not fall back to the looser parent limits.
+- `max_file_count` is still the cap for one upload or import batch, not a lifetime total. `:one` is the rule that the slot has one active file.
+- `render_attachment_file_button` takes `slot:`. Leave it unset for an untyped parent. Pass a different turbo frame `target:` for each button on the same page.
+- Add `list_attachments` to a type's `capability_actions` to expose the list action. Types that do not list it stay as they are. Upload and import still require `rights_confirmed: true`. `image/*` still does not include `image/svg+xml` unless that type is named.
+
 ## [0.45.1] - 2026-12-16
 
 ### Added

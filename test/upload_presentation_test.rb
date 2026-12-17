@@ -71,6 +71,8 @@ module RecordingStudioAttachable
 
       assert_equal "attachable-upload-modal-rec-1", AttachmentFileButton.upload_modal_id(recording)
       assert_equal "attachable-upload-modal-rec-1-frame", AttachmentFileButton.upload_modal_frame_id(recording)
+      assert_equal "attachable-upload-modal-rec-1-avatar", AttachmentFileButton.upload_modal_id(recording, slot: :avatar)
+      assert_equal "attachable-upload-modal-rec-1-background", AttachmentFileButton.upload_modal_id(recording, slot: "background")
       assert_equal(
         {
           redirect_mode: "return_to",
@@ -107,6 +109,16 @@ module RecordingStudioAttachable
       assert_includes uploader, "upload_providers.reject(&:modal?)"
       assert_includes script, 'new CustomEvent("attachable:uploaded"'
       assert_includes script, 'successBehavior: { type: String, default: "redirect" }'
+    end
+
+    def test_upload_modal_hears_the_event_after_flatpack_moves_the_dialog
+      script = File.read(File.expand_path("../app/javascript/controllers/recording_studio_attachable/upload_modal_controller.js", __dir__))
+      modal = File.read(File.expand_path("../app/views/recording_studio_attachable/attachment_file_buttons/_upload_modal.html.erb", __dir__))
+
+      assert_includes script, 'document.addEventListener("attachable:uploaded", this.onUploaded)'
+      assert_includes script, "data-fp-modal-slot"
+      assert_includes script, "this.refreshHost()"
+      assert_not_includes modal, "attachable:uploaded->recording-studio-attachable--upload-modal#uploaded"
     end
 
     private

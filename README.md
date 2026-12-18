@@ -1084,7 +1084,7 @@ attachment_collection_editor(
 )
 ```
 
-When the editor sits in a FlatPack modal, pass `modal_id:` (or render the editor inside the navigable `{modal_id}-screen` turbo frame). A successful list Save then returns `turbo_stream.flat_pack_modal_close` with a success toast. That helper ships in FlatPack 0.5. A save with no modal id still redirects. A failed save inside a modal does not close it.
+When the editor sits in a FlatPack modal, pass `modal_id:` (or render the editor inside the navigable `{modal_id}-screen` turbo frame). A successful list Save then returns `turbo_stream.flat_pack_modal_close` with a success toast. Pass `modal_toast: false` to close without a toast; that writes `modal_toast=0` next to `modal_id` on the form. That helper ships in FlatPack 0.5. A save with no modal id still redirects. A failed save inside a modal does not close it.
 
 Leave `displays` out and the helper renders the list only, with no switch. That is the same screen as before. `displays` is the set, in switch order. `:list` is the rows side by side with their fields. `:carousel` slides the cards in the Flatpack carousel. `:grid` tiles the pictures and keeps each file's proportions. The switch labels are List, Slides, and Grid.
 

@@ -24,7 +24,8 @@ module RecordingStudioAttachable
       remove_label: nil,
       remove_path: nil,
       orderable_message: nil,
-      modal_id: nil
+      modal_id: nil,
+      modal_toast: true
     )
       collection = AttachmentCollection.for(
         recording:, association:, fields:, sortable:, preview:, displays:, default_display:,
@@ -32,7 +33,7 @@ module RecordingStudioAttachable
         remove_label:, remove_path:, orderable_message:
       )
       editor = render partial: "recording_studio_attachable/attachment_collections/editor",
-                      locals: editor_locals(collection, recording, url, return_to, modal_id)
+                      locals: editor_locals(collection, recording, url, return_to, modal_id, modal_toast)
       with_attachment_collection_upload_button(editor, recording, upload_button, return_to:)
     end
 
@@ -81,10 +82,12 @@ module RecordingStudioAttachable
       attachable_attachment_collection_path(recording)
     end
 
-    def attachment_collection_modal_fields(modal_id)
+    def attachment_collection_modal_fields(modal_id, modal_toast: true)
       return "".html_safe if modal_id.blank?
 
-      hidden_field_tag(:modal_id, modal_id)
+      fields = [hidden_field_tag(:modal_id, modal_id)]
+      fields << hidden_field_tag(:modal_toast, "0") unless modal_toast
+      safe_join(fields)
     end
 
     def attachment_collection_list_form_data(interactive:, modal_id:)
@@ -107,12 +110,13 @@ module RecordingStudioAttachable
       ).merge(attachment_recording: nil)
     end
 
-    def editor_locals(collection, recording, url, return_to, modal_id)
+    def editor_locals(collection, recording, url, return_to, modal_id, modal_toast)
       {
         collection: collection,
         url: attachment_collection_save_path(collection, recording, url),
         return_to: return_to,
-        modal_id: collection_editor_modal_id(modal_id)
+        modal_id: collection_editor_modal_id(modal_id),
+        modal_toast: modal_toast
       }
     end
 

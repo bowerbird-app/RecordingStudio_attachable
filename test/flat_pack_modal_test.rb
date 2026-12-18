@@ -5,6 +5,7 @@ require "test_helper"
 class FlatPackModalTest < Minitest::Test
   def test_reads_modal_id_from_params
     assert_equal "pk-editor-xl", id_from(params: { modal_id: "pk-editor-xl" }, headers: {})
+    assert_equal "pk-editor", id_from(params: { modal_id: "pk-editor" }, headers: {})
   end
 
   def test_reads_modal_id_from_the_navigable_turbo_frame

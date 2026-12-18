@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.2] - 2026-12-18
+
+### Added
+
+- Collection saves from a FlatPack modal can skip the success toast. Pass `modal_toast: false` to `attachment_collection_editor` (or send `modal_toast=0` on the form). The close stream still runs. Omit the option and the save still toasts "Saved."
+- A successful modal save responds with `Content-Type: text/vnd.turbo-stream.html` and an unescaped `<turbo-stream action="flat_pack_modal_close">` body. Hosts that post with `data-turbo-stream` can close the modal. This does not raise the `flat_pack` floor.
+
+### Upgrade Notes
+
+- Bump to 0.46.2. Previous is 0.46.1. No migration. No breaking changes. No new environment variable.
+- Presskits and other hosts that want a silent close pass `modal_toast: false` next to `modal_id:`. Existing callers that omit it keep the toast.
+
 ## [0.46.1] - 2026-12-17
 
 ### Fixed
@@ -1420,7 +1432,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.2...HEAD
+[0.46.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.1...v0.46.2
 [0.46.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.1...v0.46.0
 [0.45.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.0...v0.45.1

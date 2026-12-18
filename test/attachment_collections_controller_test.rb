@@ -184,9 +184,39 @@ module RecordingStudioAttachable
 
       assert_response :ok
       assert_equal ["pk-editor-xl", { text: "Saved.", style: :success }], close
-      assert_includes @response.body, 'action="flat_pack_modal_close"'
-      assert_includes @response.body, 'target="pk-editor-xl"'
+      assert_turbo_stream_modal_close "pk-editor-xl"
       assert_nil flash[:notice]
+    end
+
+    def test_update_from_a_modal_omits_the_toast_when_modal_toast_is_falsey
+      parent = FakeRecording.new(id: "parent-1", recordable_type: "Workspace")
+      result = Services::BaseService::Result.new(success: true, value: parent)
+
+      %w[0 false off].each do |modal_toast|
+        close = nil
+        patch_collection_update(parent, result, params: {
+                                  recording_id: parent.id,
+                                  modal_id: "pk-editor",
+                                  modal_toast: modal_toast,
+                                  attachment_collection: { signed_editor: "token", rows: [] }
+                                }, close_into: ->(id, toast) { close = [id, toast] })
+
+        assert_response :ok
+        assert_equal ["pk-editor", nil], close
+        assert_turbo_stream_modal_close "pk-editor"
+      end
+
+      close = nil
+      patch_collection_update(parent, result, params: {
+                                recording_id: parent.id,
+                                modal_id: "pk-editor",
+                                modal_toast: false,
+                                attachment_collection: { signed_editor: "token", rows: [] }
+                              }, close_into: ->(id, toast) { close = [id, toast] })
+
+      assert_response :ok
+      assert_equal ["pk-editor", nil], close
+      assert_turbo_stream_modal_close "pk-editor"
     end
 
     def test_update_from_a_navigable_modal_frame_closes_that_modal
@@ -210,7 +240,7 @@ module RecordingStudioAttachable
       assert_response :ok
       assert_equal "pk-editor-xl", close[0]
       assert_equal :success, close[1][:style]
-      assert_includes @response.body, 'target="pk-editor-xl"'
+      assert_turbo_stream_modal_close "pk-editor-xl"
     end
 
     def test_update_outside_a_modal_still_redirects
@@ -428,9 +458,9 @@ module RecordingStudioAttachable
 
     def patch_collection_update(parent, result, params:, headers: {}, close_into: nil)
       streams = Object.new
-      streams.define_singleton_method(:flat_pack_modal_close) do |id, toast:|
+      streams.define_singleton_method(:flat_pack_modal_close) do |id, toast: nil|
         close_into&.call(id, toast)
-        %(<turbo-stream action="flat_pack_modal_close" target="#{id}"></turbo-stream>).html_safe
+        %(<turbo-stream action="flat_pack_modal_close" target="#{id}"></turbo-stream>)
       end
 
       with_routing do |set|
@@ -451,6 +481,12 @@ module RecordingStudioAttachable
           end
         end
       end
+    end
+
+    def assert_turbo_stream_modal_close(modal_id)
+      assert_equal "text/vnd.turbo-stream.html", @response.media_type
+      assert_includes @response.body, %(<turbo-stream action="flat_pack_modal_close" target="#{modal_id}">)
+      refute_includes @response.body, "&lt;turbo-stream"
     end
 
     def patch_collection(parent, token, rows)

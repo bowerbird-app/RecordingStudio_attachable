@@ -72,6 +72,7 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     refute_includes html, ">PNG<"
     refute_includes html, "200 KB"
     refute_includes html, 'name="modal_id"'
+    refute_includes html, 'name="modal_toast"'
     refute_includes html, 'data-turbo-frame="_top"'
   end
 
@@ -87,8 +88,32 @@ class AttachmentCollectionsHelperTest < Minitest::Test
 
     assert_includes list_form, 'name="modal_id"'
     assert_includes list_form, 'value="pk-editor-xl"'
+    refute_includes list_form, 'name="modal_toast"'
     assert_includes list_form, 'data-turbo-stream="true"'
     assert_includes list_form, 'data-turbo-frame="_top"'
+  end
+
+  def test_editor_passes_modal_toast_off_next_to_modal_id
+    @displays = %i[list grid]
+    html = render_editor(
+      [child("image-1", name: "Pier", caption: "Light", credit: "Ada")],
+      fields: %i[caption credit],
+      sortable: false,
+      return_to: "/attachment_editor",
+      modal_id: "pk-editor",
+      modal_toast: false
+    )
+    list_form = form_markup(html, "attachment-collection-parent-1")
+    grid_form = form_markup(html, "attachment-collection-parent-1-grid-image-1")
+
+    assert_includes list_form, 'name="modal_id"'
+    assert_includes list_form, 'value="pk-editor"'
+    assert_includes list_form, 'name="modal_toast"'
+    assert_includes list_form, 'value="0"'
+    assert_includes grid_form, 'name="modal_id"'
+    assert_includes grid_form, 'value="pk-editor"'
+    assert_includes grid_form, 'name="modal_toast"'
+    assert_includes grid_form, 'value="0"'
   end
 
   def test_list_preview_wrapper_uses_auto_width
@@ -640,7 +665,8 @@ class AttachmentCollectionsHelperTest < Minitest::Test
         remove_path: options[:remove_path],
         url: "/save",
         return_to: options.fetch(:return_to),
-        modal_id: options[:modal_id]
+        modal_id: options[:modal_id],
+        **(options.key?(:modal_toast) ? { modal_toast: options[:modal_toast] } : {})
       )
     end
   end

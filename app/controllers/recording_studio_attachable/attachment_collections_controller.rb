@@ -47,10 +47,22 @@ module RecordingStudioAttachable
         return
       end
 
-      render html: turbo_stream.flat_pack_modal_close(
+      render body: turbo_stream.flat_pack_modal_close(
         collection_modal_id,
-        toast: { text: Copy.t("flashes.saved", default: "Saved."), style: :success }
-      ), content_type: Mime[:turbo_stream]
+        toast: collection_modal_toast
+      ), content_type: "text/vnd.turbo-stream.html"
+    end
+
+    def collection_modal_toast
+      return unless collection_modal_toast?
+
+      { text: Copy.t("flashes.saved", default: "Saved."), style: :success }
+    end
+
+    def collection_modal_toast?
+      return true unless params.key?(:modal_toast)
+
+      ActiveModel::Type::Boolean.new.cast(params[:modal_toast])
     end
 
     def render_slide_save(result)

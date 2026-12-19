@@ -3,6 +3,7 @@
 require_relative "authorization/trash_visibility"
 require_relative "authorization/owner_availability"
 require_relative "authorization/preview_access"
+require_relative "authorization/scoped_view"
 
 module RecordingStudioAttachable
   module Authorization
@@ -14,6 +15,7 @@ module RecordingStudioAttachable
 
     class << self
       include PreviewAccess
+      include ScopedView
 
       def authorize!(action:, actor:, recording:, capability_options: nil)
         assert_attachable_enabled!(recording: recording, capability_options: capability_options)

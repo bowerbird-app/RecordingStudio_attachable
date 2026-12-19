@@ -167,8 +167,8 @@ module RecordingStudioAttachable
       attachment.url_for_variant(variant_name, rails_url: rails_url)
     end
 
-    def prepare_stored_variant_urls(recordings, variant_name)
-      PreviewPaths.prepare(recordings, variant_name, self)
+    def prepare_stored_variant_urls(recordings, variant_name, scope: nil)
+      PreviewPaths.prepare(recordings, variant_name, self, scope: scope)
     end
 
     def stored_attachment_variant_url(recording, variant_name)

@@ -23,11 +23,11 @@ module RecordingStudioAttachable
 
     module_function
 
-    def prepare(recordings, variant_name, context)
+    def prepare(recordings, variant_name, context, scope: nil)
       missing = unsigned(recordings, variant_name, context)
       return if missing.empty?
 
-      authorized = missing.select { |recording| allowed?(recording, context) }
+      authorized = missing.select { |recording| permitted?(recording, context, scope) }
       urls = sign(authorized, variant_name, context)
       missing.each { |recording| remember(recording, variant_name, context, urls[recording]) }
     end
@@ -72,6 +72,12 @@ module RecordingStudioAttachable
       StoredVariantUrls.for(recordings, variant_name, authorized: true)
     end
 
+    def permitted?(recording, context, scope)
+      return allowed?(recording, context) if scope.nil?
+
+      scoped_allowed?(recording, context, scope)
+    end
+
     def allowed?(recording, context)
       kind, actor = Request.viewer(context)
       return false unless kind == :request
@@ -81,6 +87,33 @@ module RecordingStudioAttachable
       return grants[key] if grants.key?(key)
 
       grants[key] = grant_allowed?(recording, actor, context)
+      StoredVariantUrlCache.grants = grants
+      grants[key]
+    end
+
+    def scoped_allowed?(recording, context, scope)
+      kind, actor = Request.viewer(context)
+      return false unless kind == :request
+      return false unless scope_grant?(scope, actor, context)
+
+      Authorization.viewable_under_scope?(
+        recording: recording,
+        actor: actor,
+        scope: scope,
+        capability_options: Request.capability_options(context, recording)
+      )
+    end
+
+    def scope_grant?(scope, actor, context)
+      key = [:scope, Request.actor_key(actor), Request.scope_key(scope)]
+      grants = StoredVariantUrlCache.grants_bucket
+      return grants[key] if grants.key?(key)
+
+      grants[key] = Authorization.scope_viewable?(
+        actor: actor,
+        recording: scope,
+        capability_options: Request.capability_options(context, scope)
+      )
       StoredVariantUrlCache.grants = grants
       grants[key]
     end
@@ -98,7 +131,7 @@ module RecordingStudioAttachable
     end
 
     private_class_method :unsigned, :signable, :signable_recording?, :known?, :remember, :cache_key, :sign,
-                         :allowed?, :grant_allowed?
+                         :permitted?, :allowed?, :grant_allowed?, :scoped_allowed?, :scope_grant?
   end
 
   module PreviewPaths
@@ -126,6 +159,12 @@ module RecordingStudioAttachable
         return recording.parent_recording_id if recording.respond_to?(:parent_recording_id)
 
         recording.respond_to?(:id) ? recording.id : recording.object_id
+      end
+
+      def scope_key(scope)
+        return scope.id if scope.respond_to?(:id) && scope.id.present?
+
+        scope.object_id
       end
 
       def capability_options(context, recording)

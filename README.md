@@ -468,6 +468,17 @@ A processed variant returns the same storage URL the preview redirect uses (`Pre
 
 The list is one query: the attachment, the file, the blob, the variant records, and the variant image blobs. Recordings that already have those associations loaded are not queried again. Call it once for a grid, list, picker, or collection. `prepare_stored_variant_urls` is the view wrapper that does that, then `stored_attachment_variant_url` reads the memo. Studio templates use those two and keep `authorized_attachment_preview_path` when the memo is nil.
 
+```ruby
+prepare_stored_variant_urls(recordings, :med)
+prepare_stored_variant_urls(recordings, :med, scope: press_kit_recording)
+```
+
+`scope:` is optional. Omit it and each distinct child owner is authorized on its own. That is the existing path.
+
+Pass a parent recording when a host or addon renders one parent with many child owners. A press kit with a cover, image sections, quotes, and podcasts is one example. The viewer is then authorized once for that parent. Each attachment still has to sit under the parent. A child owner still needs `:attachable`. Trash on the attachment or on a section under the parent still hides the file from a viewer who is not an admin. A child `attachable_available_for?` hook can still deny that child. The parent itself does not need `:attachable`.
+
+Pass `scope:` only when the child owners share the parent's permission boundary. After `prepare_stored_variant_urls`, `stored_attachment_variant_url` reads the memo and does not authorize again. Direct file, attachment, and preview endpoints ignore `scope:` and keep their own checks.
+
 These URLs are bearer links. The signature lasts until the start of the current UTC day plus 48 hours, and the same URL is returned for the rest of that UTC day. Anyone who has the URL can fetch the bytes until it expires. Storage does not check the viewer again. Pass `authorized: true` only after this viewer is allowed to view the attachment, the same check as the preview route: `Authorization.allowed?` for `:view`, including trash, the role, and `attachable_available_for?`. The studio views run that check. They do not sign when there is no request actor.
 
 Do not store the result. `authorized_attachment_inline_variant_urls` and the picker `variant_urls` (`small`, `medium`, `large`, and TipTap `src` / `smallSrc` / `mediumSrc` / `largeSrc` / `originalSrc`) stay on the preview path so a saved document does not keep an expiring bearer link. The picker thumbnail, and the grid, list, show, and collection pictures, use the storage URL when this method returns one.

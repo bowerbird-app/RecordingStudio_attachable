@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-19
+
+### Added
+
+- `prepare_stored_variant_urls(recordings, variant_name, scope: nil)` and `RecordingStudioAttachable::PreviewPaths.prepare(recordings, variant_name, context, scope: nil)` take an optional parent recording. When `scope:` is present, the viewer is authorized once for that parent. Each child attachment still has to descend from the scope, keep attachable enabled on its owner, pass trash checks up to the scope, and pass `attachable_available_for?` on the child owner. The scope itself does not need `:attachable`. Direct file, attachment, and preview endpoints are unchanged.
+
+### Upgrade Notes
+
+- Bump to 0.47.0. Previous is 0.46.2. No migration. No breaking changes.
+- Pass `scope:` only when every child owner shares that parent's permission boundary. Omit it to keep the per-owner check.
+
 ## [0.46.2] - 2026-12-18
 
 ### Added
@@ -1432,7 +1443,8 @@ Cloud Agent Builds fetch Cursor skills at install. A warm snapshot skips apt and
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.47.0...HEAD
+[0.47.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.2...v0.47.0
 [0.46.2]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.1...v0.46.2
 [0.46.1]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.46.0...v0.46.1
 [0.46.0]: https://github.com/bowerbird-app/RecordingStudio_attachable/compare/v0.45.1...v0.46.0

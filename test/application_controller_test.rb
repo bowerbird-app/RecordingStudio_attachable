@@ -212,6 +212,20 @@ class ApplicationControllerTest < Minitest::Test
     assert_equal "/attachments/att-1/file", @controller.send(:authorized_attachment_inline_variant_urls, recording)[:large]
   end
 
+  def test_prepare_stored_variant_urls_forwards_scope
+    captured = nil
+    scope = FakeRecording.new(id: "scope-1", recordable_type: "Workspace")
+
+    RecordingStudioAttachable::PreviewPaths.stub(:prepare, lambda { |*args, **kwargs|
+      captured = [args, kwargs]
+    }) do
+      @controller.send(:prepare_stored_variant_urls, [], :med, scope: scope)
+    end
+
+    assert_equal [[], :med, @controller], captured.first
+    assert_equal scope, captured.last[:scope]
+  end
+
   def test_attachment_page_nav_anchor_url_ignores_referer_without_redirect_params
     @request.env["HTTP_REFERER"] = "http://test.host/recordings/rec-1/attachments/upload"
 

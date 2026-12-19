@@ -26,6 +26,8 @@ class StoredVariantUrlsTest < Minitest::Test
     assert_includes section, "RecordingStudioAttachable.stored_variant_url(recording, variant_name, authorized:)"
     assert_includes section, "returns nil"
     assert_includes section, "bearer links"
+    assert_includes section, "scope: press_kit_recording"
+    assert_includes section, "share the parent's permission boundary"
   end
 
   def test_a_non_attachment_is_nil_even_when_the_caller_authorizes

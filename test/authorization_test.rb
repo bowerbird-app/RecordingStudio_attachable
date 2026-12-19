@@ -164,6 +164,37 @@ class AuthorizationTest < Minitest::Test
     assert_same parent, RecordingStudioAttachable::Authorization.owner_recording_for(recording)
   end
 
+  def test_scope_viewable_does_not_require_attachable_on_the_scope
+    recording = FakeRecording.new(recordable_type: "ChatThread")
+
+    RecordingStudio.configuration.stub(:capability_enabled?, false) do
+      RecordingStudioAccessible::Authorization.stub(:allowed?, true) do
+        assert RecordingStudioAttachable::Authorization.scope_viewable?(
+          actor: Object.new,
+          recording: recording
+        )
+        assert_not RecordingStudioAttachable::Authorization.allowed?(
+          action: :view,
+          actor: Object.new,
+          recording: recording
+        )
+      end
+    end
+  end
+
+  def test_descends_from_walks_parents_and_stops_on_a_cycle
+    scope = FakeRecording.new(recordable_type: "Workspace")
+    child = FakeRecording.new(recordable_type: "Page", parent_recording: scope)
+    stranger = FakeRecording.new(recordable_type: "Page")
+    cycle = FakeRecording.new(recordable_type: "Page")
+    cycle.parent_recording = cycle
+
+    assert RecordingStudioAttachable::Authorization.descends_from?(scope, scope)
+    assert RecordingStudioAttachable::Authorization.descends_from?(child, scope)
+    assert_not RecordingStudioAttachable::Authorization.descends_from?(stranger, scope)
+    assert_not RecordingStudioAttachable::Authorization.descends_from?(cycle, scope)
+  end
+
   def test_allowed_is_false_when_required_role_is_blank
     recording = FakeRecording.new(recordable_type: "Workspace")
 

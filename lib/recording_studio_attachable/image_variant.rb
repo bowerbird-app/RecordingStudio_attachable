@@ -27,6 +27,7 @@ module RecordingStudioAttachable
     end
 
     def wrap(variant)
+      return variant unless variant.respond_to?(:blob) && variant.respond_to?(:variation)
       return variant unless AnimatedSquareCrop.apply?(variant.blob, variant.variation.transformations)
 
       BuiltCopy.new(variant)

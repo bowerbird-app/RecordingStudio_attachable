@@ -9,7 +9,7 @@ module RecordingStudioAttachable
       return unless preprocessable?(attachment)
 
       RecordingStudioAttachable.configuration.preprocessed_variants.each do |variant_name|
-        transformations = RecordingStudioAttachable.configuration.image_variant(variant_name)
+        transformations = ImageVariant.transformations(attachment.file.blob, variant_name)
         next if transformations.blank?
 
         Services::EnsureImageVariant.call(variant: attachment.file.variant(transformations))

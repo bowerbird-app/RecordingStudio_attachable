@@ -206,7 +206,7 @@ module RecordingStudioAttachable
     end
 
     def stored_variant_record(original)
-      transformations = RecordingStudioAttachable.configuration.image_variant(params[:variant_name])
+      transformations = ImageVariant.transformations(original, params[:variant_name])
       return if transformations.blank?
       return unless original.respond_to?(:variant)
 
@@ -243,12 +243,23 @@ module RecordingStudioAttachable
       blob = PreviewCache.blob_for(body)
       return if blob && preview_fresh?(blob, signed_url: false)
 
-      send_blob(body, filename: attachment.original_filename, type: preview_content_type(attachment, body), disposition: :inline)
+      send_blob(
+        body,
+        filename: preview_filename(attachment, body),
+        type: preview_content_type(attachment, body),
+        disposition: :inline
+      )
     end
 
     def preview_content_type(attachment, body)
       type = body.image.blob.content_type if body.respond_to?(:image) && body.image&.blob
       type.presence || attachment.content_type
+    end
+
+    def preview_filename(attachment, body)
+      blob = body.image.blob if body.respond_to?(:image) && body.image&.blob
+      name = blob.filename.to_s if blob.respond_to?(:filename)
+      name.presence || attachment.original_filename
     end
 
     def send_blob(blob, filename:, type:, disposition:)

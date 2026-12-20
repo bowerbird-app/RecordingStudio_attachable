@@ -5,4 +5,9 @@ namespace :recording_studio_attachable do
   task backfill_image_dimensions: :environment do
     RecordingStudioAttachable::BackfillImageDimensions.call
   end
+
+  desc "Enqueue PreprocessVariantsJob for stored image attachments so current copies, including WebP, are built"
+  task backfill_image_variants: :environment do
+    RecordingStudioAttachable::BackfillImageVariants.call
+  end
 end

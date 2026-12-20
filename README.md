@@ -213,13 +213,13 @@ RecordingStudioAttachable.configure do |config|
   # upload and generates delivery variants on demand, storing them in the same
   # Active Storage service as the source blob.
   # config.image_variants = {
-  #   square_small: { resize_to_fill: [128, 128] },
-  #   square_med: { resize_to_fill: [400, 400] },
-  #   square_large: { resize_to_fill: [800, 800] },
-  #   small: { resize_to_limit: [480, 480] },
-  #   med: { resize_to_limit: [960, 960] },
-  #   large: { resize_to_limit: [1600, 1600] },
-  #   xlarge: { resize_to_limit: [2400, 2400] }
+  #   square_small: { resize_to_fill: [128, 128], format: :webp },
+  #   square_med: { resize_to_fill: [400, 400], format: :webp },
+  #   square_large: { resize_to_fill: [800, 800], format: :webp },
+  #   small: { resize_to_limit: [480, 480], format: :webp },
+  #   med: { resize_to_limit: [960, 960], format: :webp },
+  #   large: { resize_to_limit: [1600, 1600], format: :webp },
+  #   xlarge: { resize_to_limit: [2400, 2400], format: :webp }
   # }
 
   # Delivery URL mode. :rails (default) keeps authorized engine paths.
@@ -414,7 +414,7 @@ Destroying any recording also hard-destroys its attachment child recordings, inc
 
 When browser-side image preprocessing is enabled, the gem's built-in direct-upload surfaces resize oversized JPEG, PNG, and WebP files before `DirectUpload` sends them to Active Storage. That includes the main upload page, the bundled attachment-image picker, and attachment file replacements on the revision screen. This is a best-effort optimization layer, not a security boundary: server-side content-type and byte-size validation still runs on the final uploaded blob. GIF, SVG, HEIC/HEIF, and other unsupported image types are uploaded unchanged.
 
-For delivery, the engine uses a stable set of named image variants: `square_small`, `square_med`, `square_large`, `small`, `med`, `large`, and `xlarge`. Host apps can override the transformation sizes through `config.image_variants` while keeping those public names stable across engine views and integrations.
+For delivery, the engine uses a stable set of named image variants: `square_small`, `square_med`, `square_large`, `small`, `med`, `large`, and `xlarge`. Those copies are WebP. The uploaded original stays in its uploaded format, and the download route sends that original. A still GIF becomes WebP. An animated GIF stays a GIF and keeps its frames. A square copy of an animated GIF uses the same pixel limit, and the page crops it. Host apps can override the transformation sizes or the format through `config.image_variants` while keeping those public names stable across engine views and integrations. A size-only override keeps WebP.
 
 After an image attachment is committed, and again when that attachment's file is replaced, `PreprocessVariantsJob` processes `config.preprocessed_variants` so those sizes exist before a browser asks for them. Creating an attachment enqueues the job once. Replacing the file enqueues it once. The default is `small`, `med`, and `large`, plus every host-added custom name in `config.image_variants` (for example `:poster`). Other gem defaults such as `square_med` or `xlarge` are not auto-included. Assigning `preprocessed_variants` replaces that default with an exact list. The job skips non-image and unvariable files, and it skips an image over the pixel cap. That cap check may read the file. The same check runs when a missing named size is built.
 
@@ -427,6 +427,14 @@ bin/rails recording_studio_attachable:backfill_image_dimensions
 ```
 
 The task analyzes each image blob that is missing width or height, then enqueues `PreprocessVariantsJob` for the attachment that holds the file. It reads those files while it measures them.
+
+Images stored before the default copies became WebP can be given those copies with:
+
+```
+bin/rails recording_studio_attachable:backfill_image_variants
+```
+
+The task enqueues `PreprocessVariantsJob` for every stored image attachment. The job builds `config.preprocessed_variants`, which defaults to `small`, `med`, and `large`. It does not change the original file. A copy that already matches the current transformations is left alone. Other named copies, such as `square_large`, are built on the first preview request. Older copies from the previous transformations stay in storage.
 
 A preview request in `:rails` mode redirects to the stored file when that named size already has a variant record. Authorization still runs first. The parent chain loads in one query, and the stored variant loads in one query after that. The redirect does not download the original, and it does not ask storage whether the object is there: the variant record is the proof. The redirect target is the storage URL, the same kind of URL a blob redirect uses. A named size with no variant record is built and sent by the app. A failed build removes the record, logs the error, and raises. The original file stays where it is. Blob rows and stored files are not deleted or moved. `PreprocessVariantsJob` still rebuilds a size whose file is missing.
 

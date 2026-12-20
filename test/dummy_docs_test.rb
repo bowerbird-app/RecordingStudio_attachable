@@ -61,7 +61,7 @@ class DummyDocsTest < Minitest::Test
     assert_includes controller_source, "config.image_processing_enabled = true"
     assert_includes controller_source, "config.image_processing_max_width = 2560"
     assert_includes controller_source, "config.image_variants = {"
-    assert_includes controller_source, "square_small: { resize_to_fill: [128, 128] }"
+    assert_includes controller_source, "square_small: { resize_to_fill: [128, 128], format: :webp }"
     assert_includes controller_source, "config.url_mode = :rails"
     assert_includes controller_source, "config.direct_url_host"
     assert_includes controller_source, "config.preprocessed_variants"

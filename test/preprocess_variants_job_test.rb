@@ -52,10 +52,7 @@ module RecordingStudioAttachable
       RecordingStudioAttachable.configuration.preprocessed_variants = %i[small med]
 
       processed_names = []
-      file = Object.new
-      file.define_singleton_method(:attached?) { true }
-      file.define_singleton_method(:variable?) { true }
-      file.define_singleton_method(:variant) do |transformations|
+      file = png_file do |transformations|
         processed_names << transformations
         transformations
       end
@@ -70,8 +67,8 @@ module RecordingStudioAttachable
       end
 
       assert_equal [
-        { resize_to_limit: [480, 480] },
-        { resize_to_limit: [960, 960] }
+        { resize_to_limit: [480, 480], format: :webp },
+        { resize_to_limit: [960, 960], format: :webp }
       ], processed_names
     end
 
@@ -83,10 +80,7 @@ module RecordingStudioAttachable
       assert_includes RecordingStudioAttachable.configuration.preprocessed_variants, :poster
 
       processed_names = []
-      file = Object.new
-      file.define_singleton_method(:attached?) { true }
-      file.define_singleton_method(:variable?) { true }
-      file.define_singleton_method(:variant) do |transformations|
+      file = png_file do |transformations|
         processed_names << transformations
         transformations
       end
@@ -122,6 +116,17 @@ module RecordingStudioAttachable
           end
         end
       end
+    end
+
+    def png_file(&)
+      blob = Object.new
+      blob.define_singleton_method(:content_type) { "image/png" }
+      file = Object.new
+      file.define_singleton_method(:attached?) { true }
+      file.define_singleton_method(:variable?) { true }
+      file.define_singleton_method(:blob) { blob }
+      file.define_singleton_method(:variant, &)
+      file
     end
 
     def test_perform_is_safe_when_file_is_not_attached

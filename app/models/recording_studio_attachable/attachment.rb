@@ -137,7 +137,7 @@ module RecordingStudioAttachable
     end
 
     def variant_named(name)
-      transformations = RecordingStudioAttachable.configuration.image_variant(name)
+      transformations = RecordingStudioAttachable::ImageVariant.transformations(file.blob, name)
       raise ArgumentError, "Unknown image variant: #{name}" if transformations.blank?
 
       file.variant(transformations)

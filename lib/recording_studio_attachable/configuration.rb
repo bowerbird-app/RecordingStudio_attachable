@@ -3,13 +3,13 @@
 module RecordingStudioAttachable
   class Configuration
     DEFAULT_IMAGE_VARIANTS = {
-      square_small: { resize_to_fill: [128, 128] },
-      square_med: { resize_to_fill: [400, 400] },
-      square_large: { resize_to_fill: [800, 800] },
-      small: { resize_to_limit: [480, 480] },
-      med: { resize_to_limit: [960, 960] },
-      large: { resize_to_limit: [1600, 1600] },
-      xlarge: { resize_to_limit: [2400, 2400] }
+      square_small: { resize_to_fill: [128, 128], format: :webp },
+      square_med: { resize_to_fill: [400, 400], format: :webp },
+      square_large: { resize_to_fill: [800, 800], format: :webp },
+      small: { resize_to_limit: [480, 480], format: :webp },
+      med: { resize_to_limit: [960, 960], format: :webp },
+      large: { resize_to_limit: [1600, 1600], format: :webp },
+      xlarge: { resize_to_limit: [2400, 2400], format: :webp }
     }.freeze
 
     ROLE_ALIASES = {

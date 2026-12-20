@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-20
+
+### Changed
+
+- The seven default resized variants are WebP: `small`, `med`, `large`, `xlarge`, `square_small`, `square_med`, and `square_large`. The uploaded original stays in its uploaded format. A still GIF becomes WebP. An animated GIF becomes animated WebP and keeps its frames, timing, and loop. A square copy crops every frame the same way.
+- A host can still set another format on a variant through `config.image_variants`. A size-only override keeps WebP.
+
+### Added
+
+- `bin/rails recording_studio_attachable:backfill_image_variants` enqueues `PreprocessVariantsJob` for every stored image attachment. The job builds `config.preprocessed_variants` as WebP, including animated WebP for an animated GIF. Run it after upgrading. Copies already built for the old transformations stay in storage. A missing copy is also built on the first preview request.
+
+### Upgrade Notes
+
+- Bump to 0.49.0. Previous is 0.48.0. No migration.
+- Preview responses for the default variants use `image/webp`, including an animated GIF. The download route still sends the original file.
+- Run `bin/rails recording_studio_attachable:backfill_image_variants` so stored images get the new copies before the next page view. The task enqueues jobs. It does not rewrite originals.
+- A host that set `config.image_variants` with only a size keeps the new WebP default. Set `format:` on that variant to choose another format.
+
 ## [0.48.0] - 2026-12-20
 
 ### Added

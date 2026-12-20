@@ -46,13 +46,13 @@ class ConfigurationTest < Minitest::Test
     assert_equal 12_000, @configuration.max_image_longest_side
     assert_equal(
       {
-        square_small: { resize_to_fill: [128, 128] },
-        square_med: { resize_to_fill: [400, 400] },
-        square_large: { resize_to_fill: [800, 800] },
-        small: { resize_to_limit: [480, 480] },
-        med: { resize_to_limit: [960, 960] },
-        large: { resize_to_limit: [1600, 1600] },
-        xlarge: { resize_to_limit: [2400, 2400] }
+        square_small: { resize_to_fill: [128, 128], format: :webp },
+        square_med: { resize_to_fill: [400, 400], format: :webp },
+        square_large: { resize_to_fill: [800, 800], format: :webp },
+        small: { resize_to_limit: [480, 480], format: :webp },
+        med: { resize_to_limit: [960, 960], format: :webp },
+        large: { resize_to_limit: [1600, 1600], format: :webp },
+        xlarge: { resize_to_limit: [2400, 2400], format: :webp }
       },
       @configuration.image_variants
     )
@@ -235,7 +235,7 @@ class ConfigurationTest < Minitest::Test
       image_processing_quality: 0.75,
       image_variants: {
         large: { resize_to_limit: [1800, 1800] },
-        square_small: { resize_to_fill: [96, 96] },
+        square_small: { resize_to_fill: [96, 96], format: :png },
         poster: { resize_to_limit: [1280, 720] }
       },
       default_listing_scope: :subtree,
@@ -248,8 +248,8 @@ class ConfigurationTest < Minitest::Test
     assert_equal 1600, @configuration.image_processing_max_width
     assert_equal 1200, @configuration.image_processing_max_height
     assert_equal 0.75, @configuration.image_processing_quality
-    assert_equal({ resize_to_limit: [1800, 1800] }, @configuration.image_variant(:large))
-    assert_equal({ resize_to_fill: [96, 96] }, @configuration.image_variant(:square_small))
+    assert_equal({ resize_to_limit: [1800, 1800], format: :webp }, @configuration.image_variant(:large))
+    assert_equal({ resize_to_fill: [96, 96], format: :png }, @configuration.image_variant(:square_small))
     assert_equal({ resize_to_limit: [1280, 720] }, @configuration.image_variant(:poster))
     assert_equal %i[small med large poster], @configuration.preprocessed_variants
     assert_equal :subtree, @configuration.default_listing_scope
@@ -382,13 +382,13 @@ class ConfigurationTest < Minitest::Test
         max_image_pixels: 40_000_000,
         max_image_longest_side: 12_000,
         image_variants: {
-          square_small: { resize_to_fill: [128, 128] },
-          square_med: { resize_to_fill: [400, 400] },
-          square_large: { resize_to_fill: [800, 800] },
-          small: { resize_to_limit: [480, 480] },
-          med: { resize_to_limit: [960, 960] },
-          large: { resize_to_limit: [1600, 1600] },
-          xlarge: { resize_to_limit: [2400, 2400] }
+          square_small: { resize_to_fill: [128, 128], format: :webp },
+          square_med: { resize_to_fill: [400, 400], format: :webp },
+          square_large: { resize_to_fill: [800, 800], format: :webp },
+          small: { resize_to_limit: [480, 480], format: :webp },
+          med: { resize_to_limit: [960, 960], format: :webp },
+          large: { resize_to_limit: [1600, 1600], format: :webp },
+          xlarge: { resize_to_limit: [2400, 2400], format: :webp }
         },
         url_mode: :rails,
         direct_url_host: nil,

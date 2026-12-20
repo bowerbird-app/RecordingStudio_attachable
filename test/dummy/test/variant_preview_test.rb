@@ -38,7 +38,7 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     get preview_path(recording)
     assert_response :success
     assert_square response.body
-    assert_equal "image/png", response.media_type
+    assert_equal "image/webp", response.media_type
     assert_equal "sandbox", response.headers["Content-Security-Policy"]
     assert_equal "nosniff", response.headers["X-Content-Type-Options"]
     assert_predicate variant_file(recording), :present?
@@ -200,7 +200,7 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
   test "preprocessing rebuilds a size whose file is missing" do
     recording = attach_png("photo.png")
     attachment = recording.recordable
-    transformations = RecordingStudioAttachable.configuration.image_variant(:small)
+    transformations = RecordingStudioAttachable::ImageVariant.transformations(attachment.file.blob, :small)
     variant = attachment.file.variant(transformations).processed
     stale = variant.image.blob
     stale.service.delete(stale.key)

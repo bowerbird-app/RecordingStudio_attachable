@@ -76,7 +76,7 @@ module RecordingStudioAttachable
     end
 
     def variation_digest(blob, variant_name)
-      transformations = RecordingStudioAttachable.configuration.image_variant(variant_name)
+      transformations = ImageVariant.transformations(blob, variant_name)
       return if transformations.blank?
       return unless blob.respond_to?(:variant)
 

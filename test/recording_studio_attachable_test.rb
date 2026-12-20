@@ -4,8 +4,15 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.48.0", RecordingStudioAttachable::VERSION
+    assert_equal "0.49.0", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
+    assert_includes changelog, "## [0.49.0]"
+    assert changelog.index("## [0.49.0]") < changelog.index("## [0.48.0]")
+    notes_0490 = changelog[changelog.index("## [0.49.0]")...changelog.index("## [0.48.0]")]
+    assert_includes notes_0490, "WebP"
+    assert_includes notes_0490, "backfill_image_variants"
+    assert_includes notes_0490, "Bump to 0.49.0. Previous is 0.48.0."
+    assert_includes notes_0490, "No migration."
     assert_includes changelog, "## [0.48.0]"
     assert changelog.index("## [0.48.0]") < changelog.index("## [0.47.0]")
     notes_0480 = changelog[changelog.index("## [0.48.0]")...changelog.index("## [0.47.0]")]
@@ -656,16 +663,16 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes view_source, "register_page_nav("
     assert_not_includes view_source, "FlatPack::PageTitle::Component"
     assert_includes configuration_source, "DEFAULT_IMAGE_VARIANTS = {"
-    assert_includes configuration_source, "square_small: { resize_to_fill: [128, 128] }"
-    assert_includes configuration_source, "square_med: { resize_to_fill: [400, 400] }"
-    assert_includes configuration_source, "square_large: { resize_to_fill: [800, 800] }"
-    assert_includes configuration_source, "small: { resize_to_limit: [480, 480] }"
-    assert_includes configuration_source, "med: { resize_to_limit: [960, 960] }"
-    assert_includes configuration_source, "large: { resize_to_limit: [1600, 1600] }"
-    assert_includes configuration_source, "xlarge: { resize_to_limit: [2400, 2400] }"
+    assert_includes configuration_source, "square_small: { resize_to_fill: [128, 128], format: :webp }"
+    assert_includes configuration_source, "square_med: { resize_to_fill: [400, 400], format: :webp }"
+    assert_includes configuration_source, "square_large: { resize_to_fill: [800, 800], format: :webp }"
+    assert_includes configuration_source, "small: { resize_to_limit: [480, 480], format: :webp }"
+    assert_includes configuration_source, "med: { resize_to_limit: [960, 960], format: :webp }"
+    assert_includes configuration_source, "large: { resize_to_limit: [1600, 1600], format: :webp }"
+    assert_includes configuration_source, "xlarge: { resize_to_limit: [2400, 2400], format: :webp }"
     assert_includes model_source, "def variant_named(name)"
     assert_includes model_source, "def preview_target_named(name)"
-    assert_includes model_source, "RecordingStudioAttachable.configuration.image_variant(name)"
+    assert_includes model_source, "RecordingStudioAttachable::ImageVariant.variant(file, name)"
     assert_includes model_source, "return variant_named(name) if file.variable?"
     assert_includes controller_source, "helper_method :authorized_attachment_preview_path"
     assert_includes controller_source, "def authorized_attachment_preview_path(recording, variant_name)"

@@ -30,15 +30,15 @@ module RecordingStudioAttachable
       assert_equal({ resize_to_limit: [960, 960], format: :webp }, ImageVariant.transformations(blob, :med))
     end
 
-    def test_animated_gif_keeps_gif_frames_and_turns_a_square_into_a_limit
+    def test_animated_gif_keeps_webp_and_loads_every_frame
       blob = image_blob("image/gif", ANIMATED)
 
       assert_equal(
-        { resize_to_limit: [960, 960], format: :gif, loader: { n: -1 } },
+        { resize_to_limit: [960, 960], format: :webp, loader: { n: -1 } },
         ImageVariant.transformations(blob, :med)
       )
       assert_equal(
-        { format: :gif, resize_to_limit: [800, 800], loader: { n: -1 } },
+        { resize_to_fill: [800, 800], format: :webp, loader: { n: -1 } },
         ImageVariant.transformations(blob, :square_large)
       )
     end

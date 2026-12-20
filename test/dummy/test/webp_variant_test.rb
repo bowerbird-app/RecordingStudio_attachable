@@ -8,7 +8,6 @@ require "stringio"
 class WebpVariantTest < ActionDispatch::IntegrationTest
   PNG = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
   STILL_GIF = Base64.decode64("R0lGODlhCAAGAIAAAEdwTP///yH/C05FVFNDQVBFMi4wAwEAAAAh+QQFAAAAACwAAAAACAAGAAACBoyPqct9BQA7")
-  ANIMATED_GIF = Base64.decode64("R0lGODlhCAAGAIAAAEdwTAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQFAAAAACwAAAAACAAGAAACBoyPqct9BQAh+QQFAAAAACwAAAAACAAGAIBHcEz///8CBoyPqct9BQA7")
   ALPHA_PNG = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAtGVYSWZJSSoACAAAAAYAEgEDAAEAAAABAAAAGgEFAAEAAABWAAAAGwEFAAEAAABeAAAAKAEDAAEAAAACAAAAEwIDAAEAAAABAAAAaYcEAAEAAABmAAAAAAAAADhjAADoAwAAOGMAAOgDAAAGAACQBwAEAAAAMDIxMAGRBwAEAAAAAQIDAACgBwAEAAAAMDEwMAGgAwABAAAA//8AAAKgBAABAAAACAAAAAOgBAABAAAABgAAAAAAAADbOK7BAAAAEUlEQVR4nGNgYGAIIIAHvwIAt5EPAZnHtEUAAAAASUVORK5CYII=")
 
   setup do
@@ -83,20 +82,85 @@ class WebpVariantTest < ActionDispatch::IntegrationTest
     assert_equal "image/webp", recording.recordable.preview_target_named(:med).image.blob.content_type
   end
 
-  test "an animated gif preview stays an animated gif" do
-    recording = attach_bytes("loop.gif", ANIMATED_GIF, "image/gif")
+  test "an animated gif preview is animated webp" do
+    recording = attach_bytes("loop.gif", timed_gif(30, 18), "image/gif")
 
     get preview_path(recording, "med")
 
     assert_response :success
-    assert_equal "image/gif", response.media_type
-    assert_operator gif_frames(response.body), :>, 1
+    assert_equal "image/webp", response.media_type
+    assert_includes response.headers["Content-Disposition"], "loop.webp"
+    assert_operator webp_frames(response.body), :>, 1
+    assert_equal [100, 200, 300], webp_delays(response.body)
+    variant = recording.recordable.preview_target_named(:med).image.blob
+    assert_equal "image/webp", variant.content_type
+    assert_equal "loop.webp", variant.filename.to_s
+  end
 
-    get preview_path(recording, "square_large")
+  test "a square animated gif preview is a square animated webp" do
+    recording = attach_bytes("loop.gif", timed_gif(30, 18), "image/gif")
+
+    get preview_path(recording, "square_small")
+
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+    image = Vips::Image.new_from_buffer(response.body, "", n: -1)
+    page_height = image.get("page-height")
+    assert_equal image.width, page_height
+    assert_operator image.get("n-pages"), :>, 1
+    assert_equal [100, 200, 300], image.get("delay")
+    assert_equal 0, image.get("loop")
+
+    portrait = attach_bytes("tall.gif", timed_gif(18, 30), "image/gif")
+    get preview_path(portrait, "square_small")
+    assert_response :success
+    tall = Vips::Image.new_from_buffer(response.body, "", n: -1)
+    assert_equal tall.width, tall.get("page-height")
+    assert_operator tall.get("n-pages"), :>, 1
+    assert_equal [100, 200, 300], tall.get("delay")
+  end
+
+  test "a transparent animated gif keeps its alpha in webp copies" do
+    recording = attach_bytes("fade.gif", timed_gif(30, 18, transparent_frame: 1), "image/gif")
+
+    get preview_path(recording, "med")
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+    assert webp_frame_alpha(response.body, 1) < 255
+
+    get preview_path(recording, "square_small")
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+    assert webp_frame_alpha(response.body, 1) < 255
+  end
+
+  test "download still sends the original animated gif" do
+    bytes = timed_gif(30, 18)
+    recording = attach_bytes("loop.gif", bytes, "image/gif")
+
+    get recording_studio_attachable.download_attachment_path(recording)
 
     assert_response :success
     assert_equal "image/gif", response.media_type
-    assert_operator gif_frames(response.body), :>, 1
+    assert_equal bytes, response.body
+  end
+
+  test "a stored animated webp preview redirects and the stored url uses that copy" do
+    recording = attach_bytes("loop.gif", timed_gif(30, 18), "image/gif")
+    recording.recordable.preview_target_named(:med).processed
+
+    get preview_path(recording, "med")
+
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    assert_equal "image/webp", Marcel::MimeType.for(StringIO.new(response.body))
+    assert_operator webp_frames(response.body), :>, 1
+
+    ActiveStorage::Current.url_options = { protocol: "http://", host: "www.example.com" }
+    url = RecordingStudioAttachable.stored_variant_url(recording, :med, authorized: true)
+    assert url.present?
+    refute_includes url, "/preview/"
   end
 
   test "a stored webp preview redirects and the stored url uses that copy" do
@@ -115,6 +179,18 @@ class WebpVariantTest < ActionDispatch::IntegrationTest
     url = RecordingStudioAttachable.stored_variant_url(recording, :med, authorized: true)
     assert url.present?
     refute_includes url, "/preview/"
+  end
+
+  test "a host format override still serves that format for an animated gif" do
+    RecordingStudioAttachable.configuration.image_variants = {
+      med: { format: :png }
+    }
+    recording = attach_bytes("loop.gif", timed_gif(30, 18), "image/gif")
+
+    get preview_path(recording, "med")
+
+    assert_response :success
+    assert_equal "image/png", response.media_type
   end
 
   test "a host format override still serves that format" do
@@ -185,11 +261,37 @@ class WebpVariantTest < ActionDispatch::IntegrationTest
     recording_studio_attachable.attachment_preview_file_path(recording, variant_name: variant_name)
   end
 
-  def gif_frames(bytes)
+  def timed_gif(width, height, transparent_frame: nil)
+    delays = [100, 200, 300]
+    colors = [[220, 40, 40], [40, 180, 40], [40, 40, 220]]
+    frames = delays.each_index.map do |index|
+      frame = Vips::Image.black(width, height, bands: 3).new_from_image(colors[index]).copy(interpretation: :srgb)
+      alpha = transparent_frame == index ? 0 : 255
+      frame.bandjoin(Vips::Image.black(width, height).new_from_image(alpha))
+    end
+    joined = frames.reduce { |all, frame| all.join(frame, :vertical) }
+    joined = joined.mutate do |mutable|
+      mutable.set_type!(Vips::ARRAY_INT_TYPE, "delay", delays)
+      mutable.set_type!(GObject::GINT_TYPE, "loop", 0)
+      mutable.set_type!(GObject::GINT_TYPE, "page-height", height)
+      mutable.set_type!(GObject::GINT_TYPE, "n-pages", delays.size)
+    end
+    joined.write_to_buffer(".gif")
+  end
+
+  def webp_frames(bytes)
+    Vips::Image.new_from_buffer(bytes, "", n: -1).get("n-pages")
+  end
+
+  def webp_delays(bytes)
+    Vips::Image.new_from_buffer(bytes, "", n: -1).get("delay")
+  end
+
+  def webp_frame_alpha(bytes, index)
     image = Vips::Image.new_from_buffer(bytes, "", n: -1)
-    image.get("n-pages")
-  rescue Vips::Error
-    1
+    page_height = image.get("page-height")
+    frame = image.crop(0, index * page_height, image.width, page_height)
+    frame.getpoint(frame.width / 2, frame.height / 2).last
   end
 
   def rake_task

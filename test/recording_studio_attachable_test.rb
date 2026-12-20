@@ -672,7 +672,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes configuration_source, "xlarge: { resize_to_limit: [2400, 2400], format: :webp }"
     assert_includes model_source, "def variant_named(name)"
     assert_includes model_source, "def preview_target_named(name)"
-    assert_includes model_source, "RecordingStudioAttachable::ImageVariant.transformations(file.blob, name)"
+    assert_includes model_source, "RecordingStudioAttachable::ImageVariant.variant(file, name)"
     assert_includes model_source, "return variant_named(name) if file.variable?"
     assert_includes controller_source, "helper_method :authorized_attachment_preview_path"
     assert_includes controller_source, "def authorized_attachment_preview_path(recording, variant_name)"

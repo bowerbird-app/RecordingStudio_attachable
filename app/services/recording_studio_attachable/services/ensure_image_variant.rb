@@ -52,7 +52,12 @@ module RecordingStudioAttachable
       end
 
       def build_variant
-        fresh_variant.processed
+        if AnimatedSquareCrop.apply?(blob, transformations)
+          AnimatedSquareCrop.store(blob, transformations)
+          fresh_variant
+        else
+          fresh_variant.processed
+        end
       end
 
       def variant_ready?(variant)

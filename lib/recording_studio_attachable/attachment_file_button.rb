@@ -74,7 +74,18 @@ module RecordingStudioAttachable
       return unless recording.respond_to?(:attachments)
       return recording.attachment(slot: slot) if slot.present? && recording.respond_to?(:attachment)
 
-      recording.attachments(scope: :direct, per_page: 1).first
+      first_direct_attachment(recording)
+    end
+
+    def first_direct_attachment(recording)
+      if recording.respond_to?(:recordings_query)
+        RecordingStudioAttachable::Queries::ForRecording.new(
+          recording: recording,
+          scope: :direct
+        ).first
+      else
+        recording.attachments(scope: :direct, per_page: 1).first
+      end
     end
 
     def configured_option(recording, option_name, slot: nil)

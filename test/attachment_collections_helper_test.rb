@@ -33,7 +33,11 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_equal 2, html.scan("[background:var(--card-background-default)]").size
     assert_includes html, 'alt="Pier"'
     assert_includes html, 'data-modal-id="attachment-image-image-1"'
-    assert_includes html, 'src="/attachments/image-1/file"'
+    refute_match(%r{\ssrc="/attachments/image-1/file"}, html)
+    refute_match(%r{\ssrc="/attachments/image-1/preview/large"}, html)
+    assert_includes html, 'data-recording-studio-attachable--deferred-image-src-value="/attachments/image-1/preview/large"'
+    assert_includes html, 'href="/attachments/image-1/download"'
+    assert_includes html, ">Download<"
     assert_includes html, 'role="dialog"'
     refute_includes html, ">Open<"
     refute_includes html, 'href="/attachments/image-1/file"'
@@ -73,7 +77,7 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     refute_includes html, "200 KB"
     refute_includes html, 'name="modal_id"'
     refute_includes html, 'name="modal_toast"'
-    refute_includes html, 'data-turbo-frame="_top"'
+    refute_includes html[/<form\b[^>]*id="attachment-collection-parent-1"[^>]*>/], 'data-turbo-frame="_top"'
   end
 
   def test_editor_passes_modal_id_on_the_save_form
@@ -162,7 +166,9 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     refute_includes html, "aspect-square"
     assert_includes html, "max-h-72"
     assert_includes html, "object-contain"
-    assert_includes html, 'src="/attachments/image-1/file"'
+    refute_match(%r{\ssrc="/attachments/image-1/file"}, html)
+    assert_includes html, 'data-recording-studio-attachable--deferred-image-src-value="/attachments/image-1/preview/large"'
+    assert_includes html, 'href="/attachments/image-1/download"'
     assert_includes html, 'data-fp-modal-scroll="page"'
     refute_includes html, "max-h-[70vh]"
     refute_includes html, "fp-modal-dialog-cap"
@@ -271,10 +277,12 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     refute_includes slide_form, ">Trash<"
     refute_includes slide_form, ">Order<"
     assert_equal 4, html.scan('name="attachment_collection[rows][][caption]"').size
-    assert_equal 2, html.scan('src="/attachments/image-1/preview/square_med"').size
-    assert_includes html, 'src="/attachments/image-2/preview/square_med" alt="Thumbnail 1"'
-    assert_includes html, 'src="/attachments/image-1/preview/square_med" alt="Thumbnail 2"'
-    assert_includes html, 'src="/attachments/image-1/file"'
+    assert_equal 1, html.scan(%r{\ssrc="/attachments/image-1/preview/square_med"}).size
+    refute_includes html, 'src="/attachments/image-2/preview/square_med" alt="Thumbnail 1"'
+    refute_includes html, 'src="/attachments/image-1/preview/square_med" alt="Thumbnail 2"'
+    assert_includes html, 'data-thumb-src="/attachments/image-1/preview/square_med"'
+    refute_match(%r{\ssrc="/attachments/image-1/file"}, html)
+    assert_includes html, 'data-recording-studio-attachable--deferred-image-src-value="/attachments/image-1/preview/large"'
     media_tag = html[/<div[^>]*target="slideMedia"[^>]*>/]
     assert_match(/(?<![\w-])hidden(?:=|\s|>)/, media_tag)
     preview_home = html.index('target="previewHome"')
@@ -307,14 +315,18 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_includes html, "items-start"
     assert_includes grid, "hidden"
     assert_includes grid, 'aria-label="Edit Pier"'
-    assert_includes grid, 'src="/attachments/image-1/preview/med"'
+    refute_match(%r{\ssrc="/attachments/image-1/preview/med"}, grid)
+    assert_includes grid, 'data-deferred-src="/attachments/image-1/preview/med"'
     assert_includes grid, "h-auto w-full"
     refute_includes grid, "object-cover"
     refute_includes grid, "aspect-square"
     assert_includes grid, 'data-modal-id="attachment-collection-parent-1-edit-image-1"'
     assert_includes list_form, 'src="/attachments/image-1/preview/square_med"'
     assert_includes grid_form, 'id="attachment-collection-parent-1-edit-image-1"'
-    assert_includes grid_form, 'src="/attachments/image-1/file"'
+    refute_match(%r{\ssrc="/attachments/image-1/file"}, grid_form)
+    refute_match(%r{\ssrc="/attachments/image-1/preview/large"}, grid_form)
+    assert_includes grid_form, 'data-recording-studio-attachable--deferred-image-src-value="/attachments/image-1/preview/large"'
+    assert_includes grid_form, 'href="/attachments/image-1/download"'
     assert_includes grid_form, 'data-fp-modal-scroll="page"'
     refute_includes grid_form, "fp-modal-dialog-cap"
     refute_includes grid_form, "max-h-[70vh]"
@@ -322,6 +334,8 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_includes grid_form, "image-1.png"
     assert_includes grid_form, ">PNG<"
     assert_includes grid_form, "1280 × 720"
+    assert_includes html, 'width="1280"'
+    assert_includes html, 'height="720"'
     assert_includes grid_form, "200 KB"
     refute_includes grid_form, "px-14"
     assert_includes grid_form, "collection-display#saveSlide"
@@ -425,6 +439,8 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_includes html, 'aria-label="Previous slide"'
     refute_includes html, "Go to slide"
     assert_includes html, 'data-lightbox-src="/attachments/image-1/file"'
+    refute_match(%r{\ssrc="/attachments/image-1/file"}, html)
+    assert_includes html, 'data-recording-studio-attachable--deferred-image-src-value="/attachments/image-1/preview/large"'
     refute_includes html, 'target="carousel" hidden'
     refute_includes html, ">List<"
     refute_includes html, 'href="#list"'
@@ -557,7 +573,8 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_includes html, "lg:grid-cols-3"
     assert_includes html, "xl:grid-cols-4"
     assert_includes grid, 'aria-label="Edit Pier"'
-    assert_includes grid, 'src="/attachments/image-1/preview/med"'
+    refute_match(%r{\ssrc="/attachments/image-1/preview/med"}, grid)
+    assert_includes grid, 'data-deferred-src="/attachments/image-1/preview/med"'
     assert_includes list_form, ">Save<"
     assert_includes slide_form, ">Save<"
     refute_includes html, ">Trash<"
@@ -605,6 +622,7 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_includes grid, 'aria-label="Edit Pier"'
     assert_includes grid, 'data-modal-id="attachment-collection-parent-1-edit-image-1"'
     assert_includes grid, 'src="/attachments/image-1/preview/med"'
+    refute_includes grid, 'data-deferred-src="/attachments/image-1/preview/med"'
     assert_includes grid, "grid-cols-1"
     refute_includes grid, "flex w-full flex-col gap-3"
     refute_includes grid, ">Remove from here<"
@@ -686,6 +704,9 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     end
     view.define_singleton_method(:authorized_attachment_file_path) do |recording|
       "/attachments/#{recording.id}/file"
+    end
+    view.define_singleton_method(:attachable_download_attachment_path) do |recording|
+      "/attachments/#{recording.id}/download"
     end
     view.define_singleton_method(:attachable_destroy_attachment_path) do |recording, **options|
       query = options.map { |key, value| "#{key}=#{CGI.escape(value.to_s)}" }.join("&")

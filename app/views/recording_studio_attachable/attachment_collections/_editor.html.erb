@@ -11,6 +11,8 @@
   <% open_grid = grid && collection.default_display == :grid %>
   <% preview_on_slide = carousel && (open_slides || !list) %>
   <% prepare_stored_variant_urls(collection.rows.map(&:recording), collection.preview_variant) %>
+  <% prepare_stored_variant_urls(collection.rows.map(&:recording), :large) %>
+  <% list_hidden = interactive && collection.default_display != :list %>
   <div class="flex w-full flex-col gap-4<%= " group" if carousel %>"
        <% if interactive %>
          data-controller="recording-studio-attachable--collection-display"
@@ -48,11 +50,12 @@
 
     <% if carousel %>
       <% slides = collection.rows.map do |row|
+           thumb_src = stored_attachment_variant_url(row.recording, collection.preview_variant) ||
+             authorized_attachment_preview_path(row.recording, collection.preview_variant)
            {
              type: :html,
              html: tag.div(class: "slide-placeholder"),
-             thumb_src: stored_attachment_variant_url(row.recording, collection.preview_variant) ||
-               authorized_attachment_preview_path(row.recording, collection.preview_variant)
+             thumb_src: (thumb_src if open_slides)
            }
          end %>
       <div data-recording-studio-attachable--collection-display-target="carousel" <% unless open_slides %>hidden<% end %>>
@@ -92,7 +95,8 @@
                             controller: "flat-pack--unsaved-changes",
                             turbo: false,
                             action: "submit->recording-studio-attachable--collection-display#saveSlide",
-                            recording_studio_attachable__collection_display_target: "slideForm"
+                            recording_studio_attachable__collection_display_target: "slideForm",
+                            thumb_src: preview_path
                           } do %>
               <%= hidden_field_tag "attachment_collection[signed_editor]", collection.signed_editor %>
               <% RecordingStudioAttachable::AttachmentFileButton.redirect_params(return_to: return_to).each do |key, value| %>
@@ -118,7 +122,9 @@
                           preview_path: preview_path,
                           file_path: file_path,
                           file_extension: file_extension,
-                          carousel: true %>
+                          carousel: true,
+                          deferred: !open_slides,
+                          loading: attachable_image_loading(collection.rows.index(row), eager_count: 2) %>
                   <% end %>
                 <% end %>
                 <% card.body do %>
@@ -176,7 +182,7 @@
                     id: collection.form_id,
                     class: "flex w-full flex-col gap-4",
                     data: attachment_collection_list_form_data(interactive: interactive, modal_id: modal_id),
-                    html: ((interactive && collection.default_display != :list) ? { hidden: true } : {}) do %>
+                    html: (list_hidden ? { hidden: true } : {}) do %>
         <%= hidden_field_tag "attachment_collection[signed_editor]", collection.signed_editor %>
         <% RecordingStudioAttachable::AttachmentFileButton.redirect_params(return_to: return_to).each do |key, value| %>
           <%= hidden_field_tag key, value %>
@@ -184,7 +190,7 @@
         <%= attachment_collection_modal_fields(modal_id, modal_toast: modal_toast) %>
 
         <ol class="flex flex-col gap-4" <% if collection.sortable? %>data-controller="recording-studio-attachable--collection-order"<% end %>>
-          <% collection.rows.each do |row| %>
+          <% collection.rows.each_with_index do |row, index| %>
             <% attachment = row.recording.recordable %>
             <% stored_preview = stored_attachment_variant_url(row.recording, collection.preview_variant) %>
             <% preview_path = authorized_attachment_preview_path(row.recording, collection.preview_variant) if stored_preview.blank? %>
@@ -218,7 +224,9 @@
                               preview_path: preview_path,
                               file_path: file_path,
                               file_extension: file_extension,
-                              carousel: carousel %>
+                              carousel: carousel,
+                              deferred: list_hidden,
+                              loading: attachable_image_loading(index, eager_count: 3) %>
                       <% end %>
                     </div>
 

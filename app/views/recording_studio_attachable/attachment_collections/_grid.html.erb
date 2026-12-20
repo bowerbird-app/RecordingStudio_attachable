@@ -1,5 +1,6 @@
 <% prepare_stored_variant_urls(collection.rows.map(&:recording), collection.natural_preview_variant) %>
-<% tiles = collection.rows.map do |row|
+<% prepare_stored_variant_urls(collection.rows.map(&:recording), :large) %>
+<% tiles = collection.rows.map.with_index do |row, index|
      attachment = row.recording.recordable
      stored_preview = stored_attachment_variant_url(row.recording, collection.natural_preview_variant)
      preview_path = authorized_attachment_preview_path(row.recording, collection.natural_preview_variant) if stored_preview.blank?
@@ -8,11 +9,12 @@
        row: row,
        attachment: attachment,
        preview_path: preview_path,
-       file_path: preview_path.present? ? authorized_attachment_file_path(row.recording) : nil,
+       enlarged_preview_path: preview_path.present? ? attachable_enlarged_preview_path(row.recording) : nil,
        file_extension: File.extname(attachment.original_filename.to_s).delete(".").upcase.presence || t("recording_studio.attachable.collection.file_fallback"),
        edit_name: attachment.name.to_s.presence || RecordingStudioAttachable::Copy.image_name_fallback,
        modal_id: "#{collection.form_id}-edit-#{row.member.id}",
-       form_id: "#{collection.form_id}-grid-#{row.member.id}"
+       form_id: "#{collection.form_id}-grid-#{row.member.id}",
+       loading: attachable_image_loading(index, eager_count: 6)
      }
    end %>
 <div data-recording-studio-attachable--collection-display-target="grid" <% unless open_grid %>hidden<% end %>>
@@ -20,7 +22,12 @@
     <% tiles.each do |tile| %>
       <button type="button" class="block w-full cursor-pointer overflow-hidden rounded-lg" data-modal-id="<%= tile[:modal_id] %>" aria-label="<%= t("recording_studio.attachable.collection.edit_aria", name: tile[:edit_name]) %>">
         <% if tile[:preview_path].present? %>
-          <%= image_tag tile[:preview_path], alt: "", class: "block h-auto w-full" %>
+          <%= attachable_preview_image_tag tile[:preview_path],
+                alt: "",
+                css_class: "block h-auto w-full",
+                attachment: tile[:attachment],
+                loading: tile[:loading],
+                deferred: !open_grid %>
         <% else %>
           <div class="flex aspect-square w-full items-center justify-center rounded-lg bg-(--surface-background-color) text-(--surface-content-color) shadow-sm ring-1 ring-(--surface-border-color)">
             <span class="text-xs font-semibold uppercase tracking-[0.18em] text-(--surface-muted-content-color)"><%= tile[:file_extension] %></span>
@@ -48,9 +55,24 @@
       <%= render FlatPack::Modal::Component.new(id: tile[:modal_id], title: tile[:attachment].name.presence || t("recording_studio.attachable.collection.image_fallback_title"), size: :xl, scroll: :page) do |modal| %>
         <% modal.body do %>
           <div class="flex flex-col gap-4">
-            <% if tile[:file_path].present? %>
-              <%= image_tag tile[:file_path], alt: tile[:attachment].name.to_s, class: "mx-auto block h-auto w-full" %>
+            <% if tile[:enlarged_preview_path].present? %>
+              <%= attachable_deferred_modal_image_tag tile[:enlarged_preview_path],
+                    modal_id: tile[:modal_id],
+                    alt: tile[:attachment].name.to_s,
+                    css_class: "mx-auto block h-auto w-full",
+                    attachment: tile[:attachment] %>
             <% end %>
+            <div class="inline-flex">
+              <%= render FlatPack::Button::Component.new(
+                    text: t("recording_studio.attachable.attachments.download"),
+                    icon: "arrow-down-tray",
+                    style: :secondary,
+                    size: :md,
+                    href: attachable_download_attachment_path(tile[:row].recording),
+                    aria: { label: t("recording_studio.attachable.attachments.download_aria") },
+                    data: { turbo_frame: "_top" }
+                  ) %>
+            </div>
             <%= render "recording_studio_attachable/attachment_collections/file_facts",
                   attachment: tile[:attachment],
                   clear_controls: false %>

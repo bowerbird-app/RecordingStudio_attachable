@@ -57,8 +57,7 @@ module RecordingStudioAttachable
         @total_count = relation.count
         @current_page = [current_page, total_pages].min
 
-        relation
-          .order(created_at: :desc, id: :desc)
+        ordered(relation)
           .limit(per_page)
           .offset((current_page - 1) * per_page)
           .includes(recordable_includes)
@@ -66,6 +65,12 @@ module RecordingStudioAttachable
 
       def unpaged
         base_relation.includes(recordable_includes)
+      end
+
+      # One matching recording, same filters and newest-first order as +call+,
+      # without a COUNT. Used by +attachment(slot:)+ and the file button.
+      def first
+        ordered(base_relation).limit(1).includes(recordable_includes).first
       end
 
       def total_pages
@@ -129,6 +134,10 @@ module RecordingStudioAttachable
       def matching_attachment_ids
         pattern = "%#{ActiveRecord::Base.sanitize_sql_like(search.downcase)}%"
         RecordingStudioAttachable::Attachment.where("LOWER(name) LIKE ?", pattern).select(:id)
+      end
+
+      def ordered(relation)
+        relation.order(created_at: :desc, id: :desc)
       end
     end
   end

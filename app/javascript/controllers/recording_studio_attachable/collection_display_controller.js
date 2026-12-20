@@ -93,6 +93,46 @@ export default class extends Controller {
     }
 
     this.markPills()
+    this.loadVisibleDisplayImages()
+  }
+
+  loadVisibleDisplayImages() {
+    if (this.displayValue === "list") this.loadDeferredImages(this.hasListTarget ? this.listTarget : null)
+    if (this.displayValue === "grid") this.loadDeferredImages(this.hasGridTarget ? this.gridTarget : null)
+    if (this.displayValue === "carousel") {
+      this.loadDeferredImages(this.hasCarouselTarget ? this.carouselTarget : null)
+      this.loadCarouselThumbs()
+    }
+  }
+
+  loadDeferredImages(root) {
+    if (!root) return
+
+    root.querySelectorAll("img[data-deferred-src]").forEach((image) => {
+      if (image.dataset.deferredModalImage === "true") return
+      if (image.getAttribute("src")) return
+
+      image.setAttribute("src", image.dataset.deferredSrc)
+    })
+  }
+
+  loadCarouselThumbs() {
+    if (!this.hasCarouselTarget) return
+
+    const thumbs = [...this.carouselTarget.querySelectorAll("[data-flat-pack--carousel-target='thumb']")]
+    this.slideFormTargets.forEach((form, index) => {
+      const src = form.dataset.thumbSrc
+      const thumb = thumbs[index]
+      if (!src || !thumb || thumb.querySelector("img")) return
+
+      const image = document.createElement("img")
+      image.src = src
+      image.alt = ""
+      image.className = "h-full w-full object-cover"
+      image.loading = "lazy"
+      image.draggable = false
+      thumb.replaceChildren(image)
+    })
   }
 
   placeSlideForms(slides) {

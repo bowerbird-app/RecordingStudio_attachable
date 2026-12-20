@@ -543,7 +543,8 @@ class DummyHomeDemoTest < Minitest::Test
     assert_includes attachments_page, "view: view_mode"
     assert_includes grid_partial, 'FlatPack::Skeleton::Component.new(variant: :rectangle, shimmer: true, width: "100%", height: "100%")'
     assert_includes grid_partial, "preview_path = authorized_attachment_preview_path(attachment_recording, :med)"
-    assert_includes grid_partial, "image_tag preview_path"
+    assert_includes grid_partial, "attachable_preview_image_tag preview_path"
+    assert_includes grid_partial, "loading: attachable_image_loading(index, eager_count: 6)"
     assert_includes grid_partial, "attachment_path(attachment_recording, navigation_params)"
     assert_not_includes grid_partial, "authorized_attachment_file_path(attachment_recording)"
     assert_includes list_partial, "FlatPack::Table::Component.new("

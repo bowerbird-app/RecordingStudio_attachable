@@ -1,3 +1,6 @@
+<% deferred = local_assigns.fetch(:deferred, false) %>
+<% loading = local_assigns.fetch(:loading, nil) %>
+<% enlarged_preview_path = preview_path.present? ? attachable_enlarged_preview_path(row.recording) : nil %>
 <div class="w-full" <% if carousel %>data-recording-studio-attachable--collection-display-target="preview"<% end %>>
   <% if preview_path.present? %>
     <% modal_id = "attachment-image-#{row.recording.id}" %>
@@ -9,9 +12,12 @@
     <% image_class = collection.square_preview? ? "h-full w-full object-cover" : "max-h-72 w-full object-contain" %>
     <button type="button" class="block w-full cursor-pointer overflow-hidden rounded-lg<%= " group-data-[display=carousel]:rounded-none" if carousel %>" data-modal-id="<%= modal_id %>" aria-label="<%= t("recording_studio.attachable.collection.view_aria", name: attachment.name) %>">
       <div class="<%= frame_class %>" data-controller="recording-studio-attachable--image-fallback">
-        <%= image_tag preview_path,
+        <%= attachable_preview_image_tag preview_path,
                       alt: attachment.name,
-                      class: image_class,
+                      css_class: image_class,
+                      attachment: attachment,
+                      loading: loading,
+                      deferred: deferred,
                       data: {
                         recording_studio_attachable__image_fallback_target: "image",
                         action: "error->recording-studio-attachable--image-fallback#showFallback"
@@ -23,7 +29,26 @@
     </button>
     <%= render FlatPack::Modal::Component.new(id: modal_id, title: attachment.name, size: :xl, scroll: :page) do |modal| %>
       <% modal.body do %>
-        <%= image_tag file_path, alt: attachment.name, class: "mx-auto block h-auto w-full" %>
+        <div class="flex flex-col gap-4">
+          <% if enlarged_preview_path.present? %>
+            <%= attachable_deferred_modal_image_tag enlarged_preview_path,
+                  modal_id: modal_id,
+                  alt: attachment.name,
+                  css_class: "mx-auto block h-auto w-full",
+                  attachment: attachment %>
+          <% end %>
+          <div class="inline-flex">
+            <%= render FlatPack::Button::Component.new(
+                  text: t("recording_studio.attachable.attachments.download"),
+                  icon: "arrow-down-tray",
+                  style: :secondary,
+                  size: :md,
+                  href: attachable_download_attachment_path(row.recording),
+                  aria: { label: t("recording_studio.attachable.attachments.download_aria") },
+                  data: { turbo_frame: "_top" }
+                ) %>
+          </div>
+        </div>
       <% end %>
     <% end %>
   <% else %>

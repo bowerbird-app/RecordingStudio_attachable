@@ -14,7 +14,7 @@
 
      preview = if preview_path.present?
          tag.div(class: "relative h-12 w-12 overflow-hidden rounded-lg bg-(--surface-muted-background-color)", data: { controller: "recording-studio-attachable--image-fallback" }) do
-           image = image_tag(preview_path, alt: attachment.name, class: "h-full w-full object-cover", data: { recording_studio_attachable__image_fallback_target: "image", action: "error->recording-studio-attachable--image-fallback#showFallback" })
+           image = attachable_preview_image_tag(preview_path, alt: attachment.name, css_class: "h-full w-full object-cover", attachment: attachment, loading: attachable_image_loading(attachments.index(attachment_recording), eager_count: 8), data: { recording_studio_attachable__image_fallback_target: "image", action: "error->recording-studio-attachable--image-fallback#showFallback" })
            fallback = tag.div(class: "absolute inset-0 hidden items-center justify-center bg-(--surface-background-color)", data: { "recording-studio-attachable--image-fallback-target": "fallback" }) do
              tag.span(t("recording_studio.attachable.attachments.image_fallback"), class: "text-[10px] font-semibold uppercase tracking-[0.18em] text-(--surface-muted-content-color)")
            end

@@ -22,7 +22,11 @@ module RecordingStudio
         def attachment(slot:)
           assert_attachable_capability!
           resolved = RecordingStudioAttachable::Slots.resolve_write(attachable_capability_options, slot: slot)
-          attachments(scope: :direct, slot: resolved[:slot], per_page: 1).first
+          RecordingStudioAttachable::Queries::ForRecording.new(
+            recording: self,
+            scope: :direct,
+            slot: resolved[:slot]
+          ).first
         end
 
         def images(scope: nil, include_trashed: false, search: nil, page: nil, per_page: nil, include_files: true, slot: nil) # rubocop:disable Metrics/ParameterLists

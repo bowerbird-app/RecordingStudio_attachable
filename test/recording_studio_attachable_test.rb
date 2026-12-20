@@ -4,8 +4,16 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.47.0", RecordingStudioAttachable::VERSION
+    assert_equal "0.48.0", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
+    assert_includes changelog, "## [0.48.0]"
+    assert changelog.index("## [0.48.0]") < changelog.index("## [0.47.0]")
+    notes_0480 = changelog[changelog.index("## [0.48.0]")...changelog.index("## [0.47.0]")]
+    assert_includes notes_0480, "loading=\"lazy\""
+    assert_includes notes_0480, "COUNT"
+    assert_includes notes_0480, "Bump to 0.48.0. Previous is 0.47.0."
+    assert_includes notes_0480, "No migration."
+    assert_includes notes_0480, "No breaking changes."
     assert_includes changelog, "## [0.47.0]"
     assert changelog.index("## [0.47.0]") < changelog.index("## [0.46.2]")
     notes_0470 = changelog[changelog.index("## [0.47.0]")...changelog.index("## [0.46.2]")]
@@ -672,7 +680,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes view_source, 'data-controller="recording-studio-attachable--image-fallback"'
     assert_includes view_source, 'data-recording-studio-attachable--image-fallback-target="skeleton"'
     assert_includes view_source, 'FlatPack::Skeleton::Component.new(variant: :rectangle, shimmer: true, width: "100%", height: "100%", class: "h-full w-full rounded-none")'
-    assert_includes view_source, "image_tag preview_path, alt: @attachment.name"
+    assert_includes view_source, "attachable_preview_image_tag preview_path, alt: @attachment.name"
     assert_includes view_source, "FlatPack::Card::Component.new(padding: :none)"
     assert_includes view_source, 'card.media aspect_ratio: "1/1", padding: :none, class: "relative bg-(--surface-muted-background-color)"'
     assert_includes view_source, 'icon: "exclamation-triangle"'
@@ -697,6 +705,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes controller_source, 'static targets = ["image", "fallback", "skeleton"]'
     assert_includes controller_source, "connect() {"
     assert_includes controller_source, "this.imageTarget.complete === false"
+    assert_includes controller_source, 'this.imageTarget.getAttribute("src")'
     assert_includes controller_source, 'this.skeletonTarget.classList.add("hidden")'
     assert_includes controller_source, 'this.imageTarget.classList.remove("opacity-0")'
     assert_includes controller_source, 'this.imageTarget.classList.add("hidden")'
@@ -736,6 +745,9 @@ class RecordingStudioAttachableTest < Minitest::Test
     controller_source = File.read(controller_path)
 
     assert_includes controller_source, 'static targets = ["carousel", "list", "pill", "slideForm", "grid", "gridForm", "card", "slideMedia", "preview", "previewHome"]'
+    assert_includes controller_source, "loadVisibleDisplayImages"
+    assert_includes controller_source, "data-deferred-src"
+    assert_includes controller_source, "loadCarouselThumbs"
     assert_includes controller_source, "if (form.parentElement !== slide) slide.appendChild(form)"
     assert_includes controller_source, 'slide.style.paddingRight = showGap ? "1rem" : ""'
     assert_includes controller_source, "if (preview.parentElement !== destination) destination.appendChild(preview)"
@@ -848,7 +860,8 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes grid_partial_source, 'class: "h-full w-full px-2! py-2!"'
     assert_includes grid_partial_source, 't("recording_studio.attachable.attachments.file_fallback")'
     assert_includes grid_partial_source, "preview_path = authorized_attachment_preview_path(attachment_recording, :med)"
-    assert_includes grid_partial_source, "image_tag preview_path"
+    assert_includes grid_partial_source, "attachable_preview_image_tag preview_path"
+    assert_includes grid_partial_source, "loading: attachable_image_loading(index, eager_count: 6)"
     assert_includes grid_partial_source, "attachment_path(attachment_recording, navigation_params)"
     assert_not_includes grid_partial_source, "authorized_attachment_file_path(attachment_recording)"
     assert_not_includes grid_partial_source, '<h2 class="text-base font-semibold"><%= attachment.name %></h2>'
@@ -934,7 +947,8 @@ class RecordingStudioAttachableTest < Minitest::Test
     view_source = File.read(view_path)
 
     assert_includes view_source, "preview_path = authorized_attachment_preview_path(@attachment_recording, :large)"
-    assert_includes view_source, "image_tag preview_path"
+    assert_includes view_source, "attachable_preview_image_tag preview_path"
+    refute_includes view_source, 'loading: "lazy"'
     assert_includes view_source, 'data-controller="recording-studio-attachable--image-fallback"'
     assert_includes view_source, 'class="absolute inset-0 flex items-stretch justify-stretch"'
     assert_includes view_source, 'data-recording-studio-attachable--image-fallback-target="skeleton"'

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-20
+
+### Added
+
+- Collection editor modals wait to load the enlarged preview until the modal opens. The preview uses the `:large` variant. A Download action still opens the original file.
+- Hidden List, Slides, and Grid modes in the collection editor leave their preview images unloaded until that mode is shown.
+- Gallery and list thumbnails below the fold use `loading="lazy"`. Known blob width and height are set on the image when metadata already has them. The attachment page hero stays eager.
+- `Queries::ForRecording#first` returns one matching attachment with the same filters and newest-first order as the paged query, and without a `COUNT`. `recording.attachment(slot:)` and the file button use that path.
+
+### Upgrade Notes
+
+- Bump to 0.48.0. Previous is 0.47.0. No migration. No breaking changes.
+- Hosts that scrape collection editor HTML for the original file `src` should read the deferred `:large` preview and the Download link instead. Access checks and preview endpoints are unchanged.
+
 ## [0.47.0] - 2026-12-19
 
 ### Added

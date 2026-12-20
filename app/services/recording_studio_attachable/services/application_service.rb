@@ -59,8 +59,8 @@ module RecordingStudioAttachable
 
       def active_slot_recording(parent, slot)
         RecordingStudioAttachable::Queries::ForRecording.new(
-          recording: parent, scope: :direct, slot: slot, per_page: 1
-        ).call.first
+          recording: parent, scope: :direct, slot: slot
+        ).first
       end
 
       def enforce_one_file!(resolved, count)

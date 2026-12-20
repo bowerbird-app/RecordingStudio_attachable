@@ -605,7 +605,7 @@ class DocsController < ApplicationController
       {
         title: "Library",
         path: "recording_studio_attachable/recording_attachments/index.html.erb",
-        description: "Browse the attachment library and manage uploads with bulk remove actions.",
+        description: "Browse the attachment library and manage uploads with bulk remove actions. Thumbnails below the fold load lazily.",
         example: "Use it to review uploaded images, PDFs, and other attached files for a recording.",
         icon: :"squares-2x2"
       },

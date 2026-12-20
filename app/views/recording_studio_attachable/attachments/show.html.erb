@@ -58,7 +58,7 @@
               <div class="absolute inset-0 flex items-stretch justify-stretch" data-recording-studio-attachable--image-fallback-target="skeleton">
                 <%= render FlatPack::Skeleton::Component.new(variant: :rectangle, shimmer: true, width: "100%", height: "100%", class: "h-full w-full rounded-none") %>
               </div>
-              <%= image_tag preview_path, alt: @attachment.name, class: "absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-200", data: { recording_studio_attachable__image_fallback_target: "image", action: "load->recording-studio-attachable--image-fallback#showImage error->recording-studio-attachable--image-fallback#showFallback" } %>
+              <%= attachable_preview_image_tag preview_path, alt: @attachment.name, css_class: "absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-200", attachment: @attachment, data: { recording_studio_attachable__image_fallback_target: "image", action: "load->recording-studio-attachable--image-fallback#showImage error->recording-studio-attachable--image-fallback#showFallback" } %>
               <div class="absolute inset-0 hidden bg-(--surface-background-color)" data-recording-studio-attachable--image-fallback-target="fallback">
                 <%= render FlatPack::EmptyState::Component.new(
                   title: t("recording_studio.attachable.attachments.image_fallback"),

@@ -55,6 +55,12 @@ class ForRecordingTest < Minitest::Test
       @includes_value = value
       self
     end
+
+    attr_writer :first_value
+
+    def first
+      @first_value
+    end
   end
 
   class AttachmentScopeDouble
@@ -191,6 +197,36 @@ class ForRecordingTest < Minitest::Test
     assert_equal :recordable, unpaged.includes_value
     assert_nil unpaged.limit_value
     assert_empty unpaged.order_calls
+  end
+
+  def test_first_uses_shared_filters_and_order_without_counting
+    relation = RelationDouble.new(count_value: 9)
+    relation.define_singleton_method(:count) { raise "COUNT should not run for a single-record lookup" }
+    relation.first_value = :latest
+    recording = RecordingDouble.new(id: "parent-1", relation: relation)
+
+    result = RecordingStudioAttachable::Queries::ForRecording.new(
+      recording: recording,
+      scope: :direct,
+      kind: :images,
+      slot: "avatar"
+    ).first
+
+    assert_equal :latest, result
+    assert_equal(
+      {
+        include_children: true,
+        type: RecordingStudioAttachable::Attachment.name,
+        parent_id: "parent-1",
+        recordable_filters: { attachment_kind: "image", slot: "avatar" }
+      },
+      recording.last_kwargs
+    )
+    assert_includes relation.where_calls, { trashed_at: nil }
+    assert_equal [{ created_at: :desc, id: :desc }], relation.order_calls
+    assert_equal 1, relation.limit_value
+    assert_nil relation.offset_value
+    assert_equal({ recordable: [{ file_attachment: :blob }] }, relation.includes_value)
   end
 
   def test_call_still_pages_when_unpaged_is_available

@@ -164,7 +164,77 @@ module RecordingStudioAttachable
       )
     end
 
+    def attachable_download_attachment_path(recording)
+      attachable_routes.download_attachment_path(recording)
+    end
+
+    def attachable_enlarged_preview_path(recording)
+      stored_attachment_variant_url(recording, :large).presence ||
+        authorized_attachment_preview_path(recording, :large)
+    end
+
+    def attachable_blob_dimensions(attachment)
+      blob = attachment_blob_for_dimensions(attachment)
+      return if blob.blank?
+
+      RecordingStudioAttachable::ImageSize.from_metadata(blob)
+    end
+
+    def attachable_image_loading(index, eager_count:)
+      index.to_i < eager_count ? nil : "lazy"
+    end
+
+    def attachable_preview_image_tag(src, alt:, css_class:, attachment: nil, loading: nil, deferred: false, data: {}) # rubocop:disable Metrics/ParameterLists
+      return if src.blank?
+
+      options = attachable_image_tag_options(alt:, css_class:, attachment:, data:)
+      return deferred_preview_image_tag(src, options, data) if deferred
+
+      options[:loading] = loading if loading.present?
+      image_tag(src, **options)
+    end
+
+    def attachable_deferred_modal_image_tag(src, modal_id:, alt:, css_class:, attachment: nil)
+      return if src.blank?
+
+      tag.img(**attachable_image_tag_options(alt:, css_class:, attachment:, data: deferred_modal_image_data(src, modal_id)))
+    end
+
     private
+
+    def deferred_modal_image_data(src, modal_id)
+      {
+        controller: "recording-studio-attachable--deferred-image",
+        recording_studio_attachable__deferred_image_src_value: src,
+        recording_studio_attachable__deferred_image_modal_id_value: modal_id,
+        deferred_modal_image: true
+      }
+    end
+
+    def deferred_preview_image_tag(src, options, data)
+      options[:data] = data.merge(deferred_src: src)
+      tag.img(**options)
+    end
+
+    def attachable_image_tag_options(alt:, css_class:, attachment:, data:)
+      dimensions = attachable_blob_dimensions(attachment)
+      {
+        alt: alt,
+        class: css_class,
+        width: dimensions&.first,
+        height: dimensions&.last,
+        data: data
+      }.compact
+    end
+
+    def attachment_blob_for_dimensions(attachment)
+      return unless attachment.respond_to?(:file)
+
+      file = attachment.file
+      return unless file.respond_to?(:blob)
+
+      file.blob
+    end
 
     def attachable_upload_type_label(content_type)
       case content_type

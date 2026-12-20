@@ -5,6 +5,7 @@ export default class extends Controller {
 
   connect() {
     if (!this.hasImageTarget || this.imageTarget.complete === false) return
+    if (!this.imageTarget.getAttribute("src")) return
 
     if (this.imageTarget.naturalWidth > 0) {
       this.showImage()

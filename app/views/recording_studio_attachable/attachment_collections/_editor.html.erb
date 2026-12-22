@@ -108,7 +108,7 @@
                     data: {
                       recording_studio_attachable__collection_display_target: "card",
                       lightbox_src: file_path.presence,
-                      lightbox_alt: attachment.name.to_s.presence
+                      lightbox_alt: RecordingStudioAttachable::AttachmentImageTitle.for(attachment)
                     }.compact
                   ) do |card| %>
                 <% media_options = { padding: :none, data: { recording_studio_attachable__collection_display_target: "slideMedia" } } %>

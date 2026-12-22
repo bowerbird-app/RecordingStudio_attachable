@@ -149,7 +149,7 @@ class AttachmentCollectionI18nTest < Minitest::Test
     refute_includes editor, "empty_message_overridden?"
     assert_includes editor, "Copy.translate_remove_label(collection.remove_label)"
     assert_includes grid, "Copy.translate_remove_label(collection.remove_label)"
-    assert_includes grid, "Copy.image_name_fallback"
+    assert_includes grid, "AttachmentImageTitle.for(attachment)"
     refute_includes editor, "Copy.remove_label(placement:"
     refute_includes grid, "Copy.remove_label(placement:"
     assert_includes facts, "facts.labels.any?"
@@ -224,7 +224,7 @@ class AttachmentCollectionI18nTest < Minitest::Test
               sizes: { small: "Petite" }
             },
             revision: {
-              name_is_ready: "%{name} est prêt.",
+              upload_ready: "Envoi prêt.",
               waiting: "En attente du remplacement…"
             },
             picker: {
@@ -252,11 +252,14 @@ class AttachmentCollectionI18nTest < Minitest::Test
     assert_equal "Large", tiptap.fetch("tiptap.sizes.large")
 
     revision = helper.attachable_revision_js_i18n
-    assert_equal "Uploading %{name}…", revision.fetch("revision.uploading_name") # rubocop:disable Style/FormatStringToken
-    assert_equal "%{name} is ready.", revision.fetch("revision.name_is_ready") # rubocop:disable Style/FormatStringToken
+    assert_equal "Uploading…", revision.fetch("revision.uploading")
+    assert_equal "Upload ready.", revision.fetch("revision.upload_ready")
+    assert_equal "Optimizing complete. Uploading…", revision.fetch("revision.optimizing_complete_uploading")
+    refute_includes revision.fetch("revision.upload_ready"), "%{name}"
+    refute revision.key?("revision.uploading_name")
+    refute revision.key?("revision.name_is_ready")
     assert_equal "Upload failed", revision.fetch("js.upload_failed")
     assert_equal "Waiting for the replacement upload to finish…", revision.fetch("revision.waiting")
-    assert_equal "Optimizing complete. Uploading %{name}…", revision.fetch("js.optimizing_complete_uploading") # rubocop:disable Style/FormatStringToken
 
     picker = helper.attachable_picker_js_i18n
     assert_equal "Added %{count} image", picker.fetch("picker.added.one") # rubocop:disable Style/FormatStringToken
@@ -270,7 +273,7 @@ class AttachmentCollectionI18nTest < Minitest::Test
       assert_equal "Insérer une image", helper.attachable_tiptap_js_i18n.fetch("tiptap.insert_image")
       assert_equal "Taille %{size}", helper.attachable_tiptap_js_i18n.fetch("tiptap.image_size") # rubocop:disable Style/FormatStringToken
       assert_equal "Petite", helper.attachable_tiptap_js_i18n.fetch("tiptap.sizes.small")
-      assert_equal "%{name} est prêt.", helper.attachable_revision_js_i18n.fetch("revision.name_is_ready") # rubocop:disable Style/FormatStringToken
+      assert_equal "Envoi prêt.", helper.attachable_revision_js_i18n.fetch("revision.upload_ready")
       assert_equal "En attente du remplacement…", helper.attachable_revision_js_i18n.fetch("revision.waiting")
       assert_equal "%{count} image ajoutée", helper.attachable_picker_js_i18n.fetch("picker.added.one") # rubocop:disable Style/FormatStringToken
       assert_equal "%{count} images ajoutées", helper.attachable_picker_js_i18n.fetch("picker.added.other") # rubocop:disable Style/FormatStringToken

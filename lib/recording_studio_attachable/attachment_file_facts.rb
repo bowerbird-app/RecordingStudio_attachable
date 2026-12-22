@@ -25,6 +25,18 @@ module RecordingStudioAttachable
       text(read(:original_filename))
     end
 
+    # Images already show type, size, and dimensions. The stored filename
+    # stays on the record for downloads. Other files still show it.
+    def show_filename?
+      filename.present? && !image?
+    end
+
+    def image?
+      return @attachment.image? if @attachment.respond_to?(:image?)
+
+      mime_type.to_s.start_with?("image/")
+    end
+
     def type_label
       type = mime_type
       return if type.blank?

@@ -185,8 +185,9 @@ en:
         optimizing_complete_uploading: "Optimizing complete. Uploading %{name}…"
         upload_failed: "Upload failed"
       revision:
-        uploading_name: "Uploading %{name}…"
-        name_is_ready: "%{name} is ready."
+        uploading: "Uploading…"
+        optimizing_complete_uploading: "Optimizing complete. Uploading…"
+        upload_ready: "Upload ready."
         waiting: "Waiting for the replacement upload to finish…"
       tiptap:
         describe_image: "Describe image"

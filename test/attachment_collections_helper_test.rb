@@ -31,7 +31,7 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_includes html, 'class="h-full w-full object-cover"'
     refute_includes html, "max-h-72"
     assert_equal 2, html.scan("[background:var(--card-background-default)]").size
-    assert_includes html, 'alt="Pier"'
+    assert_includes html, 'alt="Light"'
     assert_includes html, 'data-modal-id="attachment-image-image-1"'
     refute_match(%r{\ssrc="/attachments/image-1/file"}, html)
     refute_match(%r{\ssrc="/attachments/image-1/preview/large"}, html)
@@ -314,7 +314,7 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_includes html, "xl:grid-cols-4"
     assert_includes html, "items-start"
     assert_includes grid, "hidden"
-    assert_includes grid, 'aria-label="Edit Pier"'
+    assert_includes grid, 'aria-label="Edit Light"'
     refute_match(%r{\ssrc="/attachments/image-1/preview/med"}, grid)
     assert_includes grid, 'data-deferred-src="/attachments/image-1/preview/med"'
     assert_includes grid, "h-auto w-full"
@@ -331,7 +331,7 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     refute_includes grid_form, "fp-modal-dialog-cap"
     refute_includes grid_form, "max-h-[70vh]"
     assert_includes grid_form, "h-auto w-full"
-    assert_includes grid_form, "image-1.png"
+    refute_includes grid_form, "image-1.png"
     assert_includes grid_form, ">PNG<"
     assert_includes grid_form, "1280 × 720"
     assert_includes html, 'width="1280"'
@@ -387,13 +387,12 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     slide_form = form_markup(html, "attachment-collection-parent-1-slide-image-1")
     caption = slide_form.index('name="attachment_collection[rows][][caption]"')
 
-    assert_includes slide_form, "image-1.png"
+    refute_includes slide_form, "image-1.png"
     assert_includes slide_form, ">PNG<"
     assert_includes slide_form, "1280 × 720"
     assert_includes slide_form, "200 KB"
     assert_includes slide_form, "px-[var(--badge-padding-x-sm)]"
     assert_includes slide_form, "px-14"
-    assert_operator slide_form.index("image-1.png"), :<, caption
     assert_operator slide_form.index(">PNG<"), :<, caption
     assert_operator slide_form.index("1280 × 720"), :<, caption
     assert_operator slide_form.index("200 KB"), :<, caption
@@ -566,13 +565,13 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     assert_includes html, 'aria-label="Drag"'
     assert_includes html, "<svg"
     assert_includes html, 'd="M3.75 9h16.5m-16.5 6.75h16.5"'
-    assert_includes html, 'aria-label="Edit Pier"'
+    assert_includes html, 'aria-label="Edit Light"'
     assert_includes html, 'data-modal-id="attachment-collection-parent-1-edit-member-1"'
     assert_includes html, "grid-cols-1"
     assert_includes html, "sm:grid-cols-2"
     assert_includes html, "lg:grid-cols-3"
     assert_includes html, "xl:grid-cols-4"
-    assert_includes grid, 'aria-label="Edit Pier"'
+    assert_includes grid, 'aria-label="Edit Light"'
     refute_match(%r{\ssrc="/attachments/image-1/preview/med"}, grid)
     assert_includes grid, 'data-deferred-src="/attachments/image-1/preview/med"'
     assert_includes list_form, ">Save<"
@@ -619,7 +618,7 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     grid = html[/data-recording-studio-attachable--collection-display-target="grid".*?<form/m]
 
     assert_includes grid, "<button"
-    assert_includes grid, 'aria-label="Edit Pier"'
+    assert_includes grid, 'aria-label="Edit Light"'
     assert_includes grid, 'data-modal-id="attachment-collection-parent-1-edit-image-1"'
     assert_includes grid, 'src="/attachments/image-1/preview/med"'
     refute_includes grid, 'data-deferred-src="/attachments/image-1/preview/med"'
@@ -656,6 +655,67 @@ class AttachmentCollectionsHelperTest < Minitest::Test
     refute_includes slide_form, ">Order<"
     refute_includes slide_form, ">Drag<"
     refute_includes slide_form, 'aria-label="Drag"'
+  end
+
+  def test_image_titles_skip_a_raw_filename_and_other_files_keep_theirs
+    hash = "fe1d0da3b61d39e2a8e4d11bd37c5e79"
+    photo = child(hash, name: hash, caption: nil)
+    photo.recordable.content_type = "image/jpeg"
+    photo.recordable.original_filename = "#{hash}.jpg"
+    photo.recordable.byte_size = 204_800
+    photo.recordable.file = sized_file("width" => 640, "height" => 480)
+
+    named = child("image-2", name: "Pier", caption: nil)
+    named.recordable.original_filename = "fe1d0da3b61d39e2a8e4d11bd37c5e79.jpg"
+
+    captioned = child("image-3", name: hash, caption: "Morning light")
+    captioned.recordable.original_filename = "#{hash}.jpg"
+
+    notes = child("notes", name: "notes", caption: nil)
+    notes.recordable.content_type = "application/pdf"
+    notes.recordable.original_filename = "field-notes.pdf"
+    notes.recordable.byte_size = 4096
+
+    @displays = %i[carousel grid]
+    html = render_editor(
+      [photo, named, captioned, notes],
+      fields: [:caption],
+      sortable: false,
+      return_to: "/attachment_editor"
+    )
+
+    photo_slide = form_markup(html, "attachment-collection-parent-1-slide-#{hash}")
+    named_slide = form_markup(html, "attachment-collection-parent-1-slide-image-2")
+    captioned_slide = form_markup(html, "attachment-collection-parent-1-slide-image-3")
+    notes_slide = form_markup(html, "attachment-collection-parent-1-slide-notes")
+    photo_grid = form_markup(html, "attachment-collection-parent-1-grid-#{hash}")
+    notes_grid = form_markup(html, "attachment-collection-parent-1-grid-notes")
+    grid = html[/data-recording-studio-attachable--collection-display-target="grid".*/m]
+
+    refute_includes photo_slide, "#{hash}.jpg"
+    assert_includes photo_slide, ">JPEG<"
+    assert_includes photo_slide, "640 × 480"
+    assert_includes photo_slide, "200 KB"
+    assert_includes photo_slide, ">Image</h2>"
+    assert_includes photo_slide, 'aria-label="View Image"'
+    assert_includes photo_slide, 'alt="Image"'
+    refute_includes named_slide, "fe1d0da3b61d39e2a8e4d11bd37c5e79.jpg"
+    assert_includes named_slide, ">Pier</h2>"
+    assert_includes named_slide, 'aria-label="View Pier"'
+    assert_includes captioned_slide, ">Morning light</h2>"
+    assert_includes captioned_slide, 'aria-label="View Morning light"'
+    refute_includes captioned_slide, "#{hash}.jpg"
+    assert_includes notes_slide, "field-notes.pdf"
+    assert_includes notes_slide, ">PDF<"
+    assert_includes notes_slide, ">notes</h2>"
+    assert_includes notes_slide, 'aria-label="View notes"'
+    refute_includes photo_grid, "#{hash}.jpg"
+    assert_includes photo_grid, ">JPEG<"
+    assert_includes photo_grid, ">Image</h2>"
+    assert_includes grid, 'aria-label="Edit Image"'
+    assert_includes notes_grid, "field-notes.pdf"
+    assert_includes notes_grid, ">notes</h2>"
+    assert_includes grid, 'aria-label="Edit notes"'
   end
 
   private

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.1] - 2026-12-21
+
+### Fixed
+
+- Image cards in the collection editor no longer print the stored filename above the type, dimensions, and file size. A file that is not an image still shows its name there.
+- The inline upload button status reads "Uploading…", "Optimizing complete. Uploading…", or "Upload ready." The file name stays off that line.
+- The upload queue uses the name without its extension, and a long name truncates instead of stretching the row.
+- An enlarged preview and a Grid edit modal use the caption as the title when there is one. A name someone typed still shows. A name that is only the uploaded filename shows as "Image".
+
+### Upgrade Notes
+
+- Bump to 0.49.1. Previous is 0.49.0. No migration. No breaking changes. Stored `name` and `original_filename` are unchanged, and downloads still use `original_filename`.
+- Hosts that overrode `revision.uploading_name` or `revision.name_is_ready` should move that copy to `revision.uploading` and `revision.upload_ready`. Those lines no longer accept `%{name}`. The optimizing line for this button is `revision.optimizing_complete_uploading`.
+
 ## [0.49.0] - 2026-12-20
 
 ### Changed

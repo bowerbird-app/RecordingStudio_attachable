@@ -14,6 +14,7 @@ class AttachmentFileFactsTest < Minitest::Test
     )
 
     assert_equal "kiln-canister-hero.jpg", facts.filename
+    refute facts.show_filename?
     assert_equal "JPEG", facts.type_label
     assert_equal "1280 × 720", facts.dimensions_label
     assert_equal "200 KB", facts.size_label
@@ -72,6 +73,18 @@ class AttachmentFileFactsTest < Minitest::Test
     assert_empty missing_edge.labels
 
     assert_nil facts_for(file: sized_file("nope")).dimensions_label
+  end
+
+  def test_images_keep_the_stored_filename_off_the_card_and_other_files_keep_it
+    image = facts_for(original_filename: "fe1d0da3b61d39e2a8e4d11bd37c5e79.jpg", content_type: "image/jpeg")
+    pdf = facts_for(original_filename: "field-notes.pdf", content_type: "application/pdf", byte_size: 4096)
+
+    refute image.show_filename?
+    assert_equal "fe1d0da3b61d39e2a8e4d11bd37c5e79.jpg", image.filename
+    assert_equal ["JPEG"], image.labels
+    assert pdf.show_filename?
+    assert_equal "field-notes.pdf", pdf.filename
+    assert_equal ["PDF", "4 KB"], pdf.labels
   end
 
   private

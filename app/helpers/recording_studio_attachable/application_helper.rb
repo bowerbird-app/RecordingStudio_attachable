@@ -130,9 +130,9 @@ module RecordingStudioAttachable
 
     def attachable_revision_js_i18n
       attachable_js_i18n(
-        "js.optimizing_complete_uploading" => "Optimizing complete. Uploading %{name}…",
-        "revision.uploading_name" => "Uploading %{name}…",
-        "revision.name_is_ready" => "%{name} is ready.",
+        "revision.optimizing_complete_uploading" => "Optimizing complete. Uploading…",
+        "revision.uploading" => "Uploading…",
+        "revision.upload_ready" => "Upload ready.",
         "js.upload_failed" => "Upload failed",
         "revision.waiting" => "Waiting for the replacement upload to finish…"
       )

@@ -782,8 +782,8 @@ export default class extends Controller {
         <div data-entry-content class="flex items-start gap-4">
           ${preview}
           <div class="min-w-0 flex-1 space-y-2">
-            <div>
-              <p class="font-medium">${this.escapeHtml(this.entryName(entry))}</p>
+            <div class="min-w-0">
+              <p class="truncate font-medium">${this.escapeHtml(this.entryName(entry))}</p>
               <p class="text-xs text-(--surface-muted-content-color)">${this.entryMeta(entry)}</p>
             </div>
             ${progress}
@@ -826,7 +826,7 @@ export default class extends Controller {
   }
 
   entryName(entry) {
-    return entry.file?.name || entry.name || entry.providerPayload?.id || this.i18nText("js.remote_file", "Remote file")
+    return entry.name || entry.file?.name || entry.providerPayload?.id || this.i18nText("js.remote_file", "Remote file")
   }
 
   entryMeta(entry) {

@@ -27,14 +27,6 @@ export default class extends Controller {
     return (typeof value === "string" && value.length) ? value : fallback
   }
 
-  i18nFormat(key, fallback, replacements = {}) {
-    let text = this.i18nText(key, fallback)
-    Object.entries(replacements).forEach(([name, value]) => {
-      text = text.replaceAll(`%{${name}}`, String(value))
-    })
-    return text
-  }
-
   connect() {
     this.uploadInFlight = false
     this.pendingSubmit = false
@@ -64,13 +56,13 @@ export default class extends Controller {
       const processed = await preprocessImageFile(file, this.imageProcessingOptions())
       const uploadFile = processed.file
       this.showStatus(processed.transformed
-        ? this.i18nFormat("js.optimizing_complete_uploading", "Optimizing complete. Uploading %{name}…", { name: uploadFile.name })
-        : this.i18nFormat("revision.uploading_name", "Uploading %{name}…", { name: uploadFile.name }))
+        ? this.i18nText("revision.optimizing_complete_uploading", "Optimizing complete. Uploading…")
+        : this.i18nText("revision.uploading", "Uploading…"))
 
       const blob = await this.directUpload(uploadFile)
       this.signedBlobInputTarget.name = this.signedBlobFieldNameValue
       this.signedBlobInputTarget.value = blob.signed_id
-      this.showStatus(this.i18nFormat("revision.name_is_ready", "%{name} is ready.", { name: uploadFile.name }))
+      this.showStatus(this.i18nText("revision.upload_ready", "Upload ready."))
 
       if (this.autoSubmitValue) {
         this.element.requestSubmit()

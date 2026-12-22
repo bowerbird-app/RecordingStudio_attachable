@@ -82,8 +82,9 @@ class LocalesTest < Minitest::Test
     "picker.image_name" => "Image",
     "picker.added.one" => "Added %{count} image",
     "picker.added.other" => "Added %{count} images",
-    "revision.uploading_name" => "Uploading %{name}…",
-    "revision.name_is_ready" => "%{name} is ready.",
+    "revision.uploading" => "Uploading…",
+    "revision.optimizing_complete_uploading" => "Optimizing complete. Uploading…",
+    "revision.upload_ready" => "Upload ready.",
     "revision.waiting" => "Waiting for the replacement upload to finish…",
     "tiptap.describe_image" => "Describe image",
     "tiptap.save_alt_text" => "Save alt text",
@@ -199,9 +200,11 @@ class LocalesTest < Minitest::Test
       assert_equal "Imported 1 attachment.", I18n.t("recording_studio.attachable.flashes.imported_count", count: 1)
       assert_equal "Imported 0 attachments.", I18n.t("recording_studio.attachable.flashes.imported_count", count: 0)
       assert_equal "200 KB", I18n.t("recording_studio.attachable.js.file_size", size: 200)
+      assert_equal "Upload ready.", I18n.t("recording_studio.attachable.revision.upload_ready")
+      assert_equal "Uploading…", I18n.t("recording_studio.attachable.revision.uploading")
       assert_equal(
-        "photo.png is ready.",
-        I18n.t("recording_studio.attachable.revision.name_is_ready", name: "photo.png")
+        "Optimizing complete. Uploading…",
+        I18n.t("recording_studio.attachable.revision.optimizing_complete_uploading")
       )
       assert_equal(
         "Uploading: photo.png…",

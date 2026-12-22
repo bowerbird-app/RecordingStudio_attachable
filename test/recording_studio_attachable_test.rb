@@ -4,8 +4,16 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.49.0", RecordingStudioAttachable::VERSION
+    assert_equal "0.49.1", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
+    assert_includes changelog, "## [0.49.1]"
+    assert changelog.index("## [0.49.1]") < changelog.index("## [0.49.0]")
+    notes_0491 = changelog[changelog.index("## [0.49.1]")...changelog.index("## [0.49.0]")]
+    assert_includes notes_0491, "original_filename"
+    assert_includes notes_0491, "revision.upload_ready"
+    assert_includes notes_0491, "Bump to 0.49.1. Previous is 0.49.0."
+    assert_includes notes_0491, "No migration."
+    assert_includes notes_0491, "No breaking changes."
     assert_includes changelog, "## [0.49.0]"
     assert changelog.index("## [0.49.0]") < changelog.index("## [0.48.0]")
     notes_0490 = changelog[changelog.index("## [0.49.0]")...changelog.index("## [0.48.0]")]
@@ -1055,6 +1063,8 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes helper_source, "def render_attachment_file_button(recording, return_to:, target: nil, presentation: nil, slot: nil)"
     assert_includes helper_source, "def attachment_preview_url(recording, variant: :square_med, slot: nil)"
     assert_includes button_source, "recording-studio-attachable--attachment-revision-upload"
+    assert_includes button_source, 'class: "inline-flex min-w-0 max-w-full flex-wrap items-center gap-2"'
+    assert_includes button_source, "min-w-0 max-w-full text-sm"
     assert_includes button_source, "flat-pack:file-input:change->recording-studio-attachable--attachment-revision-upload#fileSelected"
     assert_includes button_source, "FlatPack::FileInput::Component.new("
     assert_includes button_source, "variant: :button"
@@ -1091,5 +1101,22 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_not_includes controller_source, "fileInputTarget"
     assert_includes controller_source, "if (this.autoSubmitValue) {"
     assert_includes controller_source, "this.element.requestSubmit()"
+    assert_includes controller_source, 'i18nText("revision.uploading", "Uploading…")'
+    assert_includes controller_source, 'i18nText("revision.optimizing_complete_uploading", "Optimizing complete. Uploading…")'
+    assert_includes controller_source, 'i18nText("revision.upload_ready", "Upload ready.")'
+    refute_includes controller_source, "uploadFile.name"
+    refute_includes controller_source, "%{name}" # rubocop:disable Style/FormatStringToken
+  end
+
+  def test_upload_queue_prefers_the_extensionless_name_and_truncates_it
+    controller_source = File.read(
+      File.expand_path("../app/javascript/controllers/recording_studio_attachable/upload_controller.js", __dir__)
+    )
+    entry_name = controller_source[/entryName\(entry\) \{\n    return .+\n  \}/]
+
+    assert_includes entry_name, "entry.name || entry.file?.name"
+    refute_includes entry_name, "entry.file?.name || entry.name"
+    assert_includes controller_source, '<p class="truncate font-medium">${this.escapeHtml(this.entryName(entry))}</p>'
+    assert_includes controller_source, '<div class="min-w-0">'
   end
 end

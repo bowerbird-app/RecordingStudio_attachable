@@ -5,12 +5,15 @@ require "cgi"
 module RecordingStudioAttachable
   # Browser cache for attachment previews and original files.
   #
-  # A ready variant stays a redirect to storage. The signed storage URL is the
-  # same for the whole UTC day, so the browser can reuse it. The signature is
-  # dated at the start of that day and expires 48 hours later, which keeps it
-  # valid for at least 24 hours after it is issued. S3 (including R2) takes
-  # that date as the presigner time. Disk gets a signed token with the same
-  # absolute expiry. Nothing is stored in Rails.cache.
+  # A ready variant stays a redirect to storage. In :rails mode the signed
+  # storage URL is the same for the whole UTC day, so the browser can reuse it.
+  # The signature is dated at the start of that day and expires 48 hours later,
+  # which keeps it valid for at least 24 hours after it is issued. S3
+  # (including R2) takes that date as the presigner time. Disk gets a signed
+  # token with the same absolute expiry. Nothing is stored in Rails.cache.
+  #
+  # When url_mode is :direct and direct_url_host is set, stable_url returns
+  # DirectUrl.build(blob.key) instead of a signed storage URL.
   #
   # The redirect is cacheable until the signed URL expires. max-age is the
   # time left in that window, minus a short margin, and at least one day while
@@ -35,6 +38,8 @@ module RecordingStudioAttachable
     end
 
     def stable_url(blob)
+      return DirectUrl.build(blob.key) if direct_stable_url?(blob)
+
       StorageUrl.for(blob)
     end
 
@@ -72,6 +77,14 @@ module RecordingStudioAttachable
 
       separator = url.include?("?") ? "&" : "?"
       "#{url}#{separator}v=#{CGI.escape(token.to_s)}"
+    end
+
+    def direct_stable_url?(blob)
+      configuration = RecordingStudioAttachable.configuration
+      configuration.url_mode == :direct &&
+        configuration.direct_url_host.present? &&
+        blob.respond_to?(:key) &&
+        blob.key.present?
     end
 
     def blob_for(body)
@@ -139,6 +152,7 @@ module RecordingStudioAttachable
       value = blob.created_at
       value if value.respond_to?(:httpdate)
     end
-    private_class_method :image_blob_for, :stored_blob?, :identity, :version_token, :original_blob, :detached?, :created_at
+    private_class_method :direct_stable_url?, :image_blob_for, :stored_blob?, :identity, :version_token,
+                         :original_blob, :detached?, :created_at
   end
 end

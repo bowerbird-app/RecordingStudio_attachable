@@ -8,10 +8,14 @@ class PreviewCacheTest < Minitest::Test
 
   def setup
     @calls = []
+    @previous_mode = RecordingStudioAttachable.configuration.url_mode
+    @previous_host = RecordingStudioAttachable.configuration.direct_url_host
   end
 
   def teardown
     travel_back
+    RecordingStudioAttachable.configuration.url_mode = @previous_mode
+    RecordingStudioAttachable.configuration.direct_url_host = @previous_host
   end
 
   def test_s3_url_is_identical_across_a_utc_day_and_changes_the_next_day
@@ -79,6 +83,53 @@ class PreviewCacheTest < Minitest::Test
 
     assert_equal Time.utc(2026, 6, 15), @calls.last[:time]
     assert_equal "private, max-age=86400", @calls.last[:response_cache_control]
+  end
+
+  def test_direct_mode_with_host_returns_the_unsigned_host_url
+    RecordingStudioAttachable.configuration.url_mode = :direct
+    RecordingStudioAttachable.configuration.direct_url_host = "images.example.test"
+    blob = signing_blob(plain_service)
+    blob.define_singleton_method(:key) { "variant-key" }
+
+    url = RecordingStudioAttachable::PreviewCache.stable_url(blob)
+
+    assert_equal "https://images.example.test/variant-key", url
+    assert_empty @calls
+  end
+
+  def test_direct_mode_without_host_falls_back_to_the_storage_url
+    RecordingStudioAttachable.configuration.url_mode = :direct
+    RecordingStudioAttachable.configuration.direct_url_host = nil
+    blob = signing_blob(plain_service)
+    blob.define_singleton_method(:key) { "variant-key" }
+
+    url = RecordingStudioAttachable::PreviewCache.stable_url(blob)
+
+    assert_equal "https://files.example/?life=172800&cache=", url
+    assert_equal 1, @calls.size
+  end
+
+  def test_rails_mode_falls_back_to_the_storage_url_even_when_a_host_is_set
+    RecordingStudioAttachable.configuration.url_mode = :rails
+    RecordingStudioAttachable.configuration.direct_url_host = "images.example.test"
+    blob = signing_blob(plain_service)
+    blob.define_singleton_method(:key) { "variant-key" }
+
+    url = RecordingStudioAttachable::PreviewCache.stable_url(blob)
+
+    assert_equal "https://files.example/?life=172800&cache=", url
+    assert_equal 1, @calls.size
+  end
+
+  def test_direct_mode_without_a_blob_key_falls_back_to_the_storage_url
+    RecordingStudioAttachable.configuration.url_mode = :direct
+    RecordingStudioAttachable.configuration.direct_url_host = "images.example.test"
+    blob = signing_blob(plain_service)
+
+    url = RecordingStudioAttachable::PreviewCache.stable_url(blob)
+
+    assert_equal "https://files.example/?life=172800&cache=", url
+    assert_equal 1, @calls.size
   end
 
   def test_url_bucket_pins_the_shared_utc_day_window

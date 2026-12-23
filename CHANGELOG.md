@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.2] - 2026-12-23
+
+### Changed
+
+- `PreviewCache.stable_url` returns `DirectUrl.build(blob.key)` when `url_mode` is `:direct`, `direct_url_host` is set, and the blob has a key. `stored_variant_urls`, `stored_variant_url`, `stored_attachment_variant_url`, and the `attachments#preview` redirect then use `https://<direct_url_host>/<blob_key>`. `:direct` without a host, or `:rails`, still uses the day-bucketed `StorageUrl`.
+- `AttachmentPayload.signed_file_url` stays `StorageUrl.for(blob)`, including in `:direct` mode.
+
+### Upgrade Notes
+
+- Bump to 0.49.2. Previous is 0.49.1. No migration. No breaking changes for hosts that keep `url_mode` at `:rails`.
+- Hosts with `url_mode = :direct` and `direct_url_host` set should expect stored variant URLs and ready preview redirects to use the unsigned host URL. API `urls.signed_file_url` is still the signed storage URL.
+
 ## [0.49.1] - 2026-12-21
 
 ### Fixed

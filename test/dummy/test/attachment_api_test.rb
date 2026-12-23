@@ -523,6 +523,40 @@ class AttachmentApiTest < ActionDispatch::IntegrationTest
     assert_equal bytes, response.body
   end
 
+  test "signed_file_url stays signed when url_mode is direct and the host is set" do
+    configuration = RecordingStudioAttachable.configuration
+    previous_mode = configuration.url_mode
+    previous_host = configuration.direct_url_host
+    bytes = png_bytes
+    created = upload_ticket("photo.png", "image/png", bytes)
+    put_upload(created, bytes)
+    attached = call(:post, "/workspaces/#{@root.id}/actions/attach", @editor_token, signed_blob_id: created.fetch("signed_blob_id"), name: "Door")
+    assert_response :success
+    recording = RecordingStudio::Recording.find(attached.fetch("id"))
+
+    configuration.url_mode = :direct
+    configuration.direct_url_host = "images.example.test"
+    visible = RecordingStudioAttachable.attachment_payload(recording, actor: @editor)
+    signed = visible.dig(:urls, :signed_file_url)
+    file_url = visible.dig(:urls, :file)
+
+    assert_equal "https://images.example.test/#{stored_blob_key(created.fetch("signed_blob_id"))}", file_url
+    assert_match(%r{\Ahttps?://}, signed)
+    refute_equal file_url, signed
+    refute_includes signed, "images.example.test"
+
+    reset!
+    uri = URI.parse(signed)
+    path = uri.query.present? ? "#{uri.path}?#{uri.query}" : uri.path
+    get path
+    assert_response :success
+    refute response.redirect?
+    assert_equal bytes, response.body
+  ensure
+    configuration.url_mode = previous_mode
+    configuration.direct_url_host = previous_host
+  end
+
   test "direct mode returns the host url and a configuration error when the host is blank" do
     configuration = RecordingStudioAttachable.configuration
     previous_mode = configuration.url_mode

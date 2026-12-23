@@ -52,6 +52,44 @@ class StoredVariantUrlTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "direct mode stored variant urls use the host and rails mode stays signed" do
+    configuration = RecordingStudioAttachable.configuration
+    previous_mode = configuration.url_mode
+    previous_host = configuration.direct_url_host
+    recording = processed_image("direct.png", :med)
+    blob = recording.recordable.preview_target_named(:med).image.blob
+    expected = "https://images.example.test/#{blob.key}"
+    helper = helper_for(@owner)
+
+    configuration.url_mode = :direct
+    configuration.direct_url_host = "images.example.test"
+    ActiveStorage::Current.url_options = storage_url_options
+
+    assert_equal expected, RecordingStudioAttachable.stored_variant_url(recording, :med, authorized: true)
+    urls = RecordingStudioAttachable.stored_variant_urls([recording], :med, authorized: true)
+    assert_equal expected, urls.fetch(recording)
+    RecordingStudioAttachable::StoredVariantUrlCache.reset
+    helper.prepare_stored_variant_urls([recording], :med)
+    assert_equal expected, helper.stored_attachment_variant_url(recording, :med)
+
+    configuration.direct_url_host = nil
+    RecordingStudioAttachable::StoredVariantUrlCache.reset
+    without_host = RecordingStudioAttachable.stored_variant_url(recording, :med, authorized: true)
+    refute_equal expected, without_host
+    assert_includes without_host, "/rails/active_storage/"
+
+    configuration.url_mode = :rails
+    configuration.direct_url_host = "images.example.test"
+    RecordingStudioAttachable::StoredVariantUrlCache.reset
+    rails_url = RecordingStudioAttachable.stored_variant_url(recording, :med, authorized: true)
+    refute_equal expected, rails_url
+    assert_includes rails_url, "/rails/active_storage/"
+  ensure
+    configuration.url_mode = previous_mode
+    configuration.direct_url_host = previous_host
+    RecordingStudioAttachable::StoredVariantUrlCache.reset
+  end
+
   test "unprocessed unauthorized anonymous and no actor stay off the storage url" do
     ready = processed_image("ready.png", :med)
     waiting = attach_png("waiting.png")
@@ -136,6 +174,14 @@ class StoredVariantUrlTest < ActionDispatch::IntegrationTest
     context.define_singleton_method(:current_attachable_actor) { actor }
     context.define_singleton_method(:capability_options_for) { |_recording| {} }
     context
+  end
+
+  def helper_for(actor)
+    helper = Object.new
+    helper.extend(RecordingStudioAttachable::ApplicationHelper)
+    helper.define_singleton_method(:current_attachable_actor) { actor }
+    helper.define_singleton_method(:capability_options_for) { |_recording| {} }
+    helper
   end
 
   def page_queries(count, view, variant)

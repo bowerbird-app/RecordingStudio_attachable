@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module RecordingStudioAttachable
-  # Day-bucketed storage URLs for variants that are already processed.
+  # Storage URLs for variants that are already processed. In :direct mode with
+  # direct_url_host set, PreviewCache.stable_url returns the unsigned host URL.
   #
   # Pass authorized: true only after the viewer is allowed to view the
   # attachment. Any other value returns nil and does not sign. An unprocessed

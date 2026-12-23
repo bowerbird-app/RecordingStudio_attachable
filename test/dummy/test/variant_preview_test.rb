@@ -52,6 +52,46 @@ class VariantPreviewTest < ActionDispatch::IntegrationTest
     assert_square response.body
   end
 
+  test "direct mode redirects a stored square to the host url and rails mode stays signed" do
+    configuration = RecordingStudioAttachable.configuration
+    previous_mode = configuration.url_mode
+    previous_host = configuration.direct_url_host
+    recording = attach_png("photo.png")
+    recording.recordable.preview_target_named(:square_large).processed
+    blob = variant_file(recording)
+
+    configuration.url_mode = :direct
+    configuration.direct_url_host = "images.example.test"
+    get preview_path(recording)
+    assert_response :redirect
+    assert_equal "https://images.example.test/#{blob.key}", response.location
+    assert_private_day_cache
+    etag = response.headers["ETag"]
+    modified = response.headers["Last-Modified"]
+    get preview_path(recording), headers: {
+      "If-None-Match" => etag,
+      "If-Modified-Since" => modified
+    }
+    assert_response :not_modified
+    assert_private_day_cache
+
+    configuration.direct_url_host = nil
+    get preview_path(recording)
+    assert_response :redirect
+    refute_equal "https://images.example.test/#{blob.key}", response.location
+    assert_match(%r{/rails/active_storage/disk/}, response.location)
+
+    configuration.url_mode = :rails
+    configuration.direct_url_host = "images.example.test"
+    get preview_path(recording)
+    assert_response :redirect
+    refute_equal "https://images.example.test/#{blob.key}", response.location
+    assert_match(%r{/rails/active_storage/disk/}, response.location)
+  ensure
+    configuration.url_mode = previous_mode
+    configuration.direct_url_host = previous_host
+  end
+
   test "a stored square redirects without downloading the original" do
     recording = attach_png("photo.png")
     recording.recordable.preview_target_named(:square_large).processed

@@ -89,6 +89,31 @@ class AttachmentPayloadTest < Minitest::Test
     assert_equal "/attachments/9/file", payload.dig(:urls, :file)
   end
 
+  def test_signed_file_url_stays_signed_in_direct_mode
+    RecordingStudioAttachable.configuration.url_mode = :direct
+    RecordingStudioAttachable.configuration.direct_url_host = "images.example.test"
+    blob = Object.new
+    blob.define_singleton_method(:key) { "blob-key" }
+    signed = "https://storage.example.test/disk/signed-original"
+
+    payload = RecordingStudioAttachable::StorageUrl.stub(:for, lambda { |given|
+      assert_same blob, given
+      signed
+    }) do
+      payload_for(
+        actor_allowed: true,
+        url: :direct,
+        url_mode: :direct,
+        rails_url: "/attachments/9/file",
+        file: FakeFile.new(blob: blob)
+      )
+    end
+
+    assert_equal "https://images.example.test/blob-key", payload.dig(:urls, :file)
+    assert_equal signed, payload.dig(:urls, :signed_file_url)
+    refute_equal payload.dig(:urls, :file), payload.dig(:urls, :signed_file_url)
+  end
+
   def test_direct_mode_returns_the_host_url_and_raises_without_a_host
     RecordingStudioAttachable.configuration.direct_url_host = "images.example.test"
     hosted = payload_for(actor_allowed: true, url: :direct, url_mode: :direct, rails_url: "/attachments/9/file")

@@ -506,6 +506,85 @@ module RecordingStudioAttachable
       assert_redirected_to "https://cdn.example/variant-key"
     end
 
+    def test_preview_of_a_stored_variant_redirects_to_the_direct_url_in_direct_mode
+      previous_mode = RecordingStudioAttachable.configuration.url_mode
+      previous_host = RecordingStudioAttachable.configuration.direct_url_host
+      RecordingStudioAttachable.configuration.url_mode = :direct
+      RecordingStudioAttachable.configuration.direct_url_host = "images.example.test"
+      attachment_recording = stored_variant_preview_recording
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
+        end
+        @routes = set
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:permit_preview!, false) do
+            get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+          end
+        end
+      end
+
+      assert_redirected_to "https://images.example.test/variant-key"
+      assert_private_redirect_cache
+    ensure
+      RecordingStudioAttachable.configuration.url_mode = previous_mode
+      RecordingStudioAttachable.configuration.direct_url_host = previous_host
+    end
+
+    def test_preview_of_a_stored_variant_falls_back_to_storage_when_direct_host_is_blank
+      previous_mode = RecordingStudioAttachable.configuration.url_mode
+      previous_host = RecordingStudioAttachable.configuration.direct_url_host
+      RecordingStudioAttachable.configuration.url_mode = :direct
+      RecordingStudioAttachable.configuration.direct_url_host = nil
+      attachment_recording = stored_variant_preview_recording
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
+        end
+        @routes = set
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:permit_preview!, false) do
+            get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+          end
+        end
+      end
+
+      assert_redirected_to "https://cdn.example/variant-key"
+    ensure
+      RecordingStudioAttachable.configuration.url_mode = previous_mode
+      RecordingStudioAttachable.configuration.direct_url_host = previous_host
+    end
+
+    def test_preview_of_a_stored_variant_falls_back_to_storage_in_rails_mode
+      previous_mode = RecordingStudioAttachable.configuration.url_mode
+      previous_host = RecordingStudioAttachable.configuration.direct_url_host
+      RecordingStudioAttachable.configuration.url_mode = :rails
+      RecordingStudioAttachable.configuration.direct_url_host = "images.example.test"
+      attachment_recording = stored_variant_preview_recording
+
+      with_routing do |set|
+        set.draw do
+          get "/attachments/:id/preview/:variant_name", to: "recording_studio_attachable/attachments#preview"
+        end
+        @routes = set
+
+        RecordingStudio::Recording.stub(:find, attachment_recording) do
+          @controller.stub(:permit_preview!, false) do
+            get :preview, params: { id: attachment_recording.id, variant_name: "large" }
+          end
+        end
+      end
+
+      assert_redirected_to "https://cdn.example/variant-key"
+    ensure
+      RecordingStudioAttachable.configuration.url_mode = previous_mode
+      RecordingStudioAttachable.configuration.direct_url_host = previous_host
+    end
+
     def test_preview_of_a_stored_s3_variant_signs_one_url_for_the_utc_day
       signed = []
       service_class = Class.new
@@ -638,6 +717,47 @@ module RecordingStudioAttachable
       assert_operator max_age, :<=, remaining
       assert_operator max_age, :>=, 86_400
       refute_match(/\bpublic\b/, header)
+    end
+
+    def stored_variant_preview_recording
+      service = Object.new
+      service.define_singleton_method(:public?) { false }
+
+      stored = Object.new
+      stored.define_singleton_method(:key) { "variant-key" }
+      stored.define_singleton_method(:checksum) { "checksum" }
+      stored.define_singleton_method(:created_at) { Time.utc(2026, 1, 1) }
+      stored.define_singleton_method(:service) { service }
+      stored.define_singleton_method(:url) { |**| "https://cdn.example/variant-key" }
+
+      image = Object.new
+      image.define_singleton_method(:attached?) { true }
+      image.define_singleton_method(:blob) { stored }
+
+      record = Object.new
+      record.define_singleton_method(:image) { image }
+
+      records = Object.new
+      records.define_singleton_method(:find_by) { |_attrs| record }
+
+      variation = Object.new
+      variation.define_singleton_method(:digest) { "large-digest" }
+      named_variant = Object.new
+      named_variant.define_singleton_method(:variation) { variation }
+
+      original = Object.new
+      original.define_singleton_method(:variant_records) { records }
+      original.define_singleton_method(:variant) { |_transformations| named_variant }
+      original.define_singleton_method(:service) { service }
+      original.define_singleton_method(:key) { "original-key" }
+
+      file = Object.new
+      file.define_singleton_method(:attached?) { true }
+      file.define_singleton_method(:variable?) { true }
+      file.define_singleton_method(:blob) { original }
+
+      attachment = Struct.new(:file, :original_filename, :content_type).new(file, "hero.png", "image/png")
+      FakeRecording.new(id: "att-1", recordable_type: "RecordingStudioAttachable::Attachment", recordable: attachment)
     end
 
     def ensure_recording_lookup!

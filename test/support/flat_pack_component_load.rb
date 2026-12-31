@@ -15,6 +15,13 @@ module FlatPackComponentLoad
   CARD_EXTRAS = %w[
     app/components/flat_pack/heading/component.rb
     app/components/flat_pack/card/title/component.rb
+    app/components/flat_pack/card/edge_padding.rb
+    lib/flat_pack/attribute_sanitizer.rb
+    app/components/flat_pack/cover/component.rb
+  ].freeze
+
+  MODAL_EXTRAS = %w[
+    app/components/flat_pack/page_nav_registry.rb
   ].freeze
 
   BUTTON_EXTRAS = %w[
@@ -29,6 +36,7 @@ module FlatPackComponentLoad
     require_all(root, CLIPBOARD_EXTRAS) if path.end_with?("clipboard/quick_copy.rb")
     require_all(root, BUTTON_EXTRAS) if path.end_with?("button/component.rb")
     require_all(root, SHARED_EXTRAS) if path.end_with?("grid/component.rb") || path.end_with?("card/component.rb")
+    require_all(root, MODAL_EXTRAS) if path.end_with?("modal/component.rb")
 
     if path.end_with?("card/component.rb")
       return if defined?(FlatPack::Card::Component)

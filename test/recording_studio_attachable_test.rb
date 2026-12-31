@@ -4,8 +4,17 @@ require "test_helper"
 
 class RecordingStudioAttachableTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.49.2", RecordingStudioAttachable::VERSION
+    assert_equal "0.50.0", RecordingStudioAttachable::VERSION
     changelog = File.read(File.expand_path("../CHANGELOG.md", __dir__))
+    assert_includes changelog, "## [0.50.0]"
+    assert changelog.index("## [0.50.0]") < changelog.index("## [0.49.2]")
+    notes_0500 = changelog[changelog.index("## [0.50.0]")...changelog.index("## [0.49.2]")]
+    assert_includes notes_0500, "v7.17.0"
+    assert_includes notes_0500, "v0.5.42"
+    assert_includes notes_0500, "v0.58.0"
+    assert_includes notes_0500, "Security: lockfile-only dependency updates"
+    assert_includes notes_0500, "Bump to 0.50.0. Previous is 0.49.2."
+    assert_includes notes_0500, "No migration."
     assert_includes changelog, "## [0.49.2]"
     assert changelog.index("## [0.49.2]") < changelog.index("## [0.49.1]")
     notes_0492 = changelog[changelog.index("## [0.49.2]")...changelog.index("## [0.49.1]")]
@@ -377,7 +386,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_lock = File.read(File.expand_path("../Gemfile.lock", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
-    pin = 'gem "recording_studio", "~> 7.8", github: "bowerbird-app/RecordingStudio", tag: "v7.8.0"'
+    pin = 'gem "recording_studio", "~> 7.17", github: "bowerbird-app/RecordingStudio", tag: "v7.17.0"'
 
     assert spec.version >= Gem::Version.new("7.0"),
            "expected recording_studio >= 7.0, got #{spec.version}"
@@ -386,8 +395,8 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert_includes gemspec, 'spec.add_dependency "recording_studio", ">= 7.0", "< 8.0"'
     assert_includes root_gemfile, pin
     assert_includes dummy_gemfile, pin
-    assert_includes root_lock, "recording_studio (7.8.0)"
-    assert_includes dummy_lock, "recording_studio (7.8.0)"
+    assert_includes root_lock, "recording_studio (7.17.0)"
+    assert_includes dummy_lock, "recording_studio (7.17.0)"
   end
 
   def test_flat_pack_dependency_is_0_2_22_or_newer
@@ -397,15 +406,15 @@ class RecordingStudioAttachableTest < Minitest::Test
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_lock = File.read(File.expand_path("../Gemfile.lock", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
-    pin = 'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.22"'
+    pin = 'gem "flat_pack", "~> 0.5", github: "bowerbird-app/flatpack", tag: "v0.5.42"'
 
     assert spec.version >= Gem::Version.new("0.2.22"),
            "expected flat_pack >= 0.2.22, got #{spec.version}"
     assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.22"'
     assert_includes root_gemfile, pin
     assert_includes dummy_gemfile, pin
-    assert_includes root_lock, "flat_pack (0.2.22)"
-    assert_includes dummy_lock, "flat_pack (0.2.22)"
+    assert_includes root_lock, "flat_pack (0.5.42)"
+    assert_includes dummy_lock, "flat_pack (0.5.42)"
   end
 
   def test_api_dependency_is_1_1
@@ -419,7 +428,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert spec.version < Gem::Version.new("2.0.0"),
            "expected recording_studio_api < 2.0, got #{spec.version}"
     assert_includes gemspec, 'spec.add_dependency "recording_studio_api", ">= 1.1.0", "< 2.0"'
-    pin = 'gem "recording_studio_api", "~> 1.22", github: "bowerbird-app/RecordingStudio_api", tag: "v1.22.0"'
+    pin = 'gem "recording_studio_api", "~> 1.34", github: "bowerbird-app/RecordingStudio_api", tag: "v1.34.0"'
     assert_includes root_gemfile, pin
     assert_includes dummy_gemfile, pin
   end
@@ -430,14 +439,14 @@ class RecordingStudioAttachableTest < Minitest::Test
     dummy_gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
     root_lock = File.read(File.expand_path("../Gemfile.lock", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
-    pin = 'gem "recording_studio_mcp", ">= 0.45.1", "< 0.49", github: "bowerbird-app/RecordingStudio_MCP", tag: "v0.48.0"'
+    pin = 'gem "recording_studio_mcp", "~> 0.58", github: "bowerbird-app/RecordingStudio_MCP", tag: "v0.58.0"'
 
     refute_includes gemspec, 'spec.add_dependency "recording_studio_mcp"'
     assert_includes gemspec, "recording_studio_mcp cannot be a runtime dependency"
     assert_includes root_gemfile, pin
     assert_includes dummy_gemfile, pin
-    assert_includes root_lock, "recording_studio_mcp (0.48.0)"
-    assert_includes dummy_lock, "recording_studio_mcp (0.48.0)"
+    assert_includes root_lock, "recording_studio_mcp (0.58.0)"
+    assert_includes dummy_lock, "recording_studio_mcp (0.58.0)"
     dummy_initializer = File.read(File.expand_path("dummy/config/initializers/recording_studio_mcp.rb", __dir__))
     assert_includes dummy_initializer, "RecordingStudioAttachable::McpCopy.tool_names(api: :public)"
     assert_includes dummy_initializer, "RecordingStudioAttachable::McpCopy.tool_names(api: :operations)"
@@ -454,7 +463,7 @@ class RecordingStudioAttachableTest < Minitest::Test
     assert spec.version < Gem::Version.new("1.0.0"),
            "expected recording_studio_metrics < 1.0, got #{spec.version}"
     assert_includes gemspec, 'spec.add_dependency "recording_studio_metrics", ">= 0.9.0", "< 1.0"'
-    pin = 'gem "recording_studio_metrics", "~> 0.10", github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.10.0"'
+    pin = 'gem "recording_studio_metrics", "~> 0.12", github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.12.0"'
     assert_includes root_gemfile, pin
     assert_includes dummy_gemfile, pin
   end
@@ -469,16 +478,16 @@ class RecordingStudioAttachableTest < Minitest::Test
     refute_includes gemspec, "recording_studio_google_drive"
     refute_includes gemspec, "recording_studio_dropbox"
     assert_includes dummy_gemfile, 'gem "recording_studio_google_drive"'
-    assert_includes dummy_gemfile, "bowerbird-app/RecordingStudio_GoogleDrive\",\n    tag: \"v0.7.0\""
+    assert_includes dummy_gemfile, "bowerbird-app/RecordingStudio_GoogleDrive\",\n    tag: \"v0.8.0\""
     assert_includes dummy_gemfile, 'gem "recording_studio_dropbox"'
-    assert_includes dummy_gemfile, "bowerbird-app/RecordingStudio_Dropbox\",\n    tag: \"v0.6.3\""
-    assert_includes dummy_gemfile, 'gem "recording_studio_oauth", github: "bowerbird-app/RecordingStudio_Oauth", tag: "v0.25.1"'
-    assert_includes dummy_gemfile, 'gem "recording_studio_site_settings", github: "bowerbird-app/RecordingStudio_site_settings", tag: "v0.6.0"'
-    assert_includes dummy_gemfile, 'gem "recording_studio_accessible", "~> 0.58", github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.58.0"'
-    assert_includes dummy_gemfile, 'gem "recording_studio_trashable", "~> 1.3", github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.3.0"'
-    assert_includes dummy_gemfile, 'gem "recording_studio_admin", "~> 2.20", github: "bowerbird-app/RecordingStudio_admin", tag: "v2.20.0"'
-    assert_includes dummy_gemfile, 'gem "recording_studio_moveable", "~> 6.1", github: "bowerbird-app/RecordingStudio_moveable", tag: "v6.1.0"'
-    assert_includes dummy_gemfile, 'gem "recording_studio_logs", "~> 0.9", github: "bowerbird-app/RecordingStudio_logs", tag: "v0.9.0"'
+    assert_includes dummy_gemfile, "bowerbird-app/RecordingStudio_Dropbox\",\n    tag: \"v0.8.0\""
+    assert_includes dummy_gemfile, 'gem "recording_studio_oauth", "~> 0.30", github: "bowerbird-app/RecordingStudio_Oauth", tag: "v0.30.0"'
+    assert_includes dummy_gemfile, 'gem "recording_studio_site_settings", "~> 0.7", github: "bowerbird-app/RecordingStudio_site_settings", tag: "v0.7.1"'
+    assert_includes dummy_gemfile, 'gem "recording_studio_accessible", "~> 0.71", github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.71.0"'
+    assert_includes dummy_gemfile, 'gem "recording_studio_trashable", "~> 1.4", github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.4.0"'
+    assert_includes dummy_gemfile, 'gem "recording_studio_admin", "~> 2.35", github: "bowerbird-app/RecordingStudio_admin", tag: "v2.35.0"'
+    assert_includes dummy_gemfile, 'gem "recording_studio_moveable", "~> 6.2", github: "bowerbird-app/RecordingStudio_moveable", tag: "v6.2.0"'
+    assert_includes dummy_gemfile, 'gem "recording_studio_logs", "~> 0.10", github: "bowerbird-app/RecordingStudio_logs", tag: "v0.10.0"'
     assert_includes root_gemfile, 'gem "view_component", "~> 4.19"'
     assert_includes dummy_gemfile, 'gem "view_component", "~> 4.19"'
     assert_includes root_gemfile, 'gem "puma", "~> 8.1"'

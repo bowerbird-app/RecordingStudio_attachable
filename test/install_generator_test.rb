@@ -107,7 +107,7 @@ class InstallGeneratorTest < Minitest::Test
       assert_includes docs, 'import: "recording_studio_attachable/tiptap/attachment_image_addon"'
       assert_includes docs, "preload: false"
       assert_includes docs, "application.js"
-      assert_includes docs, "v0.2.22"
+      assert_includes docs, "v0.5.42"
     end
     assert_includes install_docs, "Recording Studio 7 (`>= 7.0, < 8.0`)"
     assert_includes install_docs, "recording_studio_recordable"

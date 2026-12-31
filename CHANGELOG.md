@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-31
+
+### Changed
+
+- Development and dummy pins move to Recording Studio `v7.17.0` (`~> 7.17`), Flatpack `v0.5.42` (`~> 0.5`), Accessible `v0.71.0` (`~> 0.71`), Admin `v2.35.0` (`~> 2.35`), API `v1.34.0` (`~> 1.34`), Cache `v0.11.0` (`~> 0.11`), Icons `v0.6.0` (`~> 0.6`), Logs `v0.10.0` (`~> 0.10`), MCP `v0.58.0` (`~> 0.58`), Metrics `v0.12.0` (`~> 0.12`), Moveable `v6.2.0` (`~> 6.2`), Oauth `v0.30.0` (`~> 0.30`), Site Settings `v0.7.1` (`~> 0.7`), and Trashable `v1.4.0` (`~> 1.4`). The dummy also pins Google Drive `v0.8.0` (`~> 0.8`), Dropbox `v0.8.0` (`~> 0.8`), and Orderable `v0.13.0` (`~> 0.13`). Admin `2.35.0` needs Orderable, so the root Gemfile now pins Orderable `v0.13.0` as a development dependency. Gemspec runtime ranges stay the same, so host runtime floors do not change. These pins are development and test dependencies.
+- Dummy API boot sets `config.root_type` to `Workspace` and the operations API `root_type` to `AdminRoot`, and drops `api_management_authorization_required`.
+- Security: lockfile-only dependency updates (root: debug 1.11.0 → 1.13.3, nokogiri 1.19.7 → 1.20.0, puma 8.1.2 → 8.2.1, rdoc 8.1.0 → 8.2.0, redis-client 0.31.0 → 0.32.0, simplecov 0.22.0 → 1.3.3; dummy: bootsnap 1.19.0 → 1.27.1, debug 1.11.0 → 1.13.3, kamal 2.9.0 → 2.13.0, nokogiri 1.19.7 → 1.20.0, puma 8.1.2 → 8.2.1, rdoc 8.1.0 → 8.2.0, redis-client 0.31.0 → 0.32.0).
+
+### Upgrade Notes
+
+- Bump to 0.50.0. Previous is 0.49.2. No migration. No breaking changes in this gem's runtime API.
+- Hosts that pin these companion gems in development or CI should move to the tags above. Gemspec floors stay the same.
+- Hosts on Recording Studio API `>= 1.26` need `config.root_type` and must drop `api_management_authorization_required`.
+
 ## [0.49.2] - 2026-12-23
 
 ### Changed

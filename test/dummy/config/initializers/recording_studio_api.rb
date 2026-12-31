@@ -12,13 +12,13 @@ RecordingStudioApi.configure do |config|
   config.rate_limit_api_pre_auth_enabled = false
   config.rate_limit_api_enabled = false
   config.rate_limit_fail_closed = false
-  config.api_management_authorization_required = false
+  config.root_type = "Workspace"
 
   config.api :operations do |api|
     api.openapi_title = "Operations API"
     api.api_versions = %w[v1]
     api.default_access = :read_only
-    api.api_management_authorization_required = false
+    api.root_type = "AdminRoot"
   end
 end
 
@@ -26,7 +26,7 @@ RecordingStudioApi.register_recordable_type_api(
   "Workspace",
   operations: %i[index show],
   serializer: ->(workspace, **) { { name: workspace.name } },
-  output_keys: %i[name],
+  output_keys: { name: { type: :string } },
   capability_actions: %i[create_upload attach import_attachment list_attachments]
 )
 
@@ -34,7 +34,7 @@ RecordingStudioApi.register_recordable_type_api(
   "Page",
   operations: %i[index show],
   serializer: ->(page, **) { { title: page.title } },
-  output_keys: %i[title],
+  output_keys: { title: { type: :string } },
   auto_capability_actions: false
 )
 

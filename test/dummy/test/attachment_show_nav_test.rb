@@ -48,7 +48,7 @@ class AttachmentShowNavTest < ActionDispatch::IntegrationTest
   private
 
   def button_size(element)
-    element["class"][/--button-padding-x-(sm|md|lg)/, 1]
+    element["class"][/--control-padding-x-(sm|md|lg)/, 1]
   end
 
   def attach_png

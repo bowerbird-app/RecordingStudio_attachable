@@ -187,7 +187,8 @@ class AttachmentMcpTest < ActionDispatch::IntegrationTest
       arguments: { id: @root.id.to_s, url: "https://files.example.test/door.png", rights_confirmed: true }
     )
     assert leftover.dig("result", "isError"), leftover.to_json
-    assert_includes leftover.to_json, "import_attachment"
+    assert_includes leftover.to_json, "Unknown fields url"
+    assert_includes leftover.to_json, "filename, byte_size, checksum, content_type, data, file, rights_confirmed, slot"
 
     denied = rpc(@viewer_token, "tools/call", name: "workspace_create_upload", arguments: upload_arguments(bytes))
     assert denied.dig("result", "isError"), denied.to_json

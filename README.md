@@ -16,13 +16,13 @@ Optional Recording Studio addon gem for uploading and managing images/files as c
 - Ruby 3.3+
 - Rails 8.1+
 - Active Storage installed in the host app
-- Recording Studio 7 (`>= 7.0, < 8.0`) installed in the host app (CI tested with GitHub tag `v7.8.0`). Hosts MUST run the Recording Studio 7.4, 7.5, and 7.7 migrations.
-- Flatpack 0.2.22 or newer (`FlatPack::VERSION` 0.2.22 at tag `v0.2.22`)
+- Recording Studio 7 (`>= 7.0, < 8.0`) installed in the host app (CI tested with GitHub tag `v7.17.0`). Hosts MUST run the Recording Studio 7.4, 7.5, and 7.7 migrations.
+- Flatpack 0.2.22 or newer (`FlatPack::VERSION` 0.5.42 at tag `v0.5.42`)
 - RecordingStudio Accessible installed for the default authorization adapter
 - RecordingStudio Trashable installed if you want restore support for removed attachments
-- RecordingStudio Metrics `>= 0.9.0, < 1.0` (CI tested with GitHub tag `v0.10.0`) for operations-API storage and upload metrics
-- RecordingStudio API `>= 1.1.0, < 2.0` (CI tested with GitHub tag `v1.22.0`)
-- RecordingStudio MCP `>= 0.45.1, < 0.49` (CI tested with GitHub tag `v0.48.0`) when the host mounts MCP. The engine registers one upload tool set per Attachable type. Hosts still list those names on `include_tools`.
+- RecordingStudio Metrics `>= 0.9.0, < 1.0` (CI tested with GitHub tag `v0.12.0`) for operations-API storage and upload metrics
+- RecordingStudio API `>= 1.1.0, < 2.0` (CI tested with GitHub tag `v1.34.0`)
+- RecordingStudio MCP `~> 0.58` (CI tested with GitHub tag `v0.58.0`) when the host mounts MCP. The engine registers one upload tool set per Attachable type. Hosts still list those names on `include_tools`.
 - Optional cloud import: a separate provider gem that registers with `register_upload_provider`. Attachable does not depend on provider gems at runtime.
 
 ## Quick start
@@ -517,7 +517,7 @@ The TipTap image addon loads when an editor opens. Pin `recording_studio_attacha
 
 The addon reads `attachable_tiptap_js_i18n` from its options. The toolbar and the image controls then follow `recording_studio.attachable.tiptap`. Image size tooltips use `tiptap.image_size` (`%{size} image size`) with `tiptap.sizes.small`, `tiptap.sizes.medium`, and `tiptap.sizes.large`. Without that hash the addon stays English. A custom `options.label` still replaces Insert image.
 
-A host that copied Flatpack's TipTap pins into `config/importmap.rb` should replace those lines with the pins from Flatpack v0.2.22. Those pins append `?deps=` so esm.sh builds each extension against Flatpack's TipTap version.
+A host that copied Flatpack's TipTap pins into `config/importmap.rb` should replace those lines with the pins from Flatpack v0.5.42. Those pins append `?deps=` so esm.sh builds each extension against Flatpack's TipTap version.
 
 ```erb
 addons: [{ name: :attachment_image, import: "recording_studio_attachable/tiptap/attachment_image_addon", options: { i18n: attachable_tiptap_js_i18n } }]
@@ -1131,7 +1131,7 @@ Save starts as the default button and is only as wide as its label. Change a cap
 
 `preview:` chooses the picture in the list and on Slides. The default `:square` uses the `square_med` crop. `preview: :natural` uses the `med` variant and keeps the file's proportions. On the list the picture stays about 208px wide beside the fields. On Slides the picture bleeds to the card edges. It stays tall enough for the previous and next controls, and it is capped in height. The fields span the width under it. Clicking those previews opens the enlarged `:large` preview, with Download for the original file. Grid ignores `preview:` and always uses the natural `med` preview. `preview:` is not in the signed save token. An unknown value raises.
 
-FlatPack is the default UI system for the engine and the dummy app (Gemfile tag `v0.2.22`, `FlatPack::VERSION` 0.2.22; gem requires `>= 0.2.22`).
+FlatPack is the default UI system for the engine and the dummy app (Gemfile tag `v0.5.42`, `FlatPack::VERSION` 0.5.42; gem requires `>= 0.2.22`).
 
 ## Development
 
@@ -1143,7 +1143,7 @@ Dummy credentials (`test/dummy/config/credentials.yml.enc`) are encrypted with t
 
 - the dummy app is a validation shell, not a production template
 - CI installs the dummy app bundle and runs dummy-app migrations before the root checks
-- the dummy app pins RecordingStudio `v7.8.0`, Recording Studio Accessible `v0.58.0`, Recording Studio Orderable `v0.12.0`, Recording Studio API `v1.21.2`, Oauth `v0.25.1`, Google Drive `v0.7.0`, Dropbox `v0.6.3`, Site Settings `v0.6.0`, Trashable `v1.3.0`, Moveable `v6.1.0`, Logs `v0.9.0`, Admin `v2.20.0`, Cache `v0.8.0`, Icons `v0.5.0`, and Metrics `v0.10.0`
+- the dummy app pins RecordingStudio `v7.17.0`, Recording Studio Accessible `v0.71.0`, Recording Studio Orderable `v0.13.0`, Recording Studio API `v1.34.0`, Oauth `v0.30.0`, Google Drive `v0.8.0`, Dropbox `v0.8.0`, Site Settings `v0.7.1`, Trashable `v1.4.0`, Moveable `v6.2.0`, Logs `v0.10.0`, Admin `v2.35.0`, Cache `v0.11.0`, Icons `v0.6.0`, MCP `v0.58.0`, and Metrics `v0.12.0`
 - make sure engine, Active Storage, and Recording Studio tables are migrated in the dummy app before validating upload flows locally
 - `bin/rails db:seed` attaches a twenty-shot Kiln canister press kit to the workspace. The shots mix portrait, square, and landscape frames. Edit images uses those files. Seeds also remove the colour-block stand-ins `window.jpg`, `dock.jpg`, and `pier.jpg` when they are still on the workspace.
 - set `DUMMY_ACTIVE_STORAGE_SERVICE=amazon` plus `DUMMY_AWS_ACCESS_KEY_ID`, `DUMMY_AWS_SECRET_ACCESS_KEY`, `DUMMY_AWS_REGION`, and `DUMMY_AWS_BUCKET` to exercise S3-backed uploads in the dummy app; `DUMMY_AWS_BUCKET` may be either the plain bucket name or a bucket ARN

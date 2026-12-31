@@ -13,7 +13,7 @@
    - `ActiveStorage.start()` in `app/javascript/application.js`
    - eager loading for `controllers/recording_studio_attachable`
    - the TipTap image addon pin `recording_studio_attachable/tiptap/attachment_image_addon` with `preload: false`
-   The addon loads when an editor opens. Pass `import: "recording_studio_attachable/tiptap/attachment_image_addon"` next to `name: :attachment_image`. Do not import that module from `application.js`. Delete that import if a previous install added it. A host that copied Flatpack's TipTap pins should re-sync them to v0.2.22's `?deps=` pins.
+   The addon loads when an editor opens. Pass `import: "recording_studio_attachable/tiptap/attachment_image_addon"` next to `name: :attachment_image`. Do not import that module from `application.js`. Delete that import if a previous install added it. A host that copied Flatpack's TipTap pins should re-sync them to v0.5.42's `?deps=` pins.
 10. Validate the mounted engine flow end-to-end:
    - open the attachment listing
    - upload one or more files
@@ -26,7 +26,7 @@
     `attachments-uploads_over_time`, `attachments-by_kind`, and
     `attachments-by_content_type`. Only `attachments.uploads_over_time` takes
     `from`, `to`, and `interval`. For the upload, attach, and import writes,
-    MCP `>= 0.45.1, < 0.49` needs `include_tools(*RecordingStudioAttachable::McpCopy.tool_names(api: :public))`
+    MCP `~> 0.58` needs `include_tools(*RecordingStudioAttachable::McpCopy.tool_names(api: :public))`
     on that named API. MCP/API upload and import callers must send `rights_confirmed: true`.
     Browser uploads do not. `Workspace` is `workspace_create_upload`. Identity `create_upload` is also `workspace_create_upload`. There is no typeless `create_upload` tool.
     `tool_names` without `api:` lists every Attachable type.
